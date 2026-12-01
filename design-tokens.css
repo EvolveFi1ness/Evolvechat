@@ -30,7 +30,7 @@
   --evolve-text-secondary: #6F6255;
   --evolve-text-tertiary: #7C6F62;
   --evolve-text-inverse: #FFFFFF;
-  --evolve-feature-bg: linear-gradient(115deg, #19140F 12%, #542818 100%);
+  --evolve-feature-bg: linear-gradient(115deg, #19140F 12%, #2A2119 100%);
   --evolve-feature-text: #FFFDFA;
   --evolve-feature-muted: #E1D3C7;
   --evolve-feature-accent: #FFB180;
@@ -241,7 +241,7 @@ body {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
@@ -323,7 +323,7 @@ body {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   border-radius: var(--radius-pill);
 }
 
@@ -480,9 +480,9 @@ body {
 }
 
 /* ── Motion Utilities ── */
-.transition-fast { transition: all var(--duration-fast) var(--ease-out); }
-.transition-normal { transition: all var(--duration-normal) var(--ease-out); }
-.transition-slow { transition: all var(--duration-slow) var(--ease-out); }
+.transition-fast { transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+.transition-normal { transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out); }
+.transition-slow { transition: color var(--duration-slow) var(--ease-out), background-color var(--duration-slow) var(--ease-out), border-color var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out); }
 
 .hover-lift {
   transition: transform var(--duration-normal) var(--ease-out),

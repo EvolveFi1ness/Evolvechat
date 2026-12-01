@@ -7,7 +7,7 @@
  <link rel="preload" href="fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
  <link rel="preload" href="fonts/barlow-condensed-semibold.ttf" as="font" type="font/ttf" crossorigin>
  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
- <link rel="stylesheet" href="design-tokens.css?v=16">
+ <link rel="stylesheet" href="design-tokens.css?v=17">
 <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=12"></script>
+ <script src="shared.js?v=13"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -188,7 +188,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  
   color: var(--evolve-orange);
   margin-bottom: var(--space-2);
   display: block;
@@ -220,7 +220,7 @@
   border: 1px solid var(--evolve-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow-xs);
@@ -279,7 +279,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--evolve-text-tertiary);
   margin-top: var(--space-1);
  }
@@ -290,7 +290,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  
   color: var(--evolve-text-tertiary);
   padding: var(--space-6) var(--space-5) var(--space-3);
   display: flex;
@@ -311,7 +311,7 @@
   border: 1px solid var(--evolve-border);
   border-radius: var(--radius-xl);
   overflow: hidden;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
   box-shadow: var(--shadow-sm);
  }
  .workout-card:hover {
@@ -336,7 +336,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
+  
   color: var(--evolve-orange);
   margin-bottom: var(--space-1);
  }
@@ -350,7 +350,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   background: var(--evolve-orange-dim);
   color: var(--evolve-orange);
   padding: var(--space-1) var(--space-3);
@@ -396,7 +396,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
   box-shadow: var(--shadow-orange);
  }
  .start-btn:hover {
@@ -425,7 +425,7 @@
   border: 1px solid var(--evolve-border);
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
   text-decoration: none;
  }
  .quick-action-btn:hover {
@@ -473,7 +473,7 @@
   align-items: center;
   gap: var(--space-3);
   cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-out);
+  transition: color var(--duration-normal) var(--ease-out), background-color var(--duration-normal) var(--ease-out), border-color var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out), opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
  }
  .coach-preview:hover {
   border-color: var(--evolve-border-strong);
@@ -677,8 +677,8 @@
  .tagline {
   font-size: 10px;
   color: var(--text3);
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
+  
+  
   margin-bottom: 0;
   margin-top: 3px;
   padding-left: 1px;
@@ -686,7 +686,7 @@
 
  /* progress */
  .progress-wrap { margin-bottom: 1.75rem; }
- .progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+ .progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3);   margin-bottom: 8px; }
  .progress-bar { height: 2px; background: var(--bg4); border-radius: 2px; }
  .progress-fill { height: 2px; background: linear-gradient(90deg, var(--gold), var(--gold-2)); border-radius: 2px; transition: width 0.4s ease; }
  .step-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 22px; color: var(--text); margin-bottom: 4px; }
@@ -696,15 +696,15 @@
  .tabs { display: flex; background: rgba(255,255,255,0.03); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 2rem; gap: 4px; border: 1px solid rgba(255,255,255,0.06); }
  .tab {
   flex: 1; padding: 9px; text-align: center; font-size: 12px; font-weight: 600;
-  color: var(--text3); cursor: pointer; letter-spacing: 0.5px; text-transform: uppercase;
-  transition: all 0.2s; border-radius: var(--radius-xs); border: 1px solid transparent;
+  color: var(--text3); cursor: pointer;  
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s; border-radius: var(--radius-xs); border: 1px solid transparent;
  }
  .tab:hover { color: var(--text2); background: rgba(255,255,255,0.04); }
  .tab.active { color: var(--gold); background: rgba(193,68,14,0.1); border-color: rgba(193,68,14,0.2); }
 
  /* fields */
  .field { margin-bottom: 1rem; }
- .field label { display: block; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 7px; font-weight: 500; }
+ .field label { display: block; font-size: 11px;   color: var(--text3); margin-bottom: 7px; font-weight: 500; }
  .field input, .field select, .field textarea {
   width: 100%;
   background: var(--bg3);
@@ -729,8 +729,8 @@
  /* unit toggle */
  .unit-toggle { display: flex; gap: 0; margin-bottom: 1rem; }
  .unit-btn {
-  flex: 1; padding: 10px; text-align: center; font-size: 12px; letter-spacing: 0.5px;
-  text-transform: uppercase; cursor: pointer; background: var(--bg3); color: var(--text3);
+  flex: 1; padding: 10px; text-align: center; font-size: 12px; 
+   cursor: pointer; background: var(--bg3); color: var(--text3);
   border: 1px solid var(--border); transition: transform 0.15s, opacity 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s; font-weight: 500;
  }
  .unit-btn:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
@@ -923,7 +923,7 @@
   padding: 1.75rem 1.25rem 0;
   position: relative;
  }
- .greeting-time { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 4px; display: none; }
+ .greeting-time { font-size: 11px;   color: var(--text3); margin-bottom: 4px; display: none; }
  .greeting-name {
   font-family: 'Syne', sans-serif;
   font-weight: 800;
@@ -968,10 +968,10 @@
   line-height: 1;
   letter-spacing: -1px;
  }
- .stat-box .s-lbl { font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text3); margin-top: 5px; font-weight: 600; }
+ .stat-box .s-lbl { font-size: 10px;   color: var(--text3); margin-top: 5px; font-weight: 600; }
 
  .section-label {
-  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  font-size: 10px;  
   color: var(--text3); padding: 1.5rem 1.25rem 0.75rem; font-weight: 700;
   display: flex; align-items: center; gap: 10px;
  }
@@ -1003,10 +1003,10 @@
   position: absolute; top: 0; left: 0; right: 0; height: 1px;
   background: linear-gradient(90deg, transparent, rgba(193,68,14,0.35), transparent);
  }
- .workout-day { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); opacity: 0.75; margin-bottom: 4px; font-weight: 700; }
+ .workout-day { font-size: 10px;   color: var(--gold); opacity: 0.75; margin-bottom: 4px; font-weight: 700; }
  .workout-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; color: var(--text); letter-spacing: -0.5px; }
  .workout-badge {
-  font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase;
+  font-size: 10px;  
   background: rgba(193,68,14,0.1); color: var(--gold);
   padding: 5px 12px; border-radius: var(--radius-pill);
   border: 1px solid rgba(193,68,14,0.25);
@@ -1055,7 +1055,7 @@
  }
  .bmi-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
  .bmi-val { font-family: 'Syne', sans-serif; font-size: 48px; font-weight: 800; color: var(--gold); letter-spacing: -2px; line-height: 1; }
- .bmi-category { font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 5px 12px; border-radius: var(--radius-pill); font-weight: 700; }
+ .bmi-category { font-size: 11px;   padding: 5px 12px; border-radius: var(--radius-pill); font-weight: 700; }
  .bmi-normal { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
  .bmi-under { background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.25); }
  .bmi-over  { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(193,68,14,0.25); }
@@ -1081,7 +1081,7 @@
  .activity-row:last-child { border-bottom: none; }
  .activity-row:hover { background: var(--bg2); }
  .activity-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
- .dot-gold { background: var(--gold); box-shadow: 0 0 8px rgba(193,68,14,0.5); }
+ .dot-gold { background: var(--gold); box-shadow: none; }
  .activity-text { font-size: 13px; color: var(--text2); flex: 1; line-height: 1.5; }
  .activity-text strong { color: var(--text); font-weight: 600; }
  .activity-time { font-size: 11px; color: var(--text3); white-space: nowrap; }
@@ -1157,7 +1157,7 @@
 
  /* ── Workout title section (Hevy style) ── */
  .wkt-title-section { padding: 16px 16px 0; }
- .wkt-day-label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); font-weight: 700; font-family:'Outfit',sans-serif; margin-bottom: 4px; }
+ .wkt-day-label { font-size: 11px;   color: var(--text3); font-weight: 700; font-family:'Outfit',sans-serif; margin-bottom: 4px; }
  .wkt-name { font-family:'Syne',sans-serif; font-size: 28px; font-weight: 800; color: var(--text); letter-spacing: -0.6px; line-height: 1.15; }
  .wkt-meta { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
  .wkt-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; font-family:'Outfit',sans-serif; padding: 6px 14px; border-radius: 100px; letter-spacing: 0.2px; }
@@ -1171,7 +1171,7 @@
  .week-strip-streak { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; font-family:'Outfit',sans-serif; padding: 6px 12px; border-radius: 100px; background: var(--gold-dim); color: var(--gold); border: 1px solid var(--border-gold); white-space: nowrap; }
  .week-strip-days { display: flex; justify-content: space-between; gap: 4px; }
  .week-day-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
- .week-day-lbl { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.5px; font-family:'Outfit',sans-serif; text-transform: uppercase; }
+ .week-day-lbl { font-size: 11px; font-weight: 700; color: var(--text3);  font-family:'Outfit',sans-serif;  }
  .week-day-circle { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; font-family:'Outfit',sans-serif; }
  .week-day-circle.done { background: var(--green); color: #FFFFFF; }
  .week-day-circle.today { background: var(--gold); color: #FFFFFF; box-shadow: 0 0 0 3px var(--gold-dim); }
@@ -1183,7 +1183,7 @@
  .plc-stat-grid .plc-stat-item { flex: 1; }
  .plc-stat-grid .plc-stat-num { font-family:'Outfit',sans-serif; font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.2; }
  .plc-stat-grid .plc-stat-num .plc-stat-unit { font-size: 13px; font-weight: 700; color: var(--text2); margin-left: 3px; }
- .plc-stat-grid .plc-stat-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text3); margin-top: 2px; }
+ .plc-stat-grid .plc-stat-lbl { font-size: 10px; font-weight: 700;   color: var(--text3); margin-top: 2px; }
 
  /* ── Exercise card (Hevy style) ── */
  .log-ex-card {
@@ -1264,7 +1264,7 @@
   margin-bottom: 6px;
  }
  .set-th {
-  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  font-size: 10px;  
   color: var(--text3); font-weight: 700; text-align: center;
   font-family:'Outfit',sans-serif;
  }
@@ -1383,7 +1383,7 @@
  }
  .ls-item:last-child { border-right: none; }
  .ls-val { font-family:'Outfit',sans-serif; font-size: 20px; font-weight: 800; color: var(--text); line-height: 1; }
- .ls-lbl { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); margin-top: 4px; font-weight: 600; font-family:'Outfit',sans-serif; }
+ .ls-lbl { font-size: 8px;   color: var(--text3); margin-top: 4px; font-weight: 600; font-family:'Outfit',sans-serif; }
 
  .complete-workout-btn {
   width: 100%;
@@ -1410,14 +1410,14 @@
  .edit-mode-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
  .edit-mode-badge {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  font-size: 10px; font-weight: 800;  
   color: var(--gold); background: var(--gold-dim); border: 1px solid rgba(193,68,14,0.3);
   padding: 4px 10px; border-radius: var(--radius-pill);
  }
  .edit-mode-date { font-size: 11px; color: var(--text2); font-family: 'Outfit', sans-serif; text-align: right; }
  .edit-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
  .edit-name-lbl {
-  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  font-size: 10px;  
   color: var(--text3); font-weight: 700; font-family: 'Outfit', sans-serif; flex-shrink: 0;
  }
  .edit-name-input {
@@ -1432,7 +1432,7 @@
   flex: 1; padding: 11px; border-radius: var(--radius-sm);
   background: transparent; border: 1px solid var(--border2); color: var(--text2);
   font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer;
-  transition: all 0.15s;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
  }
  .edit-cancel-btn:hover { color: var(--red); border-color: rgba(184,64,46,0.45); background: var(--red-dim); }
  .edit-save-btn {
@@ -1448,7 +1448,7 @@
   font-size: 10.5px; color: var(--gold); font-weight: 700; font-family: 'Outfit', sans-serif;
  }
  .edit-mode-unsaved.show { display: inline-flex; }
- .edit-mode-unsaved .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: wktPulse 1.6s ease-in-out infinite; }
+ .edit-mode-unsaved .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold);  }
 
  /* Exercise card edit controls (move up/down, duplicate) */
  .ex-edit-controls { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; }
@@ -1456,7 +1456,7 @@
   border: 1px solid var(--border); background: var(--bg2); color: var(--text3);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   font-size: 11px; line-height: 1; padding: 0; font-weight: 800;
-  transition: all 0.12s; flex-shrink: 0; border-radius: 6px;
+  transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s, opacity 0.12s, transform 0.12s; flex-shrink: 0; border-radius: 6px;
  }
  .ex-move-btn { width: 26px; height: 20px; }
  .ex-dup-btn { width: 26px; height: 26px; }
@@ -1473,7 +1473,7 @@
 
  /* ── Past logs ── */
  .past-logs-header {
-  font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+  font-size: 11px;  
   color: rgba(180,176,170,0.75); font-weight: 700; font-family:'Outfit',sans-serif;
   padding: 20px 16px 10px;
  }
@@ -1569,7 +1569,7 @@
  /* Set rows inside drawer */
  .wdr-set-table { width: 100%; border-collapse: collapse; }
  .wdr-set-table th {
-  font-size: 9px; letter-spacing: 1px; text-transform: uppercase;
+  font-size: 9px;  
   color: rgba(99,95,90,0.55); font-weight: 700; text-align: center;
   padding: 0 6px 6px; font-family:'Outfit',sans-serif;
  }
@@ -1598,14 +1598,14 @@
  .up-cancel {
   background: transparent; border: 1px solid var(--border); color: var(--text2);
   padding: 11px; border-radius: 10px; font-family: 'Inter', sans-serif;
-  font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase;
+  font-size: 12px;  
   cursor: pointer; transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s; font-weight: 500;
  }
  .up-cancel:hover { color: var(--red); border-color: rgba(248,113,113,0.4); }
  .up-submit {
   background: var(--gold); border: none; color: var(--bg3);
   padding: 11px; border-radius: 10px; font-family: 'Inter', sans-serif;
-  font-size: 12px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase;
+  font-size: 12px; font-weight: 700;  
   cursor: pointer; transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
  }
  .up-submit:hover { opacity: 0.9; }
@@ -1638,12 +1638,12 @@
  }
  .angle-slot-label {
   position: absolute; bottom: 8px; left: 0; right: 0; text-align: center;
-  font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;  
   color: #fff; pointer-events: none;
  }
  .angle-slot-icon { font-size: 22px; pointer-events: none; z-index: 1; }
  .angle-slot-name {
-  font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  font-size: 10px; font-weight: 700;  
   color: var(--text3); pointer-events: none; z-index: 1;
  }
  .angle-slot.filled .angle-slot-icon,
@@ -1706,7 +1706,7 @@
  }
  .gvt-btn {
   flex: 1; padding: 9px 8px; border-radius: 9px; font-size: 11px;
-  font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+  font-weight: 700;  
   cursor: pointer; border: none; background: transparent; color: var(--text3);
   transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s; font-family: 'Outfit', sans-serif;
   display: flex; align-items: center; justify-content: center; gap: 5px;
@@ -1730,7 +1730,7 @@
  }
  .ba-angle-chip {
   padding: 6px 14px; border-radius: 100px; font-size: 10px; font-weight: 800;
-  letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+    cursor: pointer;
   background: rgba(255,255,255,0.03); color: var(--text3);
   border: 1px solid rgba(255,255,255,0.07); transition: transform 0.15s, opacity 0.15s, border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
   font-family: 'Outfit', sans-serif;
@@ -1761,7 +1761,7 @@
  /* Labels overlaid on images */
  .ba-img-label {
   position: absolute; bottom: 12px; z-index: 4;
-  font-size: 9px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase;
+  font-size: 9px; font-weight: 800;  
   padding: 5px 12px; border-radius: 100px; font-family: 'Inter', sans-serif;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
  }
@@ -1796,7 +1796,7 @@
   background: rgba(255,255,255,0.06); align-self: stretch;
  }
  .ba-stat-lbl {
-  font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+  font-size: 9px; font-weight: 800;  
   color: var(--text3); margin-bottom: 5px; font-family: 'Outfit', sans-serif;
  }
  .ba-stat-val {
@@ -1837,7 +1837,7 @@
   display: flex; align-items: center; gap: 8px; margin-bottom: 9px;
  }
  .ba-row-label {
-  font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+  font-size: 9px; font-weight: 800;  
   padding: 4px 12px; border-radius: 100px; font-family: 'Inter', sans-serif; flex-shrink: 0;
  }
  .ba-row-label.after-lbl  { color: var(--green); background: rgba(61,203,114,0.12);  border: 1px solid rgba(61,203,114,0.28); }
@@ -1876,7 +1876,7 @@
  .ba-angle-name {
   position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
   padding: 14px 4px 6px; font-size: 8px; font-weight: 800;
-  letter-spacing: 1px; text-transform: uppercase;
+   
   color: rgba(255,255,255,0.75); font-family: 'Inter', sans-serif; text-align: center;
  }
  .ba-angle-empty {
@@ -1886,7 +1886,7 @@
   border: 1px dashed rgba(255,255,255,0.06);
  }
  .ba-angle-empty-icon { font-size: 14px; opacity: 0.15; }
- .ba-angle-empty-lbl   { font-size: 7px; color: rgba(99,95,90,0.3); letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+ .ba-angle-empty-lbl   { font-size: 7px; color: rgba(99,95,90,0.3);   font-weight: 700; }
 
  /* Nudge when only one session */
  .ba-only-before {
@@ -1907,12 +1907,12 @@
  .lightbox-inner { max-width: 460px; width: 100%; }
  .lightbox-img { width: 100%; border-radius: 16px; max-height: 65vh; object-fit: contain; display: block; }
  .lightbox-meta { margin-top: 14px; }
- .lightbox-date { font-size: 11px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+ .lightbox-date { font-size: 11px; color: var(--text3);   }
  .lightbox-note { font-size: 14px; color: var(--text); margin-top: 6px; line-height: 1.5; }
  .lightbox-close {
   width: 100%; background: transparent; border: 1px solid var(--border); color: var(--text2);
   padding: 12px; border-radius: 10px; font-family: 'Inter', sans-serif; font-size: 12px;
-  letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; margin-top: 16px;
+    cursor: pointer; margin-top: 16px;
   transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s; font-weight: 500;
  }
  .lightbox-close:hover { color: var(--text); border-color: var(--border2); }
@@ -1923,7 +1923,7 @@
   color: rgba(248,113,113,0.75);
   padding: 13px; border-radius: 12px;
   font-family: 'Inter', sans-serif;
-  font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+  font-size: 12px; font-weight: 600;  
   cursor: pointer; transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
  }
  .lightbox-delete:hover { border-color: #f87171; color: #f87171; background: rgba(248,113,113,0.08); }
@@ -1943,7 +1943,7 @@
  .psc-days { display: flex; gap: 6px; margin-bottom: 14px; }
  .psc-day {
   flex: 1; padding: 9px 4px; border-radius: 10px; font-size: 11px; font-weight: 700;
-  font-family: 'Inter', sans-serif; letter-spacing: 0.3px; text-transform: uppercase;
+  font-family: 'Inter', sans-serif;  
   background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
   color: var(--text2); cursor: pointer; transition: transform 0.18s, opacity 0.18s, border-color 0.18s, background-color 0.18s, box-shadow 0.18s;
  }
@@ -2082,15 +2082,15 @@
  .cli-ev-colorbar.type-other  { background: var(--gold); }
  .cli-ev-colorbar.type-workout { background: var(--green); }
  .cli-ev-date { text-align: center; min-width: 36px; flex-shrink: 0; padding-top: 1px; }
- .cli-ev-mon { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text3); font-weight: 600; }
+ .cli-ev-mon { font-size: 9px;   color: var(--text3); font-weight: 600; }
  .cli-ev-day { font-size: 20px; font-weight: 300; color: var(--text); line-height: 1.1; }
  .cli-ev-body { flex: 1; min-width: 0; }
  .cli-ev-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
  .cli-ev-meta { font-size: 11px; color: var(--text2); }
  .cli-ev-notes { font-size: 11px; color: var(--text3); margin-top: 2px; font-style: italic; }
  .cli-ev-badge {
-  display: inline-block; font-size: 9px; letter-spacing: 0.5px;
-  text-transform: uppercase; padding: 2px 8px; border-radius: 100px;
+  display: inline-block; font-size: 9px; 
+   padding: 2px 8px; border-radius: 100px;
   margin-top: 4px; font-weight: 700;
  }
  .cli-badge-session { background: rgba(96,165,250,0.15); color: var(--blue); }
@@ -2145,7 +2145,7 @@
   100% { width: 20px; opacity: 1; }
  }
  .nav-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .nav-item span { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600; }
+  .nav-item span { font-size: 9px;   font-weight: 600; }
 
   /* ── UNREAD CHAT BADGE (bottom nav + sidebar) ── */
   .chat-unread-badge {
@@ -2193,7 +2193,7 @@
  .done-stats { display: flex; gap: 2.5rem; margin-bottom: 2.5rem; }
  .done-stat { text-align: center; }
  .done-stat-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 40px; color: var(--text); letter-spacing: -1px; }
- .done-stat-lbl { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; font-weight: 600; }
+ .done-stat-lbl { font-size: 11px; color: var(--text3);   margin-top: 4px; font-weight: 600; }
  .done-close {
   background: var(--gold); border: none; color: var(--bg3); padding: 14px 32px;
   border-radius: 100px; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700;
@@ -2356,7 +2356,7 @@
  html[data-theme="dark"] .theme-switch {
   background: linear-gradient(135deg, #1b1610 0%, #0c0906 100%);
   border-color: rgba(210,96,31,0.45);
-  box-shadow: inset 0 1px 4px rgba(0,0,0,0.55), 0 0 14px rgba(193,68,14,0.18);
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.55);
  }
 
  /* twinkling stars, only visible in dark mode */
@@ -2367,7 +2367,7 @@
  .theme-switch .star1 { width: 2px;   height: 2px;   top: 6px;  left: 9px; }
  .theme-switch .star2 { width: 1.5px; height: 1.5px; top: 17px; left: 15px; }
  .theme-switch .star3 { width: 2px;   height: 2px;   top: 10px; left: 20px; }
- html[data-theme="dark"] .theme-switch .star { opacity: 1; animation: theme-twinkle 1.8s ease-in-out infinite; }
+ html[data-theme="dark"] .theme-switch .star { opacity: 1;  }
  html[data-theme="dark"] .theme-switch .star2 { animation-delay: 0.4s; }
  html[data-theme="dark"] .theme-switch .star3 { animation-delay: 0.9s; }
 
@@ -2389,7 +2389,7 @@
  html[data-theme="dark"] .theme-switch .knob {
   transform: translateX(24px);
   background: linear-gradient(135deg, #4a3826 0%, #241b10 100%);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.45), 0 0 10px rgba(210,96,31,0.4), 0 0 0 1px rgba(255,255,255,0.06) inset;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06) inset;
  }
  html[data-theme="dark"] .theme-switch.pop .knob::after { background: rgba(210,96,31,0.45); }
 
@@ -2399,7 +2399,7 @@
   transform-origin: center;
   transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
  }
- .theme-switch .knob svg.icon-sun .rays { transform-origin: center; animation: theme-spin 7s linear infinite; }
+ .theme-switch .knob svg.icon-sun .rays { transform-origin: center;  }
  .theme-switch .knob svg.icon-sun { opacity: 1; transform: rotate(0deg) scale(1); }
  .theme-switch .knob svg.icon-moon { opacity: 0; transform: rotate(-110deg) scale(0.4); }
  html[data-theme="dark"] .theme-switch .knob svg.icon-sun { opacity: 0; transform: rotate(110deg) scale(0.4); }
@@ -2498,8 +2498,8 @@
     Blur/spread stay IDENTICAL between keyframe stops — only alpha changes — so the
     paint region is stable and cheap instead of recomputing shadow geometry every frame. */
   @keyframes ctaGlow {
-  0%, 100% { box-shadow: 0 0 16px 1px rgba(193,68,14,0.12); }
-  50%      { box-shadow: 0 0 16px 1px rgba(193,68,14,0.55); }
+  0%, 100% { box-shadow: none; }
+  50%      { box-shadow: none; }
  } .start-btn, .complete-workout-btn { animation: ctaGlow 2.6s cubic-bezier(0.45,0,0.55,1) infinite; }
 
  /* Staggered pop-in for repeated pill groups */
@@ -2572,15 +2572,15 @@
   background: linear-gradient(135deg, var(--gold-3) 0%, var(--gold-2) 40%, var(--gold) 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   margin-bottom: 4px;
-  filter: drop-shadow(0 0 24px rgba(193,68,14,0.25));
+  filter: none;
  }
 
  .tagline {
   font-family: 'Outfit', sans-serif;
   font-size: 9.5px;
   color: rgba(100,95,90,0.6);
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  
+  
   margin-bottom: 2.5rem;
   font-weight: 400;
  }
@@ -2596,8 +2596,8 @@
   font-family: 'Outfit', sans-serif;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  
+  
   color: rgba(100,95,90,0.8);
   border-radius: 8px 8px 0 0;
   transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
@@ -2614,8 +2614,8 @@
  .field label {
   font-family: 'Outfit', sans-serif;
   font-size: 10px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  
+  
   color: rgba(100,95,90,0.8);
   font-weight: 600;
   margin-bottom: 7px;
@@ -2629,7 +2629,7 @@
   font-size: 14px;
   color: var(--text);
   box-shadow: inset 0 1px 3px rgba(0,0,0,0.25);
-  transition: all 0.25s;
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s;
  }
 
  .field input:focus, .field select:focus, .field textarea:focus {
@@ -2651,7 +2651,7 @@
    0 4px 24px rgba(193,68,14,0.35),
    inset 0 1px 0 rgba(255,255,255,0.15),
    inset 0 -1px 0 rgba(0,0,0,0.15);
-  transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+  transition: color 0.25s cubic-bezier(0.22,1,0.36,1), background-color 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.25s cubic-bezier(0.22,1,0.36,1), opacity 0.25s cubic-bezier(0.22,1,0.36,1), transform 0.25s cubic-bezier(0.22,1,0.36,1);
  }
  .btn:hover {
   transform: translateY(-2px);
@@ -2703,7 +2703,7 @@
   background: rgba(193,68,14,0.1);
   color: var(--gold-2);
   border-color: rgba(193,68,14,0.35);
-  box-shadow: 0 0 12px rgba(193,68,14,0.08);
+  box-shadow: none;
  }
 
  .home-topbar .brand {
@@ -2713,29 +2713,29 @@
   letter-spacing: 0;
   background: linear-gradient(135deg, var(--gold-3) 0%, var(--gold) 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-  filter: drop-shadow(0 0 10px rgba(193,68,14,0.2));
+  filter: none;
  }
 
  .avatar {
   background: linear-gradient(135deg, rgba(193,68,14,0.14), rgba(193,68,14,0.06));
   border: 1px solid rgba(193,68,14,0.28);
   color: var(--gold-2);
-  box-shadow: 0 0 14px rgba(193,68,14,0.1);
+  box-shadow: none;
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
   transition: transform 0.2s, opacity 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
  }
  .avatar:hover {
   border-color: rgba(193,68,14,0.5);
-  box-shadow: 0 0 20px rgba(193,68,14,0.2);
+  box-shadow: none;
  }
 
  /* Greeting */
  .greeting-time {
   font-family: 'Outfit', sans-serif;
   font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  
+  
   color: var(--text3);
   font-weight: 500;
  }
@@ -2761,7 +2761,7 @@
   border-radius: 18px;
   padding: 16px 12px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.05);
-  transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+  transition: color 0.25s cubic-bezier(0.22,1,0.36,1), background-color 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.25s cubic-bezier(0.22,1,0.36,1), opacity 0.25s cubic-bezier(0.22,1,0.36,1), transform 0.25s cubic-bezier(0.22,1,0.36,1);
   position: relative;
   overflow: hidden;
  }
@@ -2792,8 +2792,8 @@
  .stat-box .s-lbl {
   font-family: 'Outfit', sans-serif;
   font-size: 9px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  
+  
   color: rgba(80,75,70,0.9);
   margin-top: 5px;
   font-weight: 600;
@@ -2802,8 +2802,8 @@
  .section-label {
   font-family: 'Outfit', sans-serif;
   font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  
+  
   color: rgba(80,75,70,0.8);
   font-weight: 600;
  }
@@ -2814,7 +2814,7 @@
   border: 1px solid rgba(255,255,255,0.07);
   border-radius: 22px;
   box-shadow: 0 8px 40px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
-  transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+  transition: color 0.3s cubic-bezier(0.22,1,0.36,1), background-color 0.3s cubic-bezier(0.22,1,0.36,1), border-color 0.3s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.3s cubic-bezier(0.22,1,0.36,1), transform 0.3s cubic-bezier(0.22,1,0.36,1);
  }
  .workout-card:hover {
   border-color: rgba(193,68,14,0.18);
@@ -2850,7 +2850,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1px;
-  box-shadow: 0 0 10px rgba(193,68,14,0.07);
+  box-shadow: none;
  }
 
  .ex-num {
@@ -2874,7 +2874,7 @@
   font-size: 13px;
   letter-spacing: 0.3px;
   box-shadow: 0 4px 20px rgba(193,68,14,0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-  transition: all 0.25s;
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s;
  }
  .start-btn:hover {
   transform: translateY(-2px);
@@ -2911,7 +2911,7 @@
   background: linear-gradient(135deg, rgba(193,68,14,0.07) 0%, transparent 100%);
   border: 1px solid rgba(193,68,14,0.1);
   border-radius: 22px;
-  box-shadow: 0 0 24px rgba(193,68,14,0.04);
+  box-shadow: none;
  }
 
  .pp-avatar {
@@ -2920,7 +2920,7 @@
   color: var(--gold-2);
   font-family: 'Outfit', sans-serif;
   font-weight: 700;
-  box-shadow: 0 0 20px rgba(193,68,14,0.1);
+  box-shadow: none;
  }
 
  .pp-name { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 22px; }
@@ -2962,7 +2962,7 @@
 
  .nav-item { font-family: 'Outfit', sans-serif; }
  .nav-item.active { color: var(--gold-2); }
- .nav-item.active::before { background: var(--gold); box-shadow: 0 0 8px rgba(193,68,14,0.6); }
+ .nav-item.active::before { background: var(--gold); box-shadow: none; }
  .nav-item span { font-family: 'Outfit', sans-serif; font-size: 9px; letter-spacing: 0.8px; font-weight: 600; }
 
  /* Complete workout screen — Hevy green */
@@ -3006,7 +3006,7 @@
  .ev-type-btn.selected {
   border-color: rgba(193,68,14,0.4);
   background: rgba(193,68,14,0.08);
-  box-shadow: 0 0 20px rgba(193,68,14,0.1);
+  box-shadow: none;
  }
  .ev-type-btn .et-lbl { font-family: 'Outfit', sans-serif; }
 
@@ -3017,7 +3017,7 @@
   font-weight: 600;
   border-radius: 14px;
   box-shadow: 0 4px 20px rgba(193,68,14,0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-  transition: all 0.25s;
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s;
  }
  .ev-save-btn:hover {
   box-shadow: 0 8px 28px rgba(193,68,14,0.4);
@@ -3085,7 +3085,7 @@
   font-weight: 600;
   box-shadow: 0 4px 24px rgba(193,68,14,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
   border-radius: 100px;
-  transition: all 0.25s;
+  transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s;
   border: none;
  }
  .done-close:hover { opacity: 1; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(193,68,14,0.5); background: linear-gradient(135deg, var(--gold-3), var(--gold-2)); }
@@ -3141,7 +3141,7 @@
  -webkit-background-clip: text !important;
  -webkit-text-fill-color: transparent !important;
  background-clip: text !important;
- filter: drop-shadow(0 0 20px rgba(193,68,14,0.3));
+ filter: none;
 }
 
 .tagline {
@@ -3175,7 +3175,7 @@
  font-family: 'Outfit', sans-serif !important;
  font-size: 14px !important;
  box-shadow: none !important;
- transition: all 0.25s !important;
+ transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s !important;
  color: var(--text) !important;
 }
 .field input:focus, .field select:focus, .field textarea:focus {
@@ -3215,7 +3215,7 @@ h1, h2, h3 {
  border: 1px solid rgba(255,255,255,0.06) !important;
  border-radius: 20px !important;
  box-shadow: 0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.04) !important;
- transition: all 0.3s cubic-bezier(0.22,1,0.36,1) !important;
+ transition: color 0.3s cubic-bezier(0.22,1,0.36,1), background-color 0.3s cubic-bezier(0.22,1,0.36,1), border-color 0.3s cubic-bezier(0.22,1,0.36,1), box-shadow 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.3s cubic-bezier(0.22,1,0.36,1), transform 0.3s cubic-bezier(0.22,1,0.36,1) !important;
 }
 .workout-card:hover, .workout-card:active {
  border-color: rgba(193,68,14,0.2) !important;
@@ -3249,13 +3249,13 @@ h1, h2, h3 {
  background: rgba(255,255,255,0.03) !important;
  border: 1px solid rgba(255,255,255,0.07) !important;
  border-radius: 10px !important;
- transition: all 0.2s !important;
+ transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
 }
 .psc-day.selected {
  background: rgba(193,68,14,0.12) !important;
  border-color: rgba(193,68,14,0.4) !important;
  color: var(--gold-2) !important;
- box-shadow: 0 0 12px rgba(193,68,14,0.1) !important;
+ box-shadow: none !important;
 }
 .psc-save-btn {
  background: linear-gradient(135deg, var(--gold-2), var(--gold)) !important;
@@ -3276,7 +3276,7 @@ h1, h2, h3 {
  letter-spacing: 0.3px !important;
  text-transform: none !important;
  box-shadow: 0 4px 20px rgba(193,68,14,0.3), inset 0 1px 0 rgba(255,255,255,0.15) !important;
- transition: all 0.25s !important;
+ transition: color 0.25s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, opacity 0.25s, transform 0.25s !important;
  color: #FFFFFF !important;
 }
 .up-submit:hover, #angle-submit-btn:hover {
@@ -3369,7 +3369,7 @@ h1, h2, h3 {
  background: rgba(193,68,14,0.12) !important;
  border-color: rgba(193,68,14,0.4) !important;
  color: var(--gold-2) !important;
- box-shadow: 0 0 12px rgba(193,68,14,0.08) !important;
+ box-shadow: none !important;
 }
 
 /* Note area */
@@ -3461,8 +3461,8 @@ input, select, textarea { font-family: 'Outfit', sans-serif !important; }
 .sidebar-section-title {
  font-family: 'Outfit', sans-serif;
  font-size: 9px;
- letter-spacing: 2px;
- text-transform: uppercase;
+ 
+ 
  color: var(--text3);
  font-weight: 600;
  padding: 0 10px;
@@ -3512,7 +3512,7 @@ input, select, textarea { font-family: 'Outfit', sans-serif !important; }
  color: var(--gold-2);
  background: rgba(193,68,14,0.08);
  border-color: rgba(193,68,14,0.18);
- box-shadow: 0 0 12px rgba(193,68,14,0.08);
+ box-shadow: none;
 }
 
 /* Sidebar user card */
@@ -3745,7 +3745,7 @@ html, body {
  box-shadow: none !important;
  font-family: 'Syne', sans-serif !important;
  font-weight: 700 !important;
- transition: all 0.2s !important;
+ transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
 }
 .avatar:hover {
  background: rgba(193,68,14,0.25) !important;
@@ -3817,8 +3817,8 @@ html, body {
 .sidebar-section-title {
  font-family: 'Inter', sans-serif !important;
  font-size: 9px !important;
- letter-spacing: 2px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  font-weight: 700 !important;
  padding: 1rem 1.25rem 0.35rem !important;
@@ -3838,7 +3838,7 @@ html, body {
  font-weight: 500 !important;
  color: var(--muted) !important;
  cursor: pointer !important;
- transition: all 0.15s !important;
+ transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s !important;
  margin-bottom: 0 !important;
  border: none !important;
  border-left: 2px solid transparent !important;
@@ -3975,9 +3975,9 @@ html, body {
 .tagline {
  font-family: 'Inter', sans-serif !important;
  font-size: 11px !important;
- letter-spacing: 2px !important;
+ 
  color: var(--muted) !important;
- text-transform: uppercase !important;
+ 
  margin-bottom: 2.5rem !important;
  font-weight: 400 !important;
 }
@@ -3986,8 +3986,8 @@ html, body {
 .field label {
  font-family: 'Inter', sans-serif !important;
  font-size: 11px !important;
- letter-spacing: 0.5px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  font-weight: 500 !important;
 }
@@ -4020,7 +4020,7 @@ html, body {
  color: var(--bg3) !important;
  box-shadow: 0 4px 20px rgba(193,68,14,0.3) !important;
  letter-spacing: 0 !important;
- transition: all 0.2s !important;
+ transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
 }
 .btn:hover{
  opacity: 0.9 !important;
@@ -4067,8 +4067,8 @@ html, body {
 .greeting-time {
  font-family: 'Inter', sans-serif !important;
  font-size: 11px !important;
- letter-spacing: 1px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  font-weight: 500 !important;
  margin-bottom: 6px !important;
@@ -4119,8 +4119,8 @@ html, body {
 .stat-box .s-lbl {
  font-family: 'Inter', sans-serif !important;
  font-size: 10px !important;
- letter-spacing: 1px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  margin-top: 5px !important;
  font-weight: 600 !important;
@@ -4130,8 +4130,8 @@ html, body {
 .section-label {
  font-family: 'Inter', sans-serif !important;
  font-size: 10px !important;
- letter-spacing: 1px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  font-weight: 600 !important;
 }
@@ -4302,8 +4302,8 @@ html, body {
  font-family: 'Inter', sans-serif !important;
  font-size: 12px !important;
  font-weight: 500 !important;
- letter-spacing: 0.3px !important;
- text-transform: uppercase !important;
+ 
+ 
  border: 1px solid var(--border) !important;
  border-radius: 8px !important;
  color: var(--muted) !important;
@@ -4423,8 +4423,8 @@ html, body {
  font-family: 'Inter', sans-serif !important;
  font-size: 12px !important;
  font-weight: 600 !important;
- letter-spacing: 0.5px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--muted) !important;
  border-radius: 7px !important;
  border: 1px solid transparent !important;
@@ -4604,12 +4604,12 @@ html, body {
   background: linear-gradient(135deg, rgba(193,68,14,0.13) 0%, rgba(193,68,14,0.06) 100%) !important;
 }
 .sidebar-user-avatar {
-  box-shadow: 0 0 0 2px rgba(193,68,14,0.3), 0 0 16px rgba(193,68,14,0.15) !important;
+  box-shadow: 0 0 0 2px rgba(193,68,14,0.3) !important;
 }
 
 /* Nav items — refined ── */
 .sidebar-nav-item {
-  transition: all 0.15s ease !important;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
   letter-spacing: 0.1px !important;
 }
 .sidebar-nav-item:hover {
@@ -4626,7 +4626,7 @@ html, body {
 .sidebar-nav-item.active svg {
   stroke: #E8A177 !important;
   color: #E8A177 !important;
-  filter: drop-shadow(0 0 6px rgba(193,68,14,0.5)) !important;
+  filter: none !important;
 }
 .sidebar-section-title {
   background: transparent !important;
@@ -4654,9 +4654,9 @@ html, body {
 }
 .greeting-time {
   font-size: 10px !important;
-  letter-spacing: 3px !important;
+  
   color: rgba(193,68,14,0.6) !important;
-  text-transform: uppercase !important;
+  
   font-weight: 600 !important;
   margin-bottom: 8px !important;
 }
@@ -4718,17 +4718,17 @@ html, body {
 }
 .stat-box .s-lbl {
   font-size: 10px !important;
-  letter-spacing: 2px !important;
+  
   color: var(--text2) !important;
-  text-transform: uppercase !important;
+  
   font-weight: 600 !important;
 }
 
 /* ── Section labels ── */
 .section-label {
   font-size: 10px !important;
-  letter-spacing: 2.5px !important;
-  text-transform: uppercase !important;
+  
+  
   color: rgba(193,68,14,0.55) !important;
   font-weight: 700 !important;
   padding: 1.75rem 0 0.85rem !important;
@@ -4761,9 +4761,9 @@ html, body {
 }
 .workout-day {
   font-size: 9px !important;
-  letter-spacing: 2.5px !important;
+  
   color: rgba(193,68,14,0.5) !important;
-  text-transform: uppercase !important;
+  
   font-weight: 700 !important;
   margin-bottom: 5px !important;
 }
@@ -4813,7 +4813,7 @@ html, body {
   border-radius: 10px !important;
   border: none !important;
   cursor: pointer !important;
-  transition: all 0.2s !important;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
   box-shadow: 0 4px 20px rgba(193,68,14,0.3) !important;
 }
 .start-btn:hover {
@@ -4859,7 +4859,7 @@ html, body {
 .activity-row:hover { background: var(--bg2) !important; }
 .dot-gold {
   background: radial-gradient(circle, var(--gold-3), var(--gold)) !important;
-  box-shadow: 0 0 8px rgba(193,68,14,0.5) !important;
+  box-shadow: none !important;
 }
 
 /* ── Progress photos strip ── */
@@ -4881,7 +4881,7 @@ html, body {
   font-weight: 600 !important;
   letter-spacing: 0.3px !important;
   cursor: pointer !important;
-  transition: all 0.15s !important;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s !important;
 }
 .home-photo-upload-btn:hover {
   background: rgba(193,68,14,0.18) !important;
@@ -4899,7 +4899,7 @@ html, body {
   background: rgba(193,68,14,0.06) !important;
   border: 1.5px dashed rgba(193,68,14,0.25) !important;
   border-radius: 12px !important;
-  transition: all 0.15s !important;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s !important;
 }
 .home-photo-add-slot:hover {
   background: rgba(193,68,14,0.1) !important;
@@ -4938,7 +4938,7 @@ html, body {
 @media (max-width: 520px) {
   .cf-row3, .cf-row2 { grid-template-columns: 1fr; }
 }
-.cf-field label { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
+.cf-field label { display: block; font-size: 10.5px;   color: var(--muted); margin-bottom: 7px; font-weight: 600; }
 .cf-optional { text-transform: none; font-weight: 500; color: var(--text3); letter-spacing: 0; }
 .cf-field input, .cf-field select, .cf-field textarea {
   width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border2);
@@ -4994,7 +4994,7 @@ html, body {
 .cf-reset-btn {
   height: 48px; background: transparent; border: 1px solid var(--border2); color: var(--muted);
   border-radius: 12px; padding: 0 20px; cursor: pointer; font-size: 13px;
-  font-family: 'Inter',sans-serif; font-weight: 600; transition: all 0.15s;
+  font-family: 'Inter',sans-serif; font-weight: 600; transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
 }
 .cf-reset-btn:hover { border-color: var(--text); color: var(--text); }
 .cf-card input[type="number"]::-webkit-outer-spin-button,
@@ -5201,7 +5201,7 @@ html[data-theme="dark"] .field textarea::placeholder {
   inset: 0;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
   transform: translateX(-100%);
-  animation: nutrBarShimmer 2s ease-in-out infinite;
+  
 }
 @keyframes nutrBarShimmer {
   0% { transform: translateX(-100%); }
@@ -5691,7 +5691,7 @@ img, video, iframe { max-width: 100%; }
   gap: 4px !important;
   padding: 10px 4px !important;
   cursor: pointer !important;
-  transition: all 0.15s !important;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s !important;
   color: var(--text3) !important;
   position: relative !important;
   border-radius: 0 !important;
@@ -5720,7 +5720,7 @@ img, video, iframe { max-width: 100%; }
   color: var(--gold) !important;
  }
  .nav-item.active svg {
-  filter: drop-shadow(0 0 5px rgba(193,68,14,0.5)) !important;
+  filter: none !important;
  }
 
  /* ── Push all screen content right so side nav doesn't overlap ── */
@@ -5785,7 +5785,7 @@ img, video, iframe { max-width: 100%; }
   border: 1px solid rgba(255,255,255,0.07) !important;
   color: var(--text3) !important;
   cursor: pointer !important;
-  transition: all 0.2s !important;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
   flex-shrink: 0 !important;
   margin: 8px 0 4px !important;
  }
@@ -5825,7 +5825,7 @@ img, video, iframe { max-width: 100%; }
   align-items: center !important;
   justify-content: center !important;
   backdrop-filter: blur(12px) !important;
-  transition: all 0.2s !important;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s !important;
   padding: 0 !important;
  }
  .side-nav-open-tab:hover {
@@ -5908,7 +5908,7 @@ img, video, iframe { max-width: 100%; }
  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
  <link rel="icon" type="image/png" href="icons/icon-192.png">
  <link rel="manifest" href="manifest-client.json">
- <link rel="stylesheet" href="app-ui.css?v=22">
+ <link rel="stylesheet" href="app-ui.css?v=23">
 </head>
  <body>
 
@@ -6010,7 +6010,7 @@ img, video, iframe { max-width: 100%; }
   </div>
   <div class="a2hs-step">
    <div class="a2hs-step-num">2</div>
-   <div class="a2hs-step-text">Scroll down and tap <b>Add to Home Screen</b></div>
+   <div class="a2hs-step-text">Scroll down and tap <b>Add to home screen</b></div>
   </div>
   <div class="a2hs-step">
    <div class="a2hs-step-num">3</div>
@@ -6154,36 +6154,36 @@ img, video, iframe { max-width: 100%; }
      </div>
      <div class="logo">EVOLVE</div>
     </div>
-    <div class="tagline">Client Portal</div>
+    <div class="tagline">Client portal</div>
    </div>
    <div class="tabs">
-    <div class="tab active" id="tab-login" onclick="switchTab('login')">Sign In</div>
-    <div class="tab" id="tab-signup" onclick="switchTab('signup')">Join Now</div>
+    <div class="tab active" id="tab-login" onclick="switchTab('login')">Sign in</div>
+    <div class="tab" id="tab-signup" onclick="switchTab('signup')">Join now</div>
    </div>
    <div id="form-login">
     <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com" autocomplete="username"></div>
     <div class="field"><label>Password</label><input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"></div>
     <div class="switch-link" style="text-align:right;margin:-4px 0 10px"><span onclick="showResetForm()">Forgot password?</span></div>
-    <button class="btn" id="login-btn" onclick="handleLogin()">Sign In</button>
+    <button class="btn" id="login-btn" onclick="handleLogin()">Sign in</button>
     <div class="divider">or</div>
     <div class="switch-link">New here? <span onclick="switchTab('signup')">Create account →</span></div>
    </div>
    <div class="hidden" id="form-reset" >
     <div class="field"><label>Email</label><input type="email" id="reset-email" placeholder="you@example.com" autocomplete="username"></div>
-    <button class="btn" id="reset-btn" onclick="handlePasswordReset()">Send Reset Link</button>
+    <button class="btn" id="reset-btn" onclick="handlePasswordReset()">Send reset link</button>
     <div class="divider">or</div>
     <div class="switch-link"><span onclick="switchTab('login')">← Back to sign in</span></div>
    </div>
    <div class="hidden" id="form-signup" >
     <div class="row2">
-     <div class="field"><label>First Name</label><input type="text" id="su-first" placeholder="Jake"></div>
-     <div class="field"><label>Last Name</label><input type="text" id="su-last" placeholder="Cruz"></div>
+     <div class="field"><label>First name</label><input type="text" id="su-first" placeholder="Jake"></div>
+     <div class="field"><label>Last name</label><input type="text" id="su-last" placeholder="Cruz"></div>
     </div>
     <div class="field"><label>Email</label><input type="email" id="su-email" placeholder="you@example.com" autocomplete="username"></div>
     <div class="field"><label>Password</label><input type="password" id="su-pass" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" oninput="updateSignupPasswordStrength()"></div>
     <div class="field" id="su-pass-strength" style="font-size:.75rem;margin-top:-8px;color:var(--muted,#888)"></div>
     <div class="field">
-     <label>Primary Goal</label>
+     <label>Primary goal</label>
      <select id="su-goal">
       <option value="">Select your goal</option>
       <option value="weight_loss">Weight Loss</option>
@@ -6192,7 +6192,7 @@ img, video, iframe { max-width: 100%; }
       <option value="general_fitness">General Fitness</option>
      </select>
     </div>
-    <button class="btn" id="signup-btn" onclick="handleSignup()">Create Account</button>
+    <button class="btn" id="signup-btn" onclick="handleSignup()">Create account</button>
     <div class="divider">or</div>
     <div class="switch-link">Have an account? <span onclick="switchTab('login')">Sign in →</span></div>
    </div>
@@ -6212,14 +6212,14 @@ img, video, iframe { max-width: 100%; }
     </div>
    </div>
    <div class="progress-wrap">
-    <div class="progress-label"><span>Profile Setup</span><span>Step 1 of 2</span></div>
+    <div class="progress-label"><span>Profile setup</span><span>Step 1 of 2</span></div>
     <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
    </div>
-   <div class="step-title">Your Body Stats</div>
+   <div class="step-title">Your body stats</div>
    <div class="step-sub">Helps your coach personalize your training.</div>
-   <div class="field"><label>Date of Birth</label><input type="date" id="ob-dob"></div>
+   <div class="field"><label>Date of birth</label><input type="date" id="ob-dob"></div>
    <div class="field">
-    <label>Height Unit</label>
+    <label>Height unit</label>
     <div class="unit-toggle">
      <div class="unit-btn active" id="unit-cm" onclick="setHeightUnit('cm')">cm</div>
      <div class="unit-btn" id="unit-ft" onclick="setHeightUnit('ft')">ft / in</div>
@@ -6235,7 +6235,7 @@ img, video, iframe { max-width: 100%; }
     </div>
    </div>
    <div class="field">
-    <label>Weight Unit</label>
+    <label>Weight unit</label>
     <div class="unit-toggle">
      <div class="unit-btn active" id="unit-kg" onclick="setWeightUnit('kg')">kg</div>
      <div class="unit-btn" id="unit-lb" onclick="setWeightUnit('lb')">lbs</div>
@@ -6246,7 +6246,7 @@ img, video, iframe { max-width: 100%; }
     <input type="number" id="ob-weight" placeholder="e.g. 70" min="20" max="500">
    </div>
    <div class="field">
-    <label>Biological Sex</label>
+    <label>Biological sex</label>
     <select id="ob-sex">
      <option value="">Prefer not to say</option>
      <option value="male">Male</option>
@@ -6270,13 +6270,13 @@ img, video, iframe { max-width: 100%; }
     </div>
    </div>
    <div class="progress-wrap">
-    <div class="progress-label"><span>Profile Setup</span><span>Step 2 of 2</span></div>
+    <div class="progress-label"><span>Profile setup</span><span>Step 2 of 2</span></div>
     <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
    </div>
-   <div class="step-title">Health Information</div>
+   <div class="step-title">Health information</div>
    <div class="step-sub">Kept private. Shared only with your coach.</div>
    <div class="field">
-    <label>Known Allergies</label>
+    <label>Known allergies</label>
     <div class="pill-group" id="allergy-pills">
      <div class="pill" onclick="togglePill(this,'allergy')">Nuts</div>
      <div class="pill" onclick="togglePill(this,'allergy')">Dairy</div>
@@ -6296,7 +6296,7 @@ img, video, iframe { max-width: 100%; }
     <div class="hint">Helps your coach give safe advice.</div>
    </div>
    <div class="field">
-    <label>Medical Conditions <span style="color:var(--text3);font-size:10px">(optional)</span></label>
+    <label>Medical conditions <span style="color:var(--text3);font-size:10px">(optional)</span></label>
     <div class="pill-group" id="condition-pills">
      <div class="pill" onclick="togglePill(this,'condition')">Hypertension</div>
      <div class="pill" onclick="togglePill(this,'condition')">Diabetes</div>
@@ -6307,9 +6307,9 @@ img, video, iframe { max-width: 100%; }
      <div class="pill" onclick="togglePill(this,'condition')">None</div>
     </div>
    </div>
-   <div class="field"><label>Emergency Contact Name</label><input type="text" id="ob-ec-name" placeholder="e.g. Maria Cruz"></div>
-   <div class="field"><label>Emergency Contact Number</label><input type="tel" id="ob-ec-phone" placeholder="e.g. +63 912 345 6789"></div>
-   <button class="btn" id="finish-btn" onclick="handleFinish()">Complete Profile</button>
+   <div class="field"><label>Emergency contact name</label><input type="text" id="ob-ec-name" placeholder="e.g. Maria Cruz"></div>
+   <div class="field"><label>Emergency contact number</label><input type="tel" id="ob-ec-phone" placeholder="e.g. +63 912 345 6789"></div>
+   <button class="btn" id="finish-btn" onclick="handleFinish()">Complete profile</button>
    <button class="btn-ghost" onclick="showScreen('screen-step1')">← Back</button>
    <div class="status" id="step2-status"></div>
   </div>
@@ -6322,11 +6322,11 @@ img, video, iframe { max-width: 100%; }
 <div class="screen" id="screen-blocked">
   <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse 60% 50% at 50% -5%,rgba(248,113,113,0.08) 0%,transparent 55%),var(--bg);">
     <div style="width:100%;max-width:380px;text-align:center;">
-      <div style="font-size:64px;margin-bottom:20px;line-height:1;">🔒</div>
-      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Access Suspended</div>
+      <div style="margin-bottom:20px;line-height:0;color:var(--evolve-text-secondary);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Access suspended</div>
       <div style="font-size:13px;color:#4A453D;line-height:1.7;margin-bottom:28px;">Your access to the app has been suspended by your coach.<br>All your data — workouts, progress, and nutrition history — is safely preserved.</div>
       <div style="background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.18);border-radius:14px;padding:18px 20px;margin-bottom:28px;text-align:left;">
-        <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:rgba(248,113,113,0.6);font-weight:700;margin-bottom:10px;">What this means</div>
+        <div style="font-size:11px;color:rgba(248,113,113,0.6);font-weight:700;margin-bottom:10px;">What this means</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="color:#F87171;flex-shrink:0;margin-top:1px;">✕</span>App access is currently disabled</div>
           <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="color:#4ADE80;flex-shrink:0;margin-top:1px;">✓</span>Your data is fully preserved</div>
@@ -6334,7 +6334,7 @@ img, video, iframe { max-width: 100%; }
         </div>
       </div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:20px;">Contact your coach to renew your plan and restore access.</div>
-      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.2s;">Sign Out</button>
+      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Sign out</button>
     </div>
   </div>
 </div>
@@ -6345,19 +6345,19 @@ img, video, iframe { max-width: 100%; }
 <div class="screen" id="screen-pending-approval">
   <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse 60% 50% at 50% -5%,rgba(193,68,14,0.1) 0%,transparent 55%),var(--bg);">
     <div style="width:100%;max-width:380px;text-align:center;">
-      <div style="font-size:64px;margin-bottom:20px;line-height:1;">⏳</div>
-      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Awaiting Approval</div>
+      <div style="margin-bottom:20px;line-height:0;color:var(--evolve-text-secondary);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Awaiting approval</div>
       <div style="font-size:13px;color:#4A453D;line-height:1.7;margin-bottom:28px;">Your account has been created. Your coach just needs to confirm you before you can access the app.</div>
       <div style="background:rgba(193,68,14,0.07);border:1px solid rgba(193,68,14,0.18);border-radius:14px;padding:18px 20px;margin-bottom:28px;text-align:left;">
-        <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:rgba(193,68,14,0.7);font-weight:700;margin-bottom:10px;">What happens next</div>
+        <div style="font-size:11px;color:rgba(193,68,14,0.7);font-weight:700;margin-bottom:10px;">What happens next</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="color:#4ADE80;flex-shrink:0;margin-top:1px;">✓</span>Your profile is saved and ready</div>
-          <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="color:#C1440E;flex-shrink:0;margin-top:1px;">⏳</span>Waiting on your coach to confirm you</div>
+          <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="width:6px;height:6px;border-radius:3px;background:#C1440E;flex-shrink:0;margin-top:7px;"></span>Waiting on your coach to confirm you</div>
           <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#3D3830;line-height:1.5;"><span style="color:#4ADE80;flex-shrink:0;margin-top:1px;">✓</span>You'll be let in automatically once approved</div>
         </div>
       </div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:20px;">This page updates automatically — no need to refresh.</div>
-      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.2s;">Sign Out</button>
+      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Sign out</button>
     </div>
   </div>
 </div>
@@ -6368,11 +6368,11 @@ img, video, iframe { max-width: 100%; }
 <div class="screen" id="screen-access-denied">
   <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse 60% 50% at 50% -5%,rgba(248,113,113,0.08) 0%,transparent 55%),var(--bg);">
     <div style="width:100%;max-width:380px;text-align:center;">
-      <div style="font-size:64px;margin-bottom:20px;line-height:1;">🚫</div>
-      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Access Denied</div>
+      <div style="margin-bottom:20px;line-height:0;color:var(--evolve-text-secondary);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">Access denied</div>
       <div style="font-size:13px;color:#4A453D;line-height:1.7;margin-bottom:28px;">Your coach was unable to confirm this account, so access to the site has not been granted.</div>
       <div style="font-size:12px;color:var(--text2);margin-bottom:20px;">If you believe this is a mistake, please reach out to your coach directly.</div>
-      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.2s;">Sign Out</button>
+      <button onclick="handleBlockedSignOut()" style="width:100%;padding:13px;border-radius:12px;border:1px solid rgba(30,22,12,0.16);background:rgba(30,22,12,0.04);color:#4A453D;font-size:13px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Sign out</button>
     </div>
   </div>
 </div>
@@ -6403,7 +6403,7 @@ img, video, iframe { max-width: 100%; }
      <div class="sidebar-user-avatar" id="sidebar-avatar" aria-hidden="true">JC</div>
      <div class="sidebar-user-info">
       <div class="sidebar-user-name" id="sidebar-name">Welcome back</div>
-      <div class="sidebar-user-plan" id="sidebar-plan">⭐ Premium</div>
+      <div class="sidebar-user-plan" id="sidebar-plan">Premium</div>
      </div>
     </div>
 
@@ -6414,7 +6414,7 @@ img, video, iframe { max-width: 100%; }
     </div>
     <div class="sidebar-nav-item" id="snav-log" onclick="setTab('log')" data-label="Log Workout" role="button" tabindex="0">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18"/></svg>
-     <span class="sidebar-nav-label">Log Workout</span>
+     <span class="sidebar-nav-label">Log workout</span>
     </div>
 
     <div class="sidebar-section-title">Tracking</div>
@@ -6424,7 +6424,7 @@ img, video, iframe { max-width: 100%; }
     </div>
     <div class="sidebar-nav-item" id="snav-chat" onclick="setTab('chat')" data-label="Coach Chat" role="button" tabindex="0">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-     <span class="sidebar-nav-label">Coach Chat</span>
+     <span class="sidebar-nav-label">Coach chat</span>
      <span class="chat-unread-badge" id="snav-chat-badge" aria-label="Unread messages"></span>
     </div>
     <div class="sidebar-nav-item" id="snav-nutrition" onclick="setTab('nutrition')" data-label="Nutrition" role="button" tabindex="0">
@@ -6438,7 +6438,7 @@ img, video, iframe { max-width: 100%; }
     </div>
     <div class="sidebar-nav-item" onclick="logout()" style="margin-top:0.5rem" data-label="Sign Out" role="button" tabindex="0">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-     <span class="sidebar-nav-label">Sign Out</span>
+     <span class="sidebar-nav-label">Sign out</span>
     </div>
    </aside>
 
@@ -6448,9 +6448,9 @@ img, video, iframe { max-width: 100%; }
   <!-- ═══ TAB: HOME ═══ -->
   <div id="tab-home-panel" class="tab-visible" role="region" aria-label="Home dashboard">
    <div class="greeting-section">
-    <div class="greeting-time" id="greeting-time">MORNING</div>
+    <div class="greeting-time" id="greeting-time">Today</div>
     <div class="greeting-name" id="greeting-name">Welcome back</div>
-    <div class="greeting-sub" id="greeting-sub">Ready to crush today's session?</div>
+    <div class="greeting-sub" id="greeting-sub"></div>
     <div class="hidden" id="home-avatar" ></div>
    </div>
 
@@ -6479,7 +6479,7 @@ img, video, iframe { max-width: 100%; }
    <div class="stat-strip" role="group" aria-label="Quick stats">
     <div class="stat-box" role="status">
      <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-     <div class="s-val" id="stat-streak" aria-label="Day streak">0</div><div class="s-lbl">Day Streak</div>
+     <div class="s-val" id="stat-streak" aria-label="Day streak">0</div><div class="s-lbl">Day streak</div>
     </div>
     <div class="stat-box" role="status">
      <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
@@ -6488,7 +6488,7 @@ img, video, iframe { max-width: 100%; }
    </div>
 
    <div class="home-training">
-   <div class="section-label">Today's Workout<span class="home-photo-view-all" style="white-space:nowrap;" onclick="openAssignedPlanModal()" role="button" tabindex="0">Weekly Plan →</span></div>
+   <div class="section-label">Today's workout<span class="home-photo-view-all" style="white-space:nowrap;" onclick="openAssignedPlanModal()" role="button" tabindex="0">Weekly plan →</span></div>
    <div class="workout-card" role="article" aria-label="Today's workout">
     <div class="workout-card-header">
      <div>
@@ -6499,7 +6499,7 @@ img, video, iframe { max-width: 100%; }
     </div>
     <div class="exercise-list-preview" id="exercise-list-preview" role="list" aria-label="Exercise list"></div>
     <div class="workout-card-footer">
-     <button class="start-btn" onclick="setTab('log')" aria-label="Start logging this workout">Log This Workout →</button>
+     <button class="start-btn" onclick="setTab('log')" aria-label="Start logging this workout">Log this workout →</button>
     </div>
    </div>
 
@@ -6509,7 +6509,7 @@ img, video, iframe { max-width: 100%; }
      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </div>
     <div class="coach-preview-content">
-     <div class="coach-preview-name">Your Coach</div>
+     <div class="coach-preview-name">Your coach</div>
      <div class="coach-preview-message" id="coach-preview-message">No new messages</div>
     </div>
     <div class="coach-preview-badge hidden" id="coach-preview-badge"></div>
@@ -6517,7 +6517,7 @@ img, video, iframe { max-width: 100%; }
 
    </div>
    <div class="home-insights">
-   <div class="section-label">Body Mass Index</div>
+   <div class="section-label">Body mass index</div>
    <div class="bmi-card" role="region" aria-label="Body Mass Index">
     <div class="bmi-row">
      <div><div class="bmi-val" id="bmi-value" aria-label="BMI score">—</div><div style="font-size:11px;color:var(--text2);margin-top:2px">BMI Score</div></div>
@@ -6528,30 +6528,30 @@ img, video, iframe { max-width: 100%; }
     <div class="bmi-detail" id="bmi-detail">Complete your profile to see your BMI.</div>
    </div>
 
-   <div class="section-label">Progress Photos</div>
+   <div class="section-label">Progress photos</div>
    <div class="home-photo-strip-wrap" role="region" aria-label="Progress photos">
     <div class="home-photo-strip-header">
      <div class="home-photo-strip-actions">
       <button class="home-photo-upload-btn" onclick="setTab('progress')" aria-label="Upload progress photo"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Upload</button>
-      <span class="home-photo-view-all" onclick="setTab('progress')" role="button" tabindex="0">View All →</span>
+      <span class="home-photo-view-all" onclick="setTab('progress')" role="button" tabindex="0">View all →</span>
      </div>
     </div>
     <div class="home-photo-scroll" id="home-photo-scroll" role="list" aria-label="Recent progress photos">
      <!-- Add slot always visible on the left -->
      <div class="home-photo-add-slot" onclick="setTab('progress')" role="button" tabindex="0" aria-label="Add new progress photo">
       <div class="home-photo-add-slot-icon" aria-hidden="true">+</div>
-      <div class="home-photo-add-slot-lbl">Add Photo</div>
+      <div class="home-photo-add-slot-lbl">Add photo</div>
      </div>
     </div>
    </div>
 
    </div>
    <div class="home-history">
-   <div class="section-label">Recent Activity</div>
+   <div class="section-label">Recent activity</div>
    <div class="activity-feed" id="activity-feed" role="feed" aria-label="Recent activity">
     <div class="activity-row" role="article">
      <div class="activity-dot dot-gold" aria-hidden="true"></div>
-     <div class="activity-text"><strong>Account created</strong> — welcome to Evolve!</div>
+     <div class="activity-text"><strong>Account created</strong> — welcome to Evolve</div>
      <div class="activity-time">Just now</div>
     </div>
    </div>
@@ -6566,7 +6566,7 @@ img, video, iframe { max-width: 100%; }
    <div class="week-strip-wrap">
     <div class="week-strip-topbar">
      <div class="week-strip-brand">EVOLVE</div>
-     <div class="week-strip-streak">🔥 <span id="week-streak-count">0</span> day streak</div>
+     <div class="week-strip-streak"><span id="week-streak-count">0</span> day streak</div>
     </div>
     <div class="week-strip-days" id="week-strip-days"></div>
    </div>
@@ -6574,19 +6574,19 @@ img, video, iframe { max-width: 100%; }
    <!-- Workout title + chips -->
    <div class="wkt-title-section">
     <div class="wkt-day-label" id="log-day-badge">Monday — Push Day</div>
-    <div class="wkt-name" id="log-sub">Track Your Lift</div>
+    <div class="wkt-name" id="log-sub">Workout</div>
     <div class="wkt-meta" id="wkt-meta" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <span class="wkt-chip wkt-chip-exercises" id="wkt-chip-ex">— exercises</span>
       <span class="wkt-chip wkt-chip-sets" id="wkt-chip-sets">0 sets done</span>
-      <span class="home-photo-view-all" style="white-space:nowrap;margin-left:4px;" onclick="openAssignedPlanModal()">📅 Weekly Plan →</span>
+      <span class="home-photo-view-all" style="white-space:nowrap;margin-left:4px;" onclick="openAssignedPlanModal()">Weekly plan →</span>
      </div>
      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button id="log-my-templates-btn" onclick="openLogTemplatePicker()" style="display:none;padding:9px 20px;background:var(--bg2);border:1.5px solid var(--border2);border-radius:var(--radius-pill);color:var(--text2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;letter-spacing:0.4px;white-space:nowrap;transition:all 0.15s;" onmouseover="this.style.background='var(--bg3)';this.style.borderColor='var(--border-gold)';this.style.color='var(--gold)'" onmouseout="this.style.background='var(--bg2)';this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
-       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>My Templates
+      <button id="log-my-templates-btn" onclick="openLogTemplatePicker()" style="display:none;padding:9px 20px;background:var(--bg2);border:1.5px solid var(--border2);border-radius:var(--radius-pill);color:var(--text2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;letter-spacing:0.4px;white-space:nowrap;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;" onmouseover="this.style.background='var(--bg3)';this.style.borderColor='var(--border-gold)';this.style.color='var(--gold)'" onmouseout="this.style.background='var(--bg2)';this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
+       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>My templates
       </button>
-      <button id="log-custom-wkt-btn" onclick="openCustomWorkoutBuilder()" style="display:none;padding:9px 20px;background:rgba(193,68,14,0.22);border:1.5px solid rgba(193,68,14,0.6);border-radius:24px;color:var(--gold-2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;letter-spacing:0.4px;white-space:nowrap;transition:all 0.15s;" onmouseover="this.style.background='rgba(193,68,14,0.32)';this.style.borderColor='rgba(193,68,14,0.85)'" onmouseout="this.style.background='rgba(193,68,14,0.22)';this.style.borderColor='rgba(193,68,14,0.6)'">
-      + Add Exercise
+      <button id="log-custom-wkt-btn" onclick="openCustomWorkoutBuilder()" style="display:none;padding:9px 20px;background:rgba(193,68,14,0.22);border:1.5px solid rgba(193,68,14,0.6);border-radius:24px;color:var(--gold-2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;letter-spacing:0.4px;white-space:nowrap;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;" onmouseover="this.style.background='rgba(193,68,14,0.32)';this.style.borderColor='rgba(193,68,14,0.85)'" onmouseout="this.style.background='rgba(193,68,14,0.22)';this.style.borderColor='rgba(193,68,14,0.6)'">
+      + Add exercise
      </button>
      </div>
     </div>
@@ -6595,7 +6595,7 @@ img, video, iframe { max-width: 100%; }
    <!-- Edit-past-workout toolbar (shown only while editing a past log) -->
    <div id="edit-mode-bar" class="edit-mode-bar hidden" >
     <div class="edit-mode-head">
-     <span class="edit-mode-badge">✏️ Editing</span>
+     <span class="edit-mode-badge">Editing</span>
      <span class="edit-mode-date" id="edit-mode-date"></span>
     </div>
     <div class="edit-name-row">
@@ -6604,7 +6604,7 @@ img, video, iframe { max-width: 100%; }
     </div>
     <div class="edit-mode-actions">
      <button class="edit-cancel-btn" onclick="cancelEditWorkout()">Cancel</button>
-     <button class="edit-save-btn" id="edit-save-btn" onclick="saveEditWorkout()" disabled>Save Changes</button>
+     <button class="edit-save-btn" id="edit-save-btn" onclick="saveEditWorkout()" disabled>Save changes</button>
     </div>
     <div class="edit-mode-unsaved" id="edit-unsaved-hint"><span class="dot"></span>Unsaved changes</div>
    </div>
@@ -6615,26 +6615,26 @@ img, video, iframe { max-width: 100%; }
    <!-- Finish section -->
    <div class="log-complete-area" id="log-complete-area">
     <div class="log-summary-bar">
-     <div class="ls-item"><div class="ls-val" id="ls-sets">0</div><div class="ls-lbl">Sets Done</div></div>
-     <div class="ls-item"><div class="ls-val" id="ls-reps">0</div><div class="ls-lbl">Total Reps</div></div>
+     <div class="ls-item"><div class="ls-val" id="ls-sets">0</div><div class="ls-lbl">Sets done</div></div>
+     <div class="ls-item"><div class="ls-val" id="ls-reps">0</div><div class="ls-lbl">Total reps</div></div>
      <div class="ls-item"><div class="ls-val" id="ls-weight">0</div><div class="ls-lbl">Volume <span id="ls-weight-unit">kg</span></div></div>
     </div>
-    <button class="complete-workout-btn" id="complete-btn" onclick="completeWorkout()">Complete Workout</button>
+    <button class="complete-workout-btn" id="complete-btn" onclick="completeWorkout()">Complete workout</button>
     <div class="status" id="log-status" style="margin-top:10px"></div>
    </div>
 
    <!-- Past logs -->
    <div style="display:flex;align-items:center;justify-content:space-between;padding:1.5rem 1.25rem 0.75rem">
-    <div class="past-logs-header" style="padding:0;margin:0">Previous Workouts</div>
+    <div class="past-logs-header" style="padding:0;margin:0">Previous workouts</div>
     <div style="display:flex;gap:4px">
-     <button onclick="setClientLogView('cards')" id="clv-cards-btn" style="padding:5px 12px;border-radius:8px;background:var(--gold);color:var(--bg3);border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s">Cards</button>
-     <button onclick="setClientLogView('chart')" id="clv-chart-btn" style="padding:5px 12px;border-radius:8px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s">Chart</button>
+     <button onclick="setClientLogView('cards')" id="clv-cards-btn" style="padding:5px 12px;border-radius:8px;background:var(--gold);color:var(--bg3);border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s">Cards</button>
+     <button onclick="setClientLogView('chart')" id="clv-chart-btn" style="padding:5px 12px;border-radius:8px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s">Chart</button>
     </div>
    </div>
    <div id="clv-metric-wrap" style="display:none;gap:4px;padding:0 1.25rem 0.75rem">
-    <button onclick="setClientChartMetric('volume')" id="clv-metric-volume" style="padding:4px 11px;border-radius:7px;background:var(--gold);color:var(--bg3);border:none;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s">Volume</button>
-    <button onclick="setClientChartMetric('reps')" id="clv-metric-reps" style="padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s">Reps</button>
-    <button onclick="setClientChartMetric('sets')" id="clv-metric-sets" style="padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s">Sets</button>
+    <button onclick="setClientChartMetric('volume')" id="clv-metric-volume" style="padding:4px 11px;border-radius:7px;background:var(--gold);color:var(--bg3);border:none;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s">Volume</button>
+    <button onclick="setClientChartMetric('reps')" id="clv-metric-reps" style="padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s">Reps</button>
+    <button onclick="setClientChartMetric('sets')" id="clv-metric-sets" style="padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s">Sets</button>
    </div>
    <div id="past-logs-container">
     <div class="empty-state"><div class="empty-icon"></div><div class="empty-title">No logs yet</div><div class="empty-sub">Complete a workout to see your history</div></div>
@@ -6656,12 +6656,12 @@ img, video, iframe { max-width: 100%; }
     <div class="progress-photos-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
       <div>
        <div class="pp-breadcrumb">Progress <span class="pp-breadcrumb-dot">&bull;</span> Photos</div>
-       <div class="progress-photos-title">Progress Photos</div>
+       <div class="progress-photos-title">Progress photos</div>
        <div class="progress-photos-sub">Track your physique journey. Visible to your coach.</div>
       </div>
       <button class="pp-pose-guide-btn" onclick="openPoseGuide()" aria-label="Open pose guide">
        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-       Pose Guide
+       Pose guide
       </button>
      </div>
 
@@ -6693,7 +6693,7 @@ img, video, iframe { max-width: 100%; }
       <button type="button" class="angle-pose-btn" onclick="event.stopPropagation();openPoseGuide('left')" aria-label="View left side pose guide">?</button>
       <input type="file" id="angle-input-left" accept="image/*" onchange="handleAngleSelect(event,'left')">
       <div class="angle-slot-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></div>
-      <div class="angle-slot-name">Left Side</div>
+      <div class="angle-slot-name">Left side</div>
       <div class="angle-slot-status" id="angle-status-left">Tap to upload</div>
      </div>
      <div class="angle-slot" id="angle-slot-right" onclick="triggerAngleInput('right')" role="button" tabindex="0" aria-label="Upload right side photo">
@@ -6701,34 +6701,34 @@ img, video, iframe { max-width: 100%; }
       <button type="button" class="angle-pose-btn" onclick="event.stopPropagation();openPoseGuide('right')" aria-label="View right side pose guide">?</button>
       <input type="file" id="angle-input-right" accept="image/*" onchange="handleAngleSelect(event,'right')">
       <div class="angle-slot-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></div>
-      <div class="angle-slot-name">Right Side</div>
+      <div class="angle-slot-name">Right side</div>
       <div class="angle-slot-status" id="angle-status-right">Tap to upload</div>
      </div>
     </div>
 
     <!-- Submit row (appears once at least one photo selected) -->
     <div class="angle-submit-row" id="angle-submit-row">
-     <textarea class="angle-note-field" id="angle-note" placeholder="Add a note (optional) — e.g. Week 4, feeling stronger!"></textarea>
+     <textarea class="angle-note-field" id="angle-note" placeholder="Add a note (optional) — e.g. Week 4, feeling stronger"></textarea>
      <!-- Weight at time of photo -->
      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;background:rgba(193,68,14,0.06);border:1px solid rgba(193,68,14,0.18);border-radius:10px;padding:10px 12px">
       <span style="font-size:16px">️</span>
       <div style="flex:1">
-       <div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(193,68,14,0.7);font-weight:700;font-family:Inter,sans-serif;margin-bottom:4px">Current Weight <span style="color:#e8605a;font-weight:700">*</span></div>
+       <div style="font-size:10px;color:rgba(193,68,14,0.7);font-weight:700;font-family:Inter,sans-serif;margin-bottom:4px">Current weight <span style="color:#e8605a;font-weight:700">*</span></div>
        <div style="display:flex;align-items:center;gap:8px">
         <input type="number" id="upload-weight-input" placeholder="e.g. 75.5" step="0.1" min="20" max="500"
          style="flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:15px;font-weight:700;font-family:Outfit,sans-serif;-moz-appearance:textfield;width:100%"
          oninput="this.style.color=this.value?'var(--text)':'var(--text3)'">
         <!-- Unit toggle -->
         <div style="display:flex;border-radius:6px;overflow:hidden;border:1px solid rgba(193,68,14,0.25);flex-shrink:0">
-         <button id="upload-wt-kg" onclick="uploadWtSetUnit('kg')" style="padding:5px 10px;font-size:10px;font-weight:700;font-family:Inter,sans-serif;background:rgba(193,68,14,0.2);color:#C1440E;border:none;cursor:pointer;transition:all .15s;letter-spacing:0.5px">KG</button>
-         <button id="upload-wt-lbs" onclick="uploadWtSetUnit('lbs')" style="padding:5px 10px;font-size:10px;font-weight:700;font-family:Inter,sans-serif;background:transparent;color:var(--text2);border:none;cursor:pointer;transition:all .15s;letter-spacing:0.5px">LBS</button>
+         <button id="upload-wt-kg" onclick="uploadWtSetUnit('kg')" style="padding:5px 10px;font-size:10px;font-weight:700;font-family:Inter,sans-serif;background:rgba(193,68,14,0.2);color:#C1440E;border:none;cursor:pointer;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;letter-spacing:0.5px">KG</button>
+         <button id="upload-wt-lbs" onclick="uploadWtSetUnit('lbs')" style="padding:5px 10px;font-size:10px;font-weight:700;font-family:Inter,sans-serif;background:transparent;color:var(--text2);border:none;cursor:pointer;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;letter-spacing:0.5px">LBS</button>
         </div>
        </div>
       </div>
      </div>
      <div class="angle-actions">
       <button class="up-cancel" id="angle-cancel-btn" onclick="cancelAngleUpload()">Cancel</button>
-      <button class="up-submit" id="angle-submit-btn" onclick="submitAnglePhotos()">Upload Photos</button>
+      <button class="up-submit" id="angle-submit-btn" onclick="submitAnglePhotos()">Upload photos</button>
      </div>
      <!-- Upload progress UI — hidden until upload starts -->
      <div id="upload-progress-wrap" style="display:none;margin-top:14px;">
@@ -6909,7 +6909,7 @@ img, video, iframe { max-width: 100%; }
     <div class="pp-card" style="padding: 4px 16px;">
      <div class="theme-row">
       <div>
-       <div class="lbl">Dark Mode</div>
+       <div class="lbl">Dark mode</div>
        <div class="sub" id="theme-row-sub">Light theme</div>
       </div>
       <div class="theme-switch" id="theme-switch" onclick="toggleEvolveTheme()" role="switch" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleEvolveTheme();}" aria-checked="false" aria-label="Toggle dark mode">
@@ -6935,7 +6935,7 @@ img, video, iframe { max-width: 100%; }
       </div>
      </div>
     </div>
-    <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
+    <button class="logout-btn" onclick="handleLogout()">Sign out</button>
    </div>
   </div>
 
@@ -6952,7 +6952,7 @@ img, video, iframe { max-width: 100%; }
     <div id="client-chat-topbar" style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid rgba(30,22,12,0.12);background:var(--bg3);flex-shrink:0">
      <div style="width:38px;height:38px;border-radius:50%;background:rgba(193,68,14,0.12);border:1.5px solid rgba(193,68,14,0.3);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#C1440E;flex-shrink:0;font-family:'Syne',sans-serif">E</div>
       <div style="flex:1;min-width:0">
-       <div style="font-size:14px;font-weight:700;color:var(--text);font-family:'Inter',sans-serif">Your Coach</div>
+       <div style="font-size:14px;font-weight:700;color:var(--text);font-family:'Inter',sans-serif">Your coach</div>
        <div id="client-chat-coach-status" style="font-size:11px;color:#4ade80;margin-top:2px;font-family:'Inter',sans-serif">● Online</div>
       </div>
       <span id="client-chat-sync-status" style="display:none;font-size:10px;font-weight:700;color:var(--text3);background:var(--bg4);border:1px solid var(--border);padding:3px 8px;border-radius:100px;flex-shrink:0;font-family:'Inter',sans-serif">Syncing…</span>
@@ -6982,7 +6982,7 @@ img, video, iframe { max-width: 100%; }
     <!-- Header -->
     <div class="ev-flex-between" style="padding:1.25rem 1.25rem 0.5rem;">
      <div>
-      <div id="nutr-date-label-top" class="ev-text-xs" style="font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;">Today</div>
+      <div id="nutr-date-label-top" class="ev-text-xs" style="font-weight:700;color:var(--text3);">Today</div>
       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.5px;color:var(--text);margin-top:2px;">Nutrition</div>
      </div>
      <div class="ev-flex ev-gap-sm" style="flex-shrink:0;margin-top:2px;">
@@ -7074,13 +7074,13 @@ img, video, iframe { max-width: 100%; }
 
    <!-- Meals -->
    <div class="nutr-meals-group" style="padding:0 1.25rem;">
-    <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;">Meals</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;">Meals</div>
     <div id="nutr-meal-sections" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden;"></div>
    </div>
 
    <!-- Assigned food plan (Coach's Plan food rows) -->
    <div class="nutr-coach-group" style="padding:0 1.25rem;margin-top:16px;">
-    <div style="font-size:11px;font-weight:700;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Coach's Plan</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;">Coach's plan</div>
     <div id="nutr-assigned-plan"></div>
    </div>
 
@@ -7134,7 +7134,7 @@ img, video, iframe { max-width: 100%; }
   <!-- Modal header -->
   <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bg3);flex-shrink:0;">
    <div>
-    <div id="nutr-search-title" style="font-size:15px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;">Add Food <span id="nutr-search-meal-label" style="color:#C1440E;font-size:13px;font-weight:600;"></span></div>
+    <div id="nutr-search-title" style="font-size:15px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;">Add food <span id="nutr-search-meal-label" style="color:#C1440E;font-size:13px;font-weight:600;"></span></div>
    </div>
    <button aria-label="Close food search" onclick="closeNutrFoodSearch()" style="background:rgba(255,255,255,0.06);border:none;color:#888;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;">✕</button>
   </div>
@@ -7151,9 +7151,9 @@ img, video, iframe { max-width: 100%; }
    <div id="nutr-search-results" style="flex:1;overflow-y:auto;"></div>
    <!-- Add Custom Food button -->
    <div style="padding:12px 16px;border-top:1px solid var(--bg3);flex-shrink:0;">
-    <button onclick="openAddCustomFoodModal()" style="width:100%;padding:12px;border-radius:14px;background:rgba(193,68,14,0.1);border:1px solid rgba(193,68,14,0.3);color:#C1440E;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:0.3px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;" onmouseover="this.style.background='rgba(193,68,14,0.18)'" onmouseout="this.style.background='rgba(193,68,14,0.1)'">
+    <button onclick="openAddCustomFoodModal()" style="width:100%;padding:12px;border-radius:14px;background:rgba(193,68,14,0.1);border:1px solid rgba(193,68,14,0.3);color:#C1440E;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;letter-spacing:0.3px;transition:color .2s, background-color .2s, border-color .2s, box-shadow .2s, opacity .2s, transform .2s;display:flex;align-items:center;justify-content:center;gap:8px;" onmouseover="this.style.background='rgba(193,68,14,0.18)'" onmouseout="this.style.background='rgba(193,68,14,0.1)'">
      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-     Add Custom Food
+     Add custom food
     </button>
    </div>
   </div>
@@ -7181,7 +7181,7 @@ img, video, iframe { max-width: 100%; }
 
       <div class="cf-row3">
        <div class="cf-field">
-        <label>Food Name</label>
+        <label>Food name</label>
         <input id="cf-name" type="text" placeholder="My Protein Shake" autocomplete="off" />
        </div>
        <div class="cf-field">
@@ -7214,7 +7214,7 @@ img, video, iframe { max-width: 100%; }
 
       <div class="cf-row2">
        <div class="cf-field">
-        <label>Serving Label</label>
+        <label>Serving label</label>
         <input id="cf-serving-label" type="text" placeholder="1 scoop (30g)" autocomplete="off" />
        </div>
        <div class="cf-field">
@@ -7317,7 +7317,7 @@ img, video, iframe { max-width: 100%; }
     </svg>
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
      <div id="dd-cal-center" style="font-size:23px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;line-height:1;">—</div>
-     <div style="font-size:9.5px;color:var(--text2);font-weight:700;letter-spacing:0.6px;text-transform:uppercase;margin-top:3px;">kcal</div>
+     <div style="font-size:9.5px;color:var(--text2);font-weight:700;margin-top:3px;">kcal</div>
     </div>
    </div>
    <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;">
@@ -7349,7 +7349,7 @@ img, video, iframe { max-width: 100%; }
 
   <!-- Serving size -->
   <div style="padding:0 20px 4px;">
-   <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">Serving Size</div>
+   <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:700;">Serving size</div>
   </div>
   <!-- Unit tabs -->
   <div style="padding:0 20px 10px;">
@@ -7378,28 +7378,28 @@ img, video, iframe { max-width: 100%; }
   <!-- Day Type selector (required — only shows types the coach has assigned) -->
   <div style="padding:0 20px 16px;" id="nutr-day-type-row">
    <div style="display:flex;align-items:center;gap:6px;margin-bottom:9px;">
-    <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">Day Type</div>
-    <span id="nutr-day-type-required-badge" style="font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;letter-spacing:0.4px;text-transform:uppercase;">Required</span>
+    <div style="font-size:11px;color:var(--text3);font-weight:700;">Day type</div>
+    <span id="nutr-day-type-required-badge" style="font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
    </div>
    <div id="nutr-day-type-btns" style="display:flex;gap:6px;"></div>
   </div>
 
   <!-- Meal selector -->
   <div style="padding:0 20px 16px;">
-   <div style="font-size:11px;color:var(--text3);margin-bottom:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">Add to Meal</div>
+   <div style="font-size:11px;color:var(--text3);margin-bottom:9px;font-weight:700;">Add to meal</div>
    <div id="nutr-meal-selector-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
   </div>
 
   <!-- Nutrition facts (optional detail) -->
   <div style="padding:0 20px 4px;">
-   <div style="font-size:11px;color:var(--text3);margin-bottom:2px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;">Nutrition Facts</div>
+   <div style="font-size:11px;color:var(--text3);margin-bottom:2px;font-weight:700;">Nutrition Facts</div>
   </div>
   <div id="nutr-detail-facts" style="margin:8px 20px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:2px 14px;font-size:12px;"></div>
 
   <!-- Log button -->
   <div style="padding:2px 20px 32px;position:sticky;bottom:0;background:linear-gradient(to top, var(--bg3) 60%, transparent);">
    <button id="nutr-add-btn" onclick="nutrConfirmAdd()" style="width:100%;background:var(--gold-grad);border:none;color:#fff;font-size:14.5px;font-weight:800;border-radius:13px;padding:15px;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:0.3px;box-shadow:var(--shadow-gold);">
-    Log Food
+    Log food
    </button>
   </div>
   </div>
@@ -7419,7 +7419,7 @@ img, video, iframe { max-width: 100%; }
    </div>
 <button class="wdr-edit-btn" onclick="editWorkoutFromHistory()">
      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-     Edit Workout
+     Edit workout
     </button>
     <button class="wkt-drawer-close" onclick="closeWktDrawer()">✕</button>
    </div>
@@ -7432,15 +7432,15 @@ img, video, iframe { max-width: 100%; }
 <!-- ══ WORKOUT COMPLETE OVERLAY ══ -->
 <div class="done-overlay" id="done-overlay">
  <div class="done-icon" style="width:56px;height:56px;border-radius:50%;background:rgba(193,68,14,0.1);border:1.5px solid rgba(193,68,14,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C1440E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
- <div class="done-title">Workout Done!</div>
+ <div class="done-title">Workout done</div>
  <div class="done-sub" id="done-sub">Great session today.</div>
  <div class="done-stats">
   <div class="done-stat"><div class="done-stat-val" id="done-sets">0</div><div class="done-stat-lbl">Sets</div></div>
-  <div class="done-stat"><div class="done-stat-val" id="done-reps">0</div><div class="done-stat-lbl">Total Reps</div></div>
+  <div class="done-stat"><div class="done-stat-val" id="done-reps">0</div><div class="done-stat-lbl">Total reps</div></div>
   <div class="done-stat"><div class="done-stat-val" id="done-vol">0</div><div class="done-stat-lbl"><span id="done-vol-unit">kg</span> Lifted</div></div>
  </div>
- <button class="done-close" onclick="closeDoneOverlay()">Back to Home</button>
- <div style="margin-top:14px;font-size:13px;color:var(--text3,#888);cursor:pointer;font-weight:600;font-family:'Inter',sans-serif;" onclick="startNewWorkoutSession()">+ Log Another Workout</div>
+ <button class="done-close" onclick="closeDoneOverlay()">Back to home</button>
+ <div style="margin-top:14px;font-size:13px;color:var(--text3,#888);cursor:pointer;font-weight:600;font-family:'Inter',sans-serif;" onclick="startNewWorkoutSession()">+ Log another workout</div>
 </div>
 
 <!-- ══ PHOTO LIGHTBOX ══ -->
@@ -7452,7 +7452,7 @@ img, video, iframe { max-width: 100%; }
    <div class="lightbox-note" id="lightbox-note"></div>
   </div>
   <div class="lightbox-actions">
-   <button class="lightbox-delete" onclick="deleteProgressPhoto()"> Delete Photo</button>
+   <button class="lightbox-delete" onclick="deleteProgressPhoto()"> Delete photo</button>
    <button class="lightbox-close" onclick="closeLightbox()">Close</button>
   </div>
  </div>
@@ -7463,7 +7463,7 @@ img, video, iframe { max-width: 100%; }
  <div class="ev-modal" id="pose-guide-modal" style="max-width:520px;">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 4px;">
    <div>
-    <div style="font-family:'Outfit',sans-serif;font-size:17px;font-weight:700;color:var(--text,#f2f2f2);">How to Pose</div>
+    <div style="font-family:'Outfit',sans-serif;font-size:17px;font-weight:700;color:var(--text,#f2f2f2);">How to pose</div>
     <div style="font-size:12px;color:var(--muted,#8a8a8a);margin-top:2px;">Match these positions for the most accurate progress comparison</div>
    </div>
    <button onclick="closePoseGuide()" style="background:rgba(255,255,255,0.06);border:none;color:var(--muted,#8a8a8a);width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0;margin-left:12px;">✕</button>
@@ -7999,7 +7999,11 @@ async function handleLogin() {
    }
    loadHomeScreen(data);
   } else {
-   loadHomeScreen({});
+   // No member record (signup never finished) = no approval state; refresh signs these out too.
+   await auth.signOut();
+   clearClientSessionState();
+   showScreen('screen-auth');
+   showStatus('auth-status', 'Your account setup didn’t finish. Please contact your coach.', 'error');
   }
  } catch(e) {
   _loginFailCount++;
@@ -8009,7 +8013,7 @@ async function handleLogin() {
   else if (_loginFailCount >= 3) _loginLockUntil = Date.now() + 15000;
   showStatus('auth-status', mapAuthError(e), 'error');
  }
- finally { btn.disabled=false; btn.textContent='Sign In'; explicitAuthInProgress = false; }
+ finally { btn.disabled=false; btn.textContent='Sign in'; explicitAuthInProgress = false; }
 }
 
 // ─────────────────────────────────────────
@@ -8043,7 +8047,7 @@ async function handleSignup() {
   recordLoginEvent(currentUid, email, 'signup', (first+' '+last).trim());
   showScreen('screen-step1');
  } catch(e) { showStatus('auth-status', mapAuthError(e), 'error'); }
- finally { btn.disabled=false; btn.textContent='Create Account'; explicitAuthInProgress = false; }
+ finally { btn.disabled=false; btn.textContent='Create account'; explicitAuthInProgress = false; }
 }
 
 // ─────────────────────────────────────────
@@ -8105,7 +8109,7 @@ async function handleFinish() {
    loadHomeScreen(finishedData);
   }
  } catch(e) { showStatus('step2-status', e.message, 'error'); }
- finally { btn.disabled=false; btn.textContent='Complete Profile'; }
+ finally { btn.disabled=false; btn.textContent='Complete profile'; }
 }
 
 // ─────────────────────────────────────────
@@ -8137,7 +8141,7 @@ async function loadHomeScreen(data) {
  const h = phNow().getHours();
  const greetingTimeEl = document.getElementById('greeting-time');
  if (greetingTimeEl) {
-  const period = h < 12 ? 'MORNING' : h < 17 ? 'AFTERNOON' : 'EVENING';
+  const period = phNow().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
   greetingTimeEl.textContent = period;
  }
  document.getElementById('greeting-name').textContent = first + ' ' + last;
@@ -8252,16 +8256,16 @@ async function loadHomeScreen(data) {
     </div>
     <div style="font-size:.8125rem;line-height:1.55;color:var(--muted,#666);font-family:'Outfit',sans-serif;">
      ${hasAnyPlan
-      ? 'Your coach has not scheduled a workout for today. Enjoy your rest!'
-      : 'Your coach has not assigned a workout plan yet. Check back soon!'}
+      ? 'Your coach has not scheduled a workout for today.'
+      : 'Your coach has not assigned a workout plan yet.'}
     </div>
    </div>`;
   document.getElementById('workout-day').textContent  = todayName;
-  document.getElementById('workout-name').textContent = hasAnyPlan ? 'Rest Day' : 'No Plan Yet';
+  document.getElementById('workout-name').textContent = hasAnyPlan ? 'Rest day' : 'No plan yet';
   document.getElementById('workout-badge').textContent = '0 exercises';
   document.getElementById('exercise-list-preview').innerHTML = noWorkoutHTML;
   document.getElementById('log-day-badge').textContent = todayName;
-  document.getElementById('log-sub').textContent    = hasAnyPlan ? 'Rest Day' : 'No Plan Yet';
+  document.getElementById('log-sub').textContent    = hasAnyPlan ? 'Rest day' : 'No plan yet';
   const chipElRest = document.getElementById('wkt-chip-ex');
   if (chipElRest) chipElRest.textContent = '0 exercises';
   const barNameRest = document.getElementById('wkt-bar-name');
@@ -8628,10 +8632,10 @@ function showCompletedWorkoutView(workout, log) {
    </div>
    <div class="log-sets-area">
     <div class="set-table-head">
-     <div class="set-th">SET</div>
-     <div class="set-th" style="text-align:left;padding-left:4px;">PREVIOUS</div>
+     <div class="set-th">Set</div>
+     <div class="set-th" style="text-align:left;padding-left:4px;">Previous</div>
      <div class="set-th wku-col-header">${card.dataset.weightUnit.toUpperCase()}</div>
-     <div class="set-th">REPS</div>
+     <div class="set-th">Reps</div>
      <div class="set-th"></div>
     </div>
     <div class="sets-container" id="sets-${exIdx}"></div>
@@ -8791,7 +8795,7 @@ async function buildWorkoutLogger(workout) {
     <div class="wkt-empty-divider"><span>or</span></div>
     <button class="wkt-empty-cta" onclick="openCustomWorkoutBuilder()">
      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-     Log Your Own Workout
+     Log your own workout
     </button>
     <div class="wkt-empty-note">Track any exercise you want, your way.</div>
     <div id="cwkt-home-templates" style="margin-top:1.75rem;text-align:left;"></div>
@@ -8909,17 +8913,17 @@ async function buildWorkoutLogger(workout) {
     </div>
    <div class="log-sets-area">
     <div class="set-table-head">
-     <div class="set-th">SET</div>
-     <div class="set-th" style="text-align:left;padding-left:4px;">PREVIOUS</div>
+     <div class="set-th">Set</div>
+     <div class="set-th" style="text-align:left;padding-left:4px;">Previous</div>
      <div class="set-th" style="display:flex;align-items:center;gap:0;">
       <button class="ex-unit-btn" id="exu-kg-${exIdx}" onclick="setExerciseUnit(${exIdx},'kg')" style="padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid rgba(193,68,14,0.35);border-right:none;border-radius:5px 0 0 5px;background:var(--gold-dim);color:var(--gold);font-family:'Outfit',sans-serif;transition:background .15s,color .15s;letter-spacing:0.3px;">KG</button>
       <button class="ex-unit-btn" id="exu-lbs-${exIdx}" onclick="setExerciseUnit(${exIdx},'lbs')" style="padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid var(--border2);border-radius:0 5px 5px 0;background:var(--bg3);color:var(--text3);font-family:'Outfit',sans-serif;transition:background .15s,color .15s;letter-spacing:0.3px;">LBS</button>
      </div>
-     <div class="set-th">REPS</div>
+     <div class="set-th">Reps</div>
      <div class="set-th"></div>
     </div>
     <div class="sets-container" id="sets-${exIdx}"></div>
-    <button class="add-set-btn" onclick="addSet(${exIdx}, 0, '', false, ${defaultReps})">+ Add Set</button>
+    <button class="add-set-btn" onclick="addSet(${exIdx}, 0, '', false, ${defaultReps})">+ Add set</button>
    </div>
    <div class="log-note-wrap">
     <textarea class="log-note" id="note-${exIdx}" placeholder="Note…"></textarea>
@@ -9071,7 +9075,7 @@ function toggleSetDone(btn) {
      setTimeout(() => { inp.style.borderColor = ''; inp.style.background = ''; }, 1800);
     }
    });
-   showToast('Enter weight and reps before marking set done', '⚠️');
+   showToast('Enter weight and reps before marking set done', 'error');
    return;
   }
  }
@@ -9165,7 +9169,7 @@ function removeExercise(exIdx) {
        <div class="wkt-empty-divider"><span>or</span></div>
        <button class="wkt-empty-cta" onclick="openCustomWorkoutBuilder()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Log Your Own Workout
+        Log your own workout
        </button>
        <div class="wkt-empty-note">Track any exercise you want, your way.</div>
        <div id="cwkt-home-templates" style="margin-top:1.75rem;text-align:left;"></div>
@@ -9302,7 +9306,7 @@ function showPRBadgeOnCard(exIdx) {
  if (!infoEl || infoEl.querySelector('.log-ex-pr-badge')) return; // already shown this session
  const badge = document.createElement('span');
  badge.className = 'log-ex-pr-badge';
- badge.textContent = '🏅 New PR!';
+ badge.textContent = 'New PR';
  const targetBadge = infoEl.querySelector('.log-ex-target-badge');
  if (targetBadge) targetBadge.insertAdjacentElement('afterend', badge);
  else infoEl.appendChild(badge);
@@ -9312,7 +9316,7 @@ function celebratePR(exName, weightKg, reps, exIdx) {
  playPRSound();
  showPRBadgeOnCard(exIdx);
  const wDisplay = Math.round(weightKg * 10) / 10;
- showToast(`🏅 New PR! ${exName} — ${wDisplay}kg × ${reps}`, 'pr');
+ showToast(`New PR: ${exName} — ${wDisplay}kg × ${reps}`, 'pr');
 }
 
 // Compares the just-completed set against the client's stored best for this
@@ -9649,12 +9653,12 @@ function lockLoggerCards() {
   banner.className = 'wkt-done-inline-banner';
   banner.innerHTML = `
    <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;background:rgba(61,203,114,0.07);border:1px solid rgba(61,203,114,0.2);border-radius:12px;margin-bottom:14px;flex-wrap:wrap;">
-    <span style="font-size:22px;">✅</span>
+    <span style="display:inline-flex;color:#3DCB72;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
     <div style="flex:1;min-width:150px;">
-     <div style="font-size:14px;font-weight:700;color:#3DCB72;font-family:'Outfit',sans-serif;">Workout Complete!</div>
+     <div style="font-size:14px;font-weight:700;color:#3DCB72;font-family:'Outfit',sans-serif;">Workout complete</div>
      <div style="font-size:12px;color:var(--muted);font-family:'Outfit',sans-serif;margin-top:2px;">Great work today. Your session has been saved.</div>
     </div>
-    <button onclick="startNewWorkoutSession()" style="padding:8px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:20px;color:#ccc;font-size:12px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;white-space:nowrap;">+ Log Another Workout</button>
+    <button onclick="startNewWorkoutSession()" style="padding:8px 14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);border-radius:20px;color:#ccc;font-size:12px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;white-space:nowrap;">+ Log another workout</button>
    </div>`;
   container.insertBefore(banner, container.firstChild);
  }
@@ -9685,7 +9689,7 @@ async function completeWorkout() {
   }
  });
  if (hasEmptySet) {
-  showToast('Fill in weight and reps for all sets before finishing', '⚠️');
+  showToast('Fill in weight and reps for all sets before finishing', 'error');
   // Scroll to first incomplete set
   const firstEmpty = document.querySelector('.log-set-row .weight-input:placeholder-shown, .log-set-row .reps-input:placeholder-shown');
   if (firstEmpty) firstEmpty.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -9695,7 +9699,7 @@ async function completeWorkout() {
  // Block finish if no exercises have been logged at all
  const exerciseCards = document.querySelectorAll('.log-ex-card');
  if (exerciseCards.length === 0) {
-  showToast('Add at least one exercise before completing your workout', '⚠️');
+  showToast('Add at least one exercise before completing your workout', 'error');
   return;
  }
 
@@ -9843,7 +9847,7 @@ async function completeWorkout() {
   document.getElementById('done-sets').textContent = doneSets;
   document.getElementById('done-reps').textContent = doneReps;
   document.getElementById('done-vol').textContent = doneWeightDisplay;
-  document.getElementById('done-sub').textContent = todayWorkout?.name + (editingLogId ? ' updated!' : ' complete!');
+  document.getElementById('done-sub').textContent = todayWorkout?.name + (editingLogId ? ' updated' : ' complete');
   document.getElementById('done-overlay').classList.add('open');
   stopWktTimer();
 
@@ -9962,7 +9966,7 @@ async function loadPastLogs() {
       <div style="flex:1;min-width:0;">
        <div class="plc-name">${escapeHtml(d.workoutName || 'Workout')}</div>
        <div class="plc-day">${escapeHtml(d.dayName || '')}</div>
-       ${d.editedAt ? `<div class="plc-edited" title="${d.editedAt.toDate ? 'Edited ' + d.editedAt.toDate().toLocaleString('en-PH', { timeZone:'Asia/Manila' }) : ''}">✏️ Edited</div>` : ''}
+       ${d.editedAt ? `<div class="plc-edited" title="${d.editedAt.toDate ? 'Edited ' + d.editedAt.toDate().toLocaleString('en-PH', { timeZone:'Asia/Manila' }) : ''}">Edited</div>` : ''}
       </div>
      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
       <div class="plc-date">${date}</div>
@@ -10073,8 +10077,8 @@ function setClientLogView(v) {
  const cardsBtn   = document.getElementById('clv-cards-btn');
  const chartBtn   = document.getElementById('clv-chart-btn');
 
- const goldStyle  = 'padding:5px 12px;border-radius:8px;background:var(--gold);color:var(--bg3);border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s';
- const dimStyle   = 'padding:5px 12px;border-radius:8px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s';
+ const goldStyle  = 'padding:5px 12px;border-radius:8px;background:var(--gold);color:var(--bg3);border:none;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s';
+ const dimStyle   = 'padding:5px 12px;border-radius:8px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s';
 
  if (v === 'cards') {
   cardsView.style.display = '';
@@ -10094,8 +10098,8 @@ function setClientLogView(v) {
 
 function setClientChartMetric(m) {
  _clientChartMetric = m;
- const goldStyle = 'padding:4px 11px;border-radius:7px;background:var(--gold);color:var(--bg3);border:none;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s';
- const dimStyle  = 'padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:all 0.15s';
+ const goldStyle = 'padding:4px 11px;border-radius:7px;background:var(--gold);color:var(--bg3);border:none;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s';
+ const dimStyle  = 'padding:4px 11px;border-radius:7px;background:var(--bg2);color:var(--text3);border:1px solid var(--border2);font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:0.5px;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s';
  ['volume','reps','sets'].forEach(id => {
   const b = document.getElementById('clv-metric-' + id);
   if (b) b.style.cssText = id === m ? goldStyle : dimStyle;
@@ -10266,7 +10270,7 @@ function openWktDrawer(idx) {
     durChip.className = 'wkt-drawer-stat-chip';
     document.querySelector('.wkt-drawer-meta').appendChild(durChip);
    }
-   durChip.textContent = '⏱ ' + durationStr;
+   durChip.textContent = durationStr;
   }
 
   // "Edited" badge in the drawer header
@@ -10285,7 +10289,7 @@ function openWktDrawer(idx) {
     edChip.style.fontWeight = '700';
     if (metaWrap) metaWrap.appendChild(edChip);
    }
-   edChip.textContent = '✏️ Edited' + (edStr ? ' ' + edStr : '');
+   edChip.textContent = 'Edited' + (edStr ? ' ' + edStr : '');
   } else if (edChip) {
    edChip.remove();
   }
@@ -10305,7 +10309,7 @@ function openWktDrawer(idx) {
  strip.innerHTML = items.map(it => `
   <div style="flex:1;text-align:center;padding:12px 4px;border-right:1px solid rgba(255,255,255,0.05);">
    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--gold);line-height:1;">${it.val}</div>
-   <div style="font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-top:3px;font-family:'Outfit',sans-serif;">${it.lbl}</div>
+   <div style="font-size:9px;color:var(--text3);margin-top:3px;font-family:'Outfit',sans-serif;">${it.lbl}</div>
   </div>`).join('').replace(/border-right[^;]+;(?=[^<]*<\/div>\s*$)/, '');
 
  const body = document.getElementById('wdr-body');
@@ -10386,7 +10390,7 @@ function editWorkoutFromHistory() {
  if (!d || !d._id) return;
  // Already editing another log — don't silently swap the session
  if (window._editingLogId) {
-  showToast('Finish or cancel the current edit first', '⚠️');
+  showToast('Finish or cancel the current edit first', 'error');
   return;
  }
  closeWktDrawer();
@@ -10480,7 +10484,7 @@ function editWorkoutFromHistory() {
   refreshEditSaveBtn();
  });
 
- showToast('Editing ' + (d.workoutName || 'workout') + ' — make your changes, then tap Save Changes', '✏️');
+ showToast('Editing ' + (d.workoutName || 'workout') + ' — make your changes, then tap Save changes', '');
 }
 
 // ── Edit-state diff helpers ────────────────────────────────
@@ -10971,7 +10975,12 @@ async function submitAnglePhotos() {
      const reqCompressed = await compressImageBase64(reqBase64raw, 900, 0.72);
      return uploadPhotoToStorage(uid, reqCompressed, 'req_front');
     })();
-    await db.collection('photoRequests').doc(reqId).update({
+    const req = pendingPhotoReqs.find(r => r.id === reqId);
+    // A broadcast doc is shared by all clients — closing it would hide it for everyone.
+    const isBroadcast = req && (req.clientId === 'all' || req.assignTo === 'all');
+    await db.collection('photoRequests').doc(reqId).update(isBroadcast ? {
+    fulfilledUids: firebase.firestore.FieldValue.arrayUnion(uid)
+   } : {
     fulfilled: true,
     url: reqUrl,
     submittedNote: note,
@@ -10988,7 +10997,7 @@ async function submitAnglePhotos() {
    if (!isNaN(_wv) && _wv > 0) {
     const _wu = (typeof _uploadWtUnitSel !== 'undefined' ? _uploadWtUnitSel : 'kg');
     const _cwKg = _wu === 'lbs' ? Math.round(_wv * 0.453592 * 10) / 10 : _wv;
-    const _today = new Date().toISOString().slice(0,10);
+    const _today = phIsoDate();
     await Promise.all([
      db.collection('members').doc(uid).collection('weightLogs').add({
       value: _wv, unit: _wu,
@@ -11004,7 +11013,7 @@ async function submitAnglePhotos() {
     ]);
    }
   // All done — fill to 100%, remove tab-close guard, then clean up
-  _setProgress(100, '✓ Upload complete!');
+  _setProgress(100, 'Upload complete');
   window.removeEventListener('beforeunload', _beforeUnloadHandler);
   setTimeout(() => {
    if (_progressWrap) _progressWrap.style.display = 'none';
@@ -11239,7 +11248,7 @@ function renderBeforeAfter(sorted) {
     <div class="ba-row-header">
      <div class="ba-row-label checkin-lbl">${label}</div>
      <div class="ba-row-meta">
-      ${weight ? `<div class="ba-row-weight">⚖ ${weight} ${weightUnit}</div>` : ''}
+      ${weight ? `<div class="ba-row-weight">${weight} ${weightUnit}</div>` : ''}
       <div class="ba-row-date">${session.dateLabel}</div>
      </div>
      <div class="ba-row-divider"></div>
@@ -11261,7 +11270,7 @@ function renderBeforeAfter(sorted) {
      cell.innerHTML = `<img src="${escapeAttr(thumbSrc)}" alt="${escapeAttr(ANGLE_NAMES[angle])}" loading="lazy"><div class="ba-angle-name">${escapeHtml(ANGLE_NAMES[angle])}</div>`;
     } else {
      cell.className = 'ba-angle-empty';
-     cell.innerHTML = `<div class="ba-angle-empty-icon">📷</div><div class="ba-angle-empty-lbl">${ANGLE_NAMES[angle]}</div>`;
+     cell.innerHTML = `<div class="ba-angle-empty-icon" style="color:var(--evolve-text-secondary);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div><div class="ba-angle-empty-lbl">${ANGLE_NAMES[angle]}</div>`;
     }
     angleRow.appendChild(cell);
    });
@@ -11395,7 +11404,7 @@ async function loadHomePhotoStrip() {
   // Always keep the add slot at the front
   const addSlot = `<div class="home-photo-add-slot" onclick="setTab('progress')">
    <div class="home-photo-add-slot-icon">+</div>
-   <div class="home-photo-add-slot-lbl">Add Photo</div>
+   <div class="home-photo-add-slot-lbl">Add photo</div>
   </div>`;
   if (snap.empty) {
    scroll.innerHTML = addSlot;
@@ -11783,8 +11792,11 @@ async function initClientChat() {
 }
 
 function subscribeClientChat(uid, coachUid) {
- if (clientChatUnsub) clientChatUnsub();
  const chatId = [uid, coachUid].sort().join('_');
+ // Already live on this chat: reopening the tab shows it instantly, no re-download.
+ if (clientChatUnsub && subscribeClientChat.chatId === chatId) return;
+ if (clientChatUnsub) clientChatUnsub();
+ subscribeClientChat.chatId = chatId;
  const syncEl = document.getElementById('client-chat-sync-status');
  clientChatUnsub = db.collection('chats').doc(chatId).collection('messages')
   .orderBy('createdAt','desc').limit(100)
@@ -11843,24 +11855,29 @@ async function clientSendMessage() {
  if (!input||!uid) return;
  const text = sanitizeInput(input.value, 2000);
  if (!text) return;
- if (rateLimited('client-chat-send', 800, 'Sending too fast — please slow down.')) return;
+ if (rateLimited('client-chat-send', 300, 'Sending too fast — please slow down.')) return;
 
  if (!coachUidForChat) coachUidForChat = COACH_FIXED_UID;
  input.value='';
  const chatId = [uid, coachUidForChat].sort().join('_');
  try {
-  await db.collection('chats').doc(chatId).collection('messages').add({
+  // One round trip: the message and the chat record (coach's unread dot,
+  // preview, list order) reach the server together instead of one after another.
+  const chatRef = db.collection('chats').doc(chatId);
+  const batch = db.batch();
+  batch.set(chatRef.collection('messages').doc(), {
    text,
    senderId: uid,
    senderRole: 'client',
    createdAt: firebase.firestore.FieldValue.serverTimestamp()
   });
-  await db.collection('chats').doc(chatId).set({
+  batch.set(chatRef, {
    participants: [uid, coachUidForChat],
    lastMessage: text,
    lastAt: firebase.firestore.FieldValue.serverTimestamp(),
    lastSenderRole: 'client'
   }, {merge:true});
+  await batch.commit();
  } catch(e) {
   console.error('Chat send failed:', e);
   input.value = text; // restore so the message isn't lost
@@ -12371,6 +12388,7 @@ clientPhotoReqUnsub = db.collection('photoRequests')
     // Show requests assigned to 'all' or this client, not yet fulfilled
     pendingPhotoReqs = all.filter(r =>
      (r.assignTo === 'all' || r.clientId === uid || r.clientId === 'all') && !r.fulfilled
+      && !(r.fulfilledUids || []).includes(uid)
     );
    pendingPhotoReqs.sort((a,b) => (a.dueDate||'').localeCompare(b.dueDate||''));
    renderClientPhotoReqBanner();
@@ -12394,7 +12412,7 @@ function renderClientPhotoReqBanner() {
    <div class="prb-req-poses">Required: ${poses}</div>
    ${req.instructions ? `<div class="prb-req-note">"${req.instructions}"</div>` : ''}
    <button class="prb-upload-btn" id="prb-btn-${req.id}" onclick="triggerReqPhotoUpload('${req.id}')">
-    <span></span> Upload Photo for This Request
+    <span></span> Upload photo for this request
    </button>
   </div>`;
  }).join('');
@@ -12403,7 +12421,7 @@ function renderClientPhotoReqBanner() {
  banner.innerHTML = `<div class="photo-req-banner">
   <div class="prb-header">
    <span class="prb-icon"></span>
-   <span class="prb-title">Coach Photo Requests</span>
+   <span class="prb-title">Coach photo requests</span>
    <span class="prb-count">${pendingPhotoReqs.length}</span>
   </div>
   <div class="prb-body">${cards}</div>
@@ -12626,7 +12644,7 @@ function getWorkoutMedia(exerciseName) {
   <!-- Header -->
   <div style="padding:16px;background:var(--bg3);border-bottom:1px solid rgba(30,22,12,0.1);flex-shrink:0;">
    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-    <div class="exlib-header-title" style="flex:1;font-size:17px;font-weight:700;color:var(--text);letter-spacing:0.3px;">Exercise Library</div>
+    <div class="exlib-header-title" style="flex:1;font-size:17px;font-weight:700;color:var(--text);letter-spacing:0.3px;">Exercise library</div>
     <button id="exlib-done-btn" onclick="closeExLib()" style="display:none;padding:6px 14px;background:rgba(61,203,114,0.15);border:1px solid rgba(61,203,114,0.35);color:#3DCB72;border-radius:20px;cursor:pointer;font-size:12px;font-weight:700;font-family:'Outfit',sans-serif;letter-spacing:0.3px;">Done</button>
     <button onclick="closeExLib()" style="background:rgba(30,22,12,0.06);border:1px solid rgba(30,22,12,0.12);color:#4A453D;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;">✕</button>
    </div>
@@ -12658,9 +12676,9 @@ function getWorkoutMedia(exerciseName) {
 
 <style>
 .exlib-fbtn {
- padding:5px 12px;font-size:11px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;
+ padding:5px 12px;font-size:11px;font-weight:600;
  background:var(--bg2);border:1px solid rgba(30,22,12,0.12);
- color:var(--text2);border-radius:var(--radius-pill);cursor:pointer;white-space:nowrap;transition:all 0.15s;
+ color:var(--text2);border-radius:var(--radius-pill);cursor:pointer;white-space:nowrap;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;
 }
 .exlib-fbtn.active { background:rgba(193,68,14,0.15);border-color:rgba(193,68,14,0.4);color:#C1440E; }
 .exlib-item {
@@ -13107,7 +13125,7 @@ function renderExLib() {
   const hasVid  = !!(media && media.videoUrl);
   // Only use confirmed thumbnail from getWorkoutMedia — never the speculative slug URL
   const _confirmedThumb = (typeof getWorkoutMedia !== 'undefined') ? getWorkoutMedia(ex.name)?.thumbnail : null;
-  const _iconHtml = c.icon ? `<span style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:${c.accent};">${c.icon}</span>` : `<span style="font-size:20px;">💪</span>`;
+  const _iconHtml = c.icon ? `<span style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:${c.accent};">${c.icon}</span>` : `<span style="display:flex;color:var(--evolve-text-secondary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></svg></span>`;
   const thumbHtml = _confirmedThumb
    ? `<img src="${_confirmedThumb}" alt="${ex.name}" onerror="this.style.display='none';this.nextSibling.style.display='flex';" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
      <span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;color:${c.accent};">${c.icon}</span>`
@@ -13117,7 +13135,7 @@ function renderExLib() {
   const isAdded = alreadyAdded.has(ex.name.toLowerCase());
   const addBtn = _exLibPickerMode
    ? `<button class="exlib-add-btn" data-name="${nameAttr}" onclick="event.stopPropagation();addExLibExToBuilder('${nameEsc}')"
-       style="flex-shrink:0;padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;border:1px solid;transition:all 0.15s;${isAdded ? 'background:rgba(61,203,114,0.15);border-color:rgba(61,203,114,0.35);color:#3DCB72;' : 'background:rgba(193,68,14,0.12);border-color:rgba(193,68,14,0.3);color:var(--gold);'}"
+       style="flex-shrink:0;padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;border:1px solid;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;${isAdded ? 'background:rgba(61,203,114,0.15);border-color:rgba(61,203,114,0.35);color:#3DCB72;' : 'background:rgba(193,68,14,0.12);border-color:rgba(193,68,14,0.3);color:var(--gold);'}"
        ${isAdded ? 'disabled' : ''}>${isAdded ? '✓ Added' : '+ Add'}</button>`
    : `<div style="font-size:11px;color:var(--text3);flex-shrink:0;">${ex.sets}</div>`;
   const clickHandler = _exLibPickerMode ? '' : `onclick="openWorkoutVidModal('${nameEsc}','')"`;
@@ -13181,7 +13199,7 @@ async function _ensureNutrFoodsLoaded() {
 }
 
 const NUTR_MEALS = ['Meal 1','Meal 2','Meal 3','Meal 4','Meal 5'];
-const MEAL_ICONS = {'Meal 1':'1️⃣','Meal 2':'2️⃣','Meal 3':'3️⃣','Meal 4':'4️⃣','Meal 5':'5️⃣'};
+const MEAL_ICONS = {};
 
 let nutrCurrentDate  = new Date();
 let nutrFoodLogs   = {}; // { 'YYYY-MM-DD': { meal: [{...food, servingG, logId}] } }
@@ -13504,7 +13522,7 @@ function renderNutritionTab() {
  const topEl = document.getElementById('nutr-date-label-top');
  if (topEl) {
   const isToday = dateKey === nutrDateKey(new Date());
-  const monthDay = nutrCurrentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).toUpperCase();
+  const monthDay = nutrCurrentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
   topEl.textContent = (isToday ? 'Today' : nutrCurrentDate.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Manila' })) + ' · ' + monthDay;
  }
 
@@ -13658,27 +13676,27 @@ function renderNutrAssignedPlan() {
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
       <div style="font-size:16px;font-weight:800;color:#C1440E;">${plan.calories||0}</div>
-      <div style="font-size:9px;color:var(--text2);margin-top:3px;letter-spacing:0.5px;text-transform:uppercase;">kcal</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:3px;">kcal</div>
      </div>
      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
       <div style="font-size:15px;font-weight:700;color:#60a5fa;">${plan.protein||0}g</div>
-      <div style="font-size:9px;color:var(--text2);margin-top:3px;letter-spacing:0.5px;text-transform:uppercase;">Protein</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:3px;">Protein</div>
      </div>
      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
       <div style="font-size:15px;font-weight:700;color:#C1440E;">${plan.carbs||0}g</div>
-      <div style="font-size:9px;color:var(--text2);margin-top:3px;letter-spacing:0.5px;text-transform:uppercase;">Carbs</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:3px;">Carbs</div>
      </div>
      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
       <div style="font-size:15px;font-weight:700;color:#f87171;">${plan.fats||0}g</div>
-      <div style="font-size:9px;color:var(--text2);margin-top:3px;letter-spacing:0.5px;text-transform:uppercase;">Fats</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:3px;">Fats</div>
      </div>
     </div>
     ${plan.stepGoal ? `
     <div style="margin-top:8px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
-     <span style="font-size:18px;">👟</span>
+     <span style="display:inline-flex;color:var(--evolve-text-secondary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg></span>
      <div>
       <div style="font-size:15px;font-weight:700;color:#a78bfa;">${plan.stepGoal.toLocaleString()} steps</div>
-      <div style="font-size:9px;color:var(--text2);margin-top:2px;letter-spacing:0.5px;text-transform:uppercase;">Daily Step Goal</div>
+      <div style="font-size:9px;color:var(--text2);margin-top:2px;">Daily step goal</div>
      </div>
     </div>` : ''}` : '');
   } else {
@@ -13761,7 +13779,7 @@ function renderNutrAssignedPlan() {
       : 'background:rgba(193,68,14,0.08);border:1px solid rgba(193,68,14,0.2);'
      }border-radius:8px;padding:5px 10px;text-align:center;min-width:52px;">
      <div style="font-size:14px;font-weight:700;color:${isDone?'#3DCB72':'#C1440E'};line-height:1;">${isDone ? '0' + (isSrv ? '' : 'g') : (isSrv ? Math.round(remainSrv*10)/10 : remainG + 'g')}</div>
-     <div style="font-size:9px;color:${isDone?'#2a8a50':'#7a6a3a'};letter-spacing:0.5px;text-transform:uppercase;margin-top:2px;">${isDone ? 'done' : (isSrv ? `${item.srvUnitLabel||'serving'}${remainSrv!==1?'s':''} needed` : 'needed')}</div>
+     <div style="font-size:9px;color:${isDone?'#2a8a50':'#7a6a3a'};margin-top:2px;">${isDone ? 'done' : (isSrv ? `${item.srvUnitLabel||'serving'}${remainSrv!==1?'s':''} needed` : 'needed')}</div>
      ${(!isDone && remainQtyLabel) ? `<div style="font-size:8px;color:#7a6a3a;margin-top:2px;">${remainQtyLabel}</div>` : ''}
     </div>
    </div>`, meal: itemMeal};
@@ -13778,7 +13796,7 @@ function renderNutrAssignedPlan() {
    <div style="margin-bottom:10px;">
     <div style="display:flex;align-items:center;gap:7px;padding:4px 0 6px;">
      <span style="font-size:14px;">${MEAL_ICONS[meal]||''}</span>
-     <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#C1440E;">${meal}</span>
+     <span style="font-size:11px;font-weight:700;color:#C1440E;">${meal}</span>
     </div>
     <div style="background:var(--bg3);border:1px solid var(--bg3);border-radius:12px;overflow:hidden;">
      ${rows.map((r,i) => r.html.replace('border-top:1px solid var(--bg3);', i===0?'':' border-top:1px solid var(--bg3);')).join('')}
@@ -13830,7 +13848,7 @@ function renderNutrAssignedPlan() {
           background:${cat===nutrCatFilter?'rgba(193,68,14,0.15)':'transparent'};
           color:${cat===nutrCatFilter?'#C1440E':'#555'};
           border:1px solid ${cat===nutrCatFilter?'rgba(193,68,14,0.4)':'var(--bg3)'};"
-     >${cat === 'Recent' ? '🕐 Recent' : cat === 'My Foods' ? '⭐ My Foods' : escapeHtml(cat)}</button>`
+     >${cat === 'Recent' ? 'Recent' : cat === 'My Foods' ? 'My foods' : escapeHtml(cat)}</button>`
     ).join('');
    }
   // Default results — Recent if we have history, otherwise the full list
@@ -14084,7 +14102,7 @@ function openNutrDetail(food) {
  const tabBar = document.getElementById('dd-unit-tabs');
  tabBar.innerHTML = nutrDetailUnits.map((u, i) =>
   `<button onclick="nutrSetUnit(${i})" id="ddunit-${i}"
-   style="flex:1;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;border:none;letter-spacing:0.3px;transition:all .2s;
+   style="flex:1;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;border:none;letter-spacing:0.3px;transition:color .2s, background-color .2s, border-color .2s, box-shadow .2s, opacity .2s, transform .2s;
        background:${i===0?'var(--bg4)':'transparent'};color:${i===0?'var(--gold)':'var(--text2)'};box-shadow:${i===0?'var(--shadow-sm)':'none'};"
   >${u.label}</button>`
  ).join('');
@@ -14126,9 +14144,9 @@ function nutrRenderDayTypeSelector() {
 
  // Map internal value → display config (use 'All Days' not '' as key)
  const typeConfig = {
-  'Training Day': { label: '🏋️ Training Day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
-  'Rest Day':     { label: '😴 Rest Day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
-  'All Days':     { label: '📅 All Days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
+  'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
+  'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
+  'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
  };
 
  // Preferred order — all string keys, no ''
@@ -14149,7 +14167,7 @@ function nutrRenderDayTypeSelector() {
  container.innerHTML = buttons.map(t => {
   const cfg = typeConfig[t];
   return `<button onclick="nutrSelectDayType('${t}')"
-   style="flex:1;padding:8px 6px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:0.3px;cursor:pointer;font-family:inherit;transition:all .15s;border:1px solid var(--border);background:var(--bg3);color:var(--text2);">
+   style="flex:1;padding:8px 6px;border-radius:10px;font-size:11px;font-weight:700;letter-spacing:0.3px;cursor:pointer;font-family:inherit;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;border:1px solid var(--border);background:var(--bg3);color:var(--text2);">
    ${cfg.label}
   </button>`;
  }).join('');
@@ -14200,9 +14218,9 @@ function nutrApplyDayTypeLock(lockedDt) {
  if (!container) return;
 
  const typeConfig = {
-  'Training Day': { label: '🏋️ Training Day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)', border:'rgba(74,222,128,0.35)' },
-  'Rest Day':     { label: '😴 Rest Day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)', border:'rgba(96,165,250,0.35)' },
-  'All Days':     { label: '📅 All Days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)', border:'rgba(193,68,14,0.35)' },
+  'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)', border:'rgba(74,222,128,0.35)' },
+  'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)', border:'rgba(96,165,250,0.35)' },
+  'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)', border:'rgba(193,68,14,0.35)' },
  };
  const cfg = typeConfig[lockedDt] || typeConfig['All Days'];
 
@@ -14233,7 +14251,7 @@ function nutrApplyDayTypeLock(lockedDt) {
 function nutrRenderMealSelector() {
  document.getElementById('nutr-meal-selector-btns').innerHTML = NUTR_MEALS.map(m =>
   `<button onclick="nutrSelectDetailMeal('${m}')" id="nmeal-${m.replace(/ /g,'_')}"
-   style="padding:6px 12px;border-radius:9px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s;
+   style="padding:6px 12px;border-radius:9px;font-size:11px;cursor:pointer;font-family:inherit;font-weight:600;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
        background:${m===nutrDetailMeal?'rgba(193,68,14,0.15)':'var(--bg3)'};
        color:${m===nutrDetailMeal?'#C1440E':'#555'};
        border:1px solid ${m===nutrDetailMeal?'rgba(193,68,14,0.4)':'rgba(30,22,12,0.14)'};"
@@ -14426,7 +14444,7 @@ async function nutrConfirmAdd() {
    badge.style.background = 'rgba(248,113,113,0.25)';
    setTimeout(() => { badge.style.background = 'rgba(248,113,113,0.1)'; }, 400);
   }
-  showClientToast('⚠️ Please select a Day Type first');
+  showClientToast('Select a day type first');
   return;
  }
 
@@ -14658,7 +14676,7 @@ async function nutrConfirmAdd() {
             background:${cat===nutrCatFilter?'rgba(193,68,14,0.15)':'transparent'};
             color:${cat===nutrCatFilter?'#C1440E':'#555'};
             border:1px solid ${cat===nutrCatFilter?'rgba(193,68,14,0.4)':'var(--bg3)'};"
-       >${cat === 'Recent' ? '🕐 Recent' : cat === 'My Foods' ? '⭐ My Foods' : cat}</button>`
+       >${cat === 'Recent' ? 'Recent' : cat === 'My Foods' ? 'My foods' : cat}</button>`
       ).join('');
      }
      if (q) nutrSearchFoods(q);
@@ -14748,7 +14766,7 @@ function _renderEditModal() {
 
  modal.innerHTML = `
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-   <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text2);">Edit Food</div>
+   <div style="font-size:11px;color:var(--text2);">Edit food</div>
    <button onclick="document.getElementById('nutr-edit-modal').remove();document.getElementById('nutr-edit-backdrop').remove();" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:20px;padding:0;line-height:1;">✕</button>
   </div>
    <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.food_name)}</div>
@@ -14758,19 +14776,19 @@ function _renderEditModal() {
   <div style="display:flex;gap:8px;margin-bottom:18px;">
    <div style="flex:1;background:var(--bg3);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:10px;text-align:center;">
     <div id="em-cal" style="font-size:20px;font-weight:800;color:#C1440E;font-family:'Syne',sans-serif;">${oCal}</div>
-    <div style="font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;">kcal</div>
+    <div style="font-size:9px;color:var(--text2);margin-top:2px;">kcal</div>
    </div>
    <div style="flex:1;background:var(--bg3);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:10px;text-align:center;">
     <div id="em-p" style="font-size:16px;font-weight:700;color:#E8A177;">${oP}g</div>
-    <div style="font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;">Protein</div>
+    <div style="font-size:9px;color:var(--text2);margin-top:2px;">Protein</div>
    </div>
    <div style="flex:1;background:var(--bg3);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:10px;text-align:center;">
     <div id="em-c" style="font-size:16px;font-weight:700;color:#5A9FEF;">${oC}g</div>
-    <div style="font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;">Carbs</div>
+    <div style="font-size:9px;color:var(--text2);margin-top:2px;">Carbs</div>
    </div>
    <div style="flex:1;background:var(--bg3);border:1px solid rgba(255,255,255,0.05);border-radius:12px;padding:10px;text-align:center;">
     <div id="em-f" style="font-size:16px;font-weight:700;color:#E8605A;">${oFa}g</div>
-    <div style="font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;">Fat</div>
+    <div style="font-size:9px;color:var(--text2);margin-top:2px;">Fat</div>
    </div>
   </div>
 
@@ -14778,7 +14796,7 @@ function _renderEditModal() {
   <div style="display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;">
    ${_editUnits.map((u,i) => `
     <button id="eu-${i}" onclick="nutrEditSetUnitIdx(${i})"
-     style="flex-shrink:0;padding:5px 12px;border-radius:100px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid;transition:all 0.15s;font-family:inherit;
+     style="flex-shrink:0;padding:5px 12px;border-radius:100px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;font-family:inherit;
      ${i===_editUnitIdx ? 'background:rgba(193,68,14,0.13);color:#C1440E;border-color:#C1440E;' : 'background:var(--bg3);color:var(--text2);border-color:rgba(255,255,255,0.08);'}"
     >${u.label}</button>`).join('')}
   </div>
@@ -14807,9 +14825,9 @@ function _renderEditModal() {
     const order = ['Training Day', 'Rest Day', 'All Days'];
     const toShow = assignedTypes.length > 0 ? order.filter(t => assignedTypes.includes(t)) : ['Training Day', 'Rest Day', 'All Days'];
     const cfgs = {
-      'Training Day': { label:'🏋️ Training Day', ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
-      'Rest Day':     { label:'😴 Rest Day',      ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
-      'All Days':     { label:'📅 All Days',      ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
+      'Training Day': { label:'Training day', ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
+      'Rest Day':     { label:'Rest day',      ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
+      'All Days':     { label:'All days',      ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
     };
     // Normalize current value for active check
     const currentDT = (_editDayType === '' || !_editDayType) ? '' : _editDayType;
@@ -14818,7 +14836,7 @@ function _renderEditModal() {
       const cfg = cfgs[t];
       const isActive = t === currentDT || (t === 'All Days' && (currentDT === '' || currentDT === 'All Days'));
       return `<button onclick="nutrEditSelectDayType('${t}')"
-        style="flex:1;padding:8px 6px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;
+        style="flex:1;padding:8px 6px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
                border:1px solid ${isActive ? cfg.bdr : 'rgba(255,255,255,0.07)'};
                background:${isActive ? cfg.bg : 'var(--bg3)'};
                color:${isActive ? cfg.ac : 'var(--text2)'};">${cfg.label}</button>`;
@@ -14827,8 +14845,8 @@ function _renderEditModal() {
     return `
     <div id="em-day-type-row" style="${rowStyle}margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-        <div style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Day Type</div>
-        <span id="em-dt-required" style="display:${hasSelection ? 'none' : 'inline-block'};font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;letter-spacing:0.4px;text-transform:uppercase;">Required</span>
+        <div style="font-size:11px;color:var(--text3);font-weight:600;">Day type</div>
+        <span id="em-dt-required" style="display:${hasSelection ? 'none' : 'inline-block'};font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
       </div>
       <div style="display:flex;gap:6px;">${btns}</div>
     </div>`;
@@ -14836,8 +14854,8 @@ function _renderEditModal() {
 
   <!-- Save button -->
   <button id="nutr-edit-save-btn" onclick="nutrEditSave()"
-   style="width:100%;background:#C1440E;color:var(--bg3);border:none;border-radius:12px;padding:14px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(193,68,14,0.3);transition:all 0.2s;">
-   Save Changes
+   style="width:100%;background:#C1440E;color:var(--bg3);border:none;border-radius:12px;padding:14px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(193,68,14,0.3);transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">
+   Save changes
   </button>
  `;
  document.body.appendChild(backdrop);
@@ -14944,7 +14962,7 @@ async function nutrEditSave() {
    doShake();
    const badge = document.getElementById('em-dt-required');
    if (badge) { badge.style.display = 'inline-block'; badge.style.background = 'rgba(248,113,113,0.25)'; setTimeout(() => { badge.style.background = 'rgba(248,113,113,0.1)'; }, 400); }
-   showClientToast('⚠️ Please select a Day Type first');
+   showClientToast('Select a day type first');
    return;
   }
  }
@@ -14967,13 +14985,13 @@ async function nutrEditSave() {
    const idx = arr.findIndex(i => i.logId === _editLogId);
    if (idx >= 0) arr[idx] = { ...arr[idx], ...updates };
   }
-  showClientToast('Updated!');
+  showClientToast('Updated');
   document.getElementById('nutr-edit-modal')?.remove();
   document.getElementById('nutr-edit-backdrop')?.remove();
   renderNutritionTab();
  } catch(e) {
   showClientToast('Error: ' + e.message);
-  if (btn) { btn.disabled=false; btn.textContent='Save Changes'; }
+  if (btn) { btn.disabled=false; btn.textContent='Save changes'; }
  }
 }
 
@@ -15147,7 +15165,7 @@ window.pushClientNotif = addClientNotification;
 .pe-title { font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text);margin-bottom:4px; }
 .pe-sub  { font-size:12px;color:var(--text2);margin-bottom:20px; }
 .pe-section-label {
- font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#C1440E;
+ font-size:10px;color:#C1440E;
  font-weight:700;margin:18px 0 10px;padding-bottom:6px;
  border-bottom:1px solid rgba(193,68,14,0.15);
 }
@@ -15202,7 +15220,7 @@ window.pushClientNotif = addClientNotification;
 @keyframes pe-spin { to { transform:rotate(360deg); } }
 .pe-cancel-btn {
  padding:13px 20px;background:none;border:1px solid var(--bg3);color:var(--text2);
- border-radius:var(--radius-md);font-size:13px;cursor:pointer;transition:all 0.2s;
+ border-radius:var(--radius-md);font-size:13px;cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 .pe-cancel-btn:hover { border-color:var(--text3);color:#aaa; }
 .pe-cancel-btn:disabled, #pe-close-x-btn:disabled { cursor:not-allowed; }
@@ -15259,8 +15277,8 @@ window.pushClientNotif = addClientNotification;
  stroke: currentColor !important; fill: none !important;
 }
 .nav-item span {
- font-size: 9px !important; letter-spacing: 0.4px !important;
- text-transform: uppercase !important; font-weight: 700 !important;
+ font-size: 9px !important; 
+  font-weight: 700 !important;
 }
 
 .nav-item.active {
@@ -15374,7 +15392,7 @@ body.side-nav-collapsed #tab-nutrition-panel {
 <div class="pe-modal" id="pe-modal">
  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2px;">
   <div>
-   <div class="pe-title">Edit Profile</div>
+   <div class="pe-title">Edit profile</div>
    <div class="pe-sub">Your info is only visible to you and your coach</div>
   </div>
   <button id="pe-close-x-btn" onclick="closeProfileEdit()" style="background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;line-height:1;padding:2px 4px;"></button>
@@ -15395,7 +15413,7 @@ body.side-nav-collapsed #tab-nutrition-panel {
   </div>
  </div>
 
- <div class="pe-section-label">Body Stats</div>
+ <div class="pe-section-label">Body stats</div>
  <div class="pe-row-2">
   <div class="pe-field">
    <label>Age</label>
@@ -15425,7 +15443,7 @@ body.side-nav-collapsed #tab-nutrition-panel {
   </div>
  </div>
 
- <div class="pe-section-label">Health Info</div>
+ <div class="pe-section-label">Health info</div>
  <div class="pe-field">
   <label>Allergies</label>
   <input type="text" id="pe-allergies" placeholder="e.g. Peanuts, Shellfish (comma-separated)">
@@ -15436,7 +15454,7 @@ body.side-nav-collapsed #tab-nutrition-panel {
   <input type="text" id="pe-meds" placeholder="e.g. Metformin 500mg">
  </div>
  <div class="pe-field">
-  <label>Medical Conditions</label>
+  <label>Medical conditions</label>
   <textarea id="pe-conditions" placeholder="e.g. Type 2 Diabetes, Hypertension (comma-separated)"></textarea>
   <div class="pe-hint">Separate multiple with commas</div>
  </div>
@@ -15444,18 +15462,18 @@ body.side-nav-collapsed #tab-nutrition-panel {
  <div class="pe-section-label">Personal</div>
  <div class="pe-row-2">
   <div class="pe-field">
-   <label>First Name</label>
+   <label>First name</label>
    <input type="text" id="pe-firstname" placeholder="First name">
   </div>
   <div class="pe-field">
-   <label>Last Name</label>
+   <label>Last name</label>
    <input type="text" id="pe-lastname" placeholder="Last name">
   </div>
  </div>
 
  <div class="pe-actions">
   <button class="pe-cancel-btn" id="pe-cancel-btn" onclick="closeProfileEdit()">Cancel</button>
-  <button class="pe-save-btn" id="pe-save-btn" onclick="saveProfileEdit()"><span id="pe-save-btn-spinner" class="pe-spinner hidden" ></span><span id="pe-save-btn-label">Save Changes</span></button>
+  <button class="pe-save-btn" id="pe-save-btn" onclick="saveProfileEdit()"><span id="pe-save-btn-spinner" class="pe-spinner hidden" ></span><span id="pe-save-btn-label">Save changes</span></button>
  </div>
 </div>
 <div class="pe-toast" id="pe-toast"></div>
@@ -15755,7 +15773,7 @@ async function saveProfileEdit() {
 
   _setPeModalLocked(false);
   closeProfileEdit();
-  showPeToast('✓ Saved!');
+  showPeToast('Saved');
   refreshProfileDisplay(_peCurrentData);
   if (typeof setTab === 'function') setTab('profile');
  } catch(e) {
@@ -15970,7 +15988,7 @@ setTimeout(applySideNavState, 150);
   <!-- Header -->
   <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0;">
    <div>
-    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">Custom Workout</div>
+    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">Custom workout</div>
     <div style="font-size:12px;color:var(--text2);margin-top:2px;font-family:'Outfit',sans-serif;">Add exercises and track your session</div>
    </div>
    <button onclick="closeCustomWorkoutBuilder()" style="background:var(--bg2);border:1px solid var(--border2);color:var(--text2);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button>
@@ -15990,7 +16008,7 @@ setTimeout(applySideNavState, 150);
      style="flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:11px;padding:10px 14px;color:var(--text);font-size:13px;font-family:'Outfit',sans-serif;outline:none;box-sizing:border-box;transition:border-color 0.2s;"
      onfocus="this.style.borderColor='rgba(193,68,14,0.35)'" onblur="this.style.borderColor='var(--border2)'"
      onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomExercise();}"/>
-    <button onclick="addCustomExercise()" style="padding:10px 16px;background:rgba(193,68,14,0.14);border:1px solid rgba(193,68,14,0.3);border-radius:11px;color:var(--gold);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;white-space:nowrap;transition:all 0.15s;flex-shrink:0;" onmouseover="this.style.background='rgba(193,68,14,0.22)'" onmouseout="this.style.background='rgba(193,68,14,0.14)'">+ Add</button>
+    <button onclick="addCustomExercise()" style="padding:10px 16px;background:rgba(193,68,14,0.14);border:1px solid rgba(193,68,14,0.3);border-radius:11px;color:var(--gold);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;white-space:nowrap;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;flex-shrink:0;" onmouseover="this.style.background='rgba(193,68,14,0.22)'" onmouseout="this.style.background='rgba(193,68,14,0.14)'">+ Add</button>
    </div>
    <!-- Inline Exercise Library -->
    <div id="cwkt-inline-lib" style="margin-top:10px;background:var(--bg2);border:1px solid var(--border2);border-radius:13px;overflow:hidden;">
@@ -16012,8 +16030,8 @@ setTimeout(applySideNavState, 150);
   </div>
   <!-- Start button -->
   <div style="padding:16px 20px calc(20px + env(safe-area-inset-bottom));flex-shrink:0;display:flex;gap:8px;">
-   <button id="cwkt-save-tpl-btn" onclick="saveCwktAsTemplate()" disabled style="flex:0 0 auto;padding:15px 16px;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;color:var(--text2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;opacity:0.45;transition:all 0.2s;white-space:nowrap;" title="Save this list of exercises as a reusable template">Save Template</button>
-   <button id="custom-wkt-start-btn" onclick="startCustomWorkout()" disabled style="flex:1;padding:15px;background:rgba(61,203,114,0.15);border:1px solid rgba(61,203,114,0.3);border-radius:14px;color:#1F9450;font-size:15px;font-weight:800;font-family:'Outfit',sans-serif;cursor:pointer;opacity:0.45;transition:all 0.2s;letter-spacing:0.3px;">Start Workout</button>
+   <button id="cwkt-save-tpl-btn" onclick="saveCwktAsTemplate()" disabled style="flex:0 0 auto;padding:15px 16px;background:var(--bg2);border:1px solid var(--border2);border-radius:14px;color:var(--text2);font-size:13px;font-weight:700;font-family:'Outfit',sans-serif;cursor:pointer;opacity:0.45;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;white-space:nowrap;" title="Save this list of exercises as a reusable template">Save template</button>
+   <button id="custom-wkt-start-btn" onclick="startCustomWorkout()" disabled style="flex:1;padding:15px;background:rgba(61,203,114,0.15);border:1px solid rgba(61,203,114,0.3);border-radius:14px;color:#1F9450;font-size:15px;font-weight:800;font-family:'Outfit',sans-serif;cursor:pointer;opacity:0.45;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;letter-spacing:0.3px;">Start workout</button>
   </div>
  </div>
 </div>
@@ -16026,7 +16044,7 @@ setTimeout(applySideNavState, 150);
  <div id="log-tpl-picker-sheet" style="background:var(--bg3);border:1px solid rgba(30,22,12,0.14);border-radius:22px 22px 0 0;width:100%;max-width:620px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(100%);transition:transform 0.32s cubic-bezier(.32,0,.18,1);">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;">
    <div>
-    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">My Templates</div>
+    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">My templates</div>
     <div style="font-size:12px;color:var(--text2);margin-top:2px;font-family:'Outfit',sans-serif;">Switch this workout to a saved template</div>
    </div>
    <button onclick="closeLogTemplatePicker()" style="background:rgba(255,255,255,0.07);border:none;color:#888;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button>
@@ -16050,7 +16068,7 @@ document.getElementById('log-tpl-picker-modal').addEventListener('click', functi
  <div id="assigned-plan-sheet" style="background:var(--bg3);border:1px solid rgba(30,22,12,0.14);border-radius:22px 22px 0 0;width:100%;max-width:620px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;transform:translateY(100%);transition:transform 0.32s cubic-bezier(.32,0,.18,1);">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;">
    <div>
-    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">My Weekly Plan</div>
+    <div style="font-size:16px;font-weight:800;color:var(--text);font-family:'Syne',sans-serif;letter-spacing:-0.3px;">My weekly plan</div>
     <div style="font-size:12px;color:var(--text2);margin-top:2px;font-family:'Outfit',sans-serif;">Choose any assigned day, including a missed workout. Switching keeps your progress on this device.</div>
    </div>
    <button onclick="closeAssignedPlanModal()" style="background:rgba(255,255,255,0.07);border:none;color:#888;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✕</button>
@@ -16294,7 +16312,7 @@ async function startAssignedPlanDay(day) {
 .cwkt-chip-name { font-size:13px;font-weight:700;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .cwkt-chip-bottom { display:flex;align-items:center;gap:8px; }
 .cwkt-chip-ctrl { display:flex;align-items:center;gap:5px;flex:1;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-xs);padding:5px 8px; }
-.cwkt-chip-ctrl-label { font-size:10px;color:var(--text2);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;white-space:nowrap; }
+.cwkt-chip-ctrl-label { font-size:10px;color:var(--text2);font-weight:600;white-space:nowrap; }
 .cwkt-sets-btn {
  width:24px;height:24px;border-radius:var(--radius-xs);border:1px solid var(--border2);
  background:var(--bg4);color:var(--text);cursor:pointer;
@@ -16307,13 +16325,13 @@ async function startAssignedPlanDay(day) {
  background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-xs);
  color:var(--text2);cursor:pointer;font-size:14px;width:28px;height:28px;
  display:flex;align-items:center;justify-content:center;
- padding:0;line-height:1;transition:all 0.15s;flex-shrink:0;
+ padding:0;line-height:1;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;flex-shrink:0;
 }
 .cwkt-ex-remove:hover { color:#F87171;background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.3); }
 .cwkt-suggestion-pill {
  padding:5px 12px;border-radius:var(--radius-pill);background:var(--bg2);
  border:1px solid var(--border2);color:var(--text2);font-size:11px;
- font-family:'Outfit',sans-serif;cursor:pointer;transition:all 0.15s;white-space:nowrap;
+ font-family:'Outfit',sans-serif;cursor:pointer;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;white-space:nowrap;
 }
 .cwkt-suggestion-pill:hover {
  background:rgba(193,68,14,0.1);border-color:rgba(193,68,14,0.3);color:var(--gold);
@@ -16361,7 +16379,7 @@ html[data-theme="dark"] #bmi-value {
 }
 html[data-theme="dark"] #stat-sessions,
 html[data-theme="dark"] #bmi-value {
-  text-shadow: 0 0 16px currentColor;
+  text-shadow: none;
 }
 /* Day Streak hero card leaked the light-theme var(--text) (near-white) into
    its gradient, producing a bright white smear in dark mode. Pin it to a
@@ -16394,7 +16412,7 @@ html[data-theme="dark"] .workout-card,
 html[data-theme="dark"] .bmi-card {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 12px 30px rgba(0,0,0,0.38) !important;
 }
-html[data-theme="dark"] .bmi-val { text-shadow: 0 0 22px var(--gold-glow); }
+html[data-theme="dark"] .bmi-val { text-shadow: none; }
 
 /* ── Home template rows (Log tab, "My Templates") ── */
 html[data-theme="dark"] .wkt-tpl-row {
@@ -16421,7 +16439,7 @@ html[data-theme="dark"] .wkt-tpl-row:hover {
 .wkt-empty-sub { font-size: 13px; color: var(--text2); line-height: 1.6; font-family: 'Outfit', sans-serif; margin-bottom: 1.75rem; }
 .wkt-empty-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 1.75rem; }
 .wkt-empty-divider::before, .wkt-empty-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.wkt-empty-divider span { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; }
+.wkt-empty-divider span { font-size: 11px; font-weight: 700; color: var(--text3);   }
 .wkt-empty-cta {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 14px 26px; border-radius: 14px;
@@ -16439,11 +16457,11 @@ html[data-theme="dark"] .wkt-empty-icon {
 html[data-theme="dark"] .wkt-empty-cta:hover {
   box-shadow: 0 14px 36px rgba(232,121,46,0.4);
 }
-html[data-theme="dark"] #nutr-cal-eaten { color: var(--gold) !important; text-shadow: 0 0 16px rgba(232,121,46,0.4); }
+html[data-theme="dark"] #nutr-cal-eaten { color: var(--gold) !important; text-shadow: none; }
 html[data-theme="dark"] #nutr-cal-remain { font-family: 'IBM Plex Mono', monospace; }
-html[data-theme="dark"] #dd-prot-ring { stroke: var(--gold) !important; filter: drop-shadow(0 0 5px rgba(232,121,46,0.55)); }
-html[data-theme="dark"] #dd-carb-ring { stroke: var(--blue) !important; filter: drop-shadow(0 0 5px rgba(111,160,214,0.55)); }
-html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: drop-shadow(0 0 5px rgba(62,156,124,0.55)); }
+html[data-theme="dark"] #dd-prot-ring { stroke: var(--gold) !important; filter: none; }
+html[data-theme="dark"] #dd-carb-ring { stroke: var(--blue) !important; filter: none; }
+html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: none; }
 </style>
 
 <style>
@@ -16459,8 +16477,8 @@ html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: 
  font-family: 'IBM Plex Mono', monospace !important;
  font-size: 11px !important;
  font-weight: 600 !important;
- letter-spacing: 2px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--gold) !important;
  margin-bottom: 8px !important;
 }
@@ -16472,7 +16490,7 @@ html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: 
  font-weight: 800 !important;
  font-size: 34px !important;
  line-height: 1.05 !important;
- text-transform: uppercase !important;
+ 
  letter-spacing: -0.5px !important;
  color: var(--text) !important;
 }
@@ -16491,8 +16509,8 @@ html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: 
  color: #F1ECE0 !important;
  font-size: 12px !important;
  font-weight: 700 !important;
- letter-spacing: 0.3px !important;
- text-transform: uppercase !important;
+ 
+ 
  border-radius: 10px !important;
  padding: 11px 16px !important;
  cursor: pointer !important;
@@ -16553,8 +16571,8 @@ html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: 
  font-family: 'Syne', sans-serif !important;
  font-weight: 700 !important;
  font-size: 13px !important;
- letter-spacing: 0.5px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--text) !important;
 }
 .angle-slot-status {
@@ -16585,8 +16603,8 @@ html[data-theme="dark"] #dd-fat-ring { stroke: var(--green) !important; filter: 
  font-family: 'Syne', sans-serif !important;
  font-weight: 800 !important;
  font-size: 14px !important;
- letter-spacing: 0.4px !important;
- text-transform: uppercase !important;
+ 
+ 
  color: var(--gold) !important;
 }
 .psc-next {
@@ -16718,7 +16736,7 @@ function _initCwktInlineLib() {
  const filterWrap = document.getElementById('cwkt-lib-filters');
  if (!filterWrap) return;
  filterWrap.innerHTML = cats.map(cat =>
-  `<button onclick="setCwktLibFilter('${cat}',this)" style="padding:3px 10px;border-radius:20px;border:1px solid ${cat===_cwktLibFilter?'rgba(193,68,14,0.5)':'var(--border2)'};background:${cat===_cwktLibFilter?'rgba(193,68,14,0.12)':'var(--bg4)'};color:${cat===_cwktLibFilter?'var(--gold)':'var(--text2)'};font-size:10px;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;transition:all 0.15s;white-space:nowrap;">${cat}</button>`
+  `<button onclick="setCwktLibFilter('${cat}',this)" style="padding:3px 10px;border-radius:20px;border:1px solid ${cat===_cwktLibFilter?'rgba(193,68,14,0.5)':'var(--border2)'};background:${cat===_cwktLibFilter?'rgba(193,68,14,0.12)':'var(--bg4)'};color:${cat===_cwktLibFilter?'var(--gold)':'var(--text2)'};font-size:10px;font-weight:600;font-family:'Outfit',sans-serif;cursor:pointer;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;white-space:nowrap;">${cat}</button>`
  ).join('');
  renderCwktInlineLib();
 }
@@ -16775,7 +16793,7 @@ function renderCwktInlineLib() {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
         Added
        </div>`
-    : `<button onclick="cwktAddFromInlineLib('${safeName}')" style="width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(193,68,14,0.45);background:rgba(193,68,14,0.1);color:var(--gold);font-size:18px;font-weight:400;font-family:'Outfit',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;line-height:1;padding:0;"
+    : `<button onclick="cwktAddFromInlineLib('${safeName}')" style="width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(193,68,14,0.45);background:rgba(193,68,14,0.1);color:var(--gold);font-size:18px;font-weight:400;font-family:'Outfit',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;line-height:1;padding:0;"
        onmouseover="this.style.background='rgba(193,68,14,0.25)';this.style.borderColor='rgba(193,68,14,0.7)'"
        onmouseout="this.style.background='rgba(193,68,14,0.1)';this.style.borderColor='rgba(193,68,14,0.45)'">+</button>`
    }
@@ -16984,7 +17002,7 @@ async function renderHomeTemplates(force) {
  }).join('');
 
  box.innerHTML = `
-  <div style="font-size:12px;font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;font-family:'Outfit',sans-serif;">My Templates</div>
+  <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px;font-family:'Outfit',sans-serif;">My templates</div>
   ${rows}`;
 }
 
@@ -17486,7 +17504,7 @@ document.addEventListener('DOMContentLoaded', syncEvolveThemeUI);
    radial-gradient(28% 24% at 86% 14%, rgba(210,96,31,0.08), transparent 70%),
    radial-gradient(40% 34% at 84% 86%, rgba(193,68,14,0.07), transparent 70%),
    radial-gradient(28% 24% at 8% 90%, rgba(224,188,94,0.07), transparent 70%);
-  animation: evAmbientDrift 30s ease-in-out infinite alternate;
+  
   will-change: transform;
  }
  html[data-theme="dark"] body::before {
@@ -17536,9 +17554,9 @@ document.addEventListener('DOMContentLoaded', syncEvolveThemeUI);
   -webkit-text-fill-color: transparent;
  }
  html[data-theme="dark"] .logo,
- html[data-theme="dark"] .home-topbar .brand { text-shadow: 0 0 26px rgba(232,121,46,0.30); }
- .week-day-circle.today { box-shadow: 0 0 0 3px var(--gold-dim), 0 0 16px rgba(193,68,14,0.3); }
- html[data-theme="dark"] .week-day-circle.today { box-shadow: 0 0 0 3px var(--gold-dim), 0 0 18px rgba(232,121,46,0.4); }
+ html[data-theme="dark"] .home-topbar .brand { text-shadow: none; }
+ .week-day-circle.today { box-shadow: 0 0 0 3px var(--gold-dim); }
+ html[data-theme="dark"] .week-day-circle.today { box-shadow: 0 0 0 3px var(--gold-dim); }
 
  /* ── Buttons: shine sweep + springy press ── */
  .btn::before {

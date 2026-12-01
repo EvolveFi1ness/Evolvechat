@@ -33,8 +33,8 @@ html.evolve-ui body .brand-role {
   font-family: var(--font-body) !important;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body .sidebar-toggle {
@@ -2364,29 +2364,14 @@ html.evolve-ui body #page-settings .coach-email {
   font-size: 12.5px !important;
   color: var(--evolve-text-secondary) !important;
 }
-html.evolve-ui body #page-settings .notif-btn {
-  width: 40px !important;
-  height: 40px !important;
-  border: 1px solid var(--evolve-border-strong) !important;
-  border-radius: 8px !important;
-  background: var(--evolve-bg-raised) !important;
-  color: var(--evolve-text-secondary) !important;
-  box-shadow: none !important;
-}
-html.evolve-ui body #page-settings .notif-btn:hover {
-  border-color: var(--evolve-orange) !important;
-  background: var(--evolve-bg-raised) !important;
-  color: var(--evolve-orange) !important;
-}
-html.evolve-ui body #page-settings .notif-badge { background: var(--evolve-orange) !important; color: #fff !important; }
 
 html.evolve-ui body .settings-section-title {
   margin: 28px 0 10px !important;
   font-family: var(--font-body) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body .settings-card {
@@ -2609,8 +2594,8 @@ html.evolve-ui body .info-lbl {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body .info-val {
@@ -2753,8 +2738,8 @@ html.evolve-ui body .coach-ba-date-box label {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body .coach-ba-date-box.before label { color: var(--evolve-text-secondary) !important; }
@@ -2788,8 +2773,8 @@ html.evolve-ui body .coach-ba-chip {
   font-family: var(--font-body) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  letter-spacing: .04em !important;
-  text-transform: uppercase !important;
+  
+  
 }
 html.evolve-ui body .coach-ba-chip.active {
   border-color: var(--evolve-text-primary) !important;
@@ -3022,8 +3007,8 @@ html.evolve-ui body #m-log-table th {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-log-table td {
@@ -3095,8 +3080,8 @@ html.evolve-ui body #log-chart-summary > div > div:first-child {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #log-chart-summary > div > div:last-child {
@@ -3135,8 +3120,8 @@ html.evolve-ui body #m-food-body .fl-chart-title {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-food-body .fl-chart-tabs {
@@ -3268,8 +3253,8 @@ html.evolve-ui body #m-checkin-summary .sum-source {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .04em !important;
-  text-transform: uppercase !important;
+  
+  
   white-space: nowrap;
 }
 html.evolve-ui body #m-checkin-summary .sum-source.is-client {
@@ -3291,8 +3276,8 @@ html.evolve-ui body #m-checkin-summary .sum-section-head {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-checkin-summary .sum-section-body { padding: 16px !important; }
@@ -3309,8 +3294,8 @@ html.evolve-ui body #m-checkin-summary .sum-card-head {
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 
@@ -3398,8 +3383,8 @@ html.evolve-ui body #m-checkin-summary div[style*="min-width:70px"] > div:first-
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-checkin-summary div[style*="min-width:70px"] > div:last-child {
@@ -3423,8 +3408,8 @@ html.evolve-ui body #m-checkin-summary table th {
   font-family: var(--font-body) !important;
   font-size: 9px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-checkin-summary table td {
@@ -3453,8 +3438,8 @@ html.evolve-ui body #m-checkin-summary div[style*="min-width:110px"] > span:firs
   font-family: var(--font-body) !important;
   font-size: 10px !important;
   font-weight: 600 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
+  
+  
   color: var(--evolve-text-tertiary) !important;
 }
 html.evolve-ui body #m-checkin-summary div[style*="min-width:110px"] > div:last-child {
@@ -3520,11 +3505,6 @@ html.evolve-ui body #sidebar-toggle.sidebar-toggle {
   width: 44px !important;
   height: 44px !important;
   border-radius: 8px !important;
-}
-html.evolve-ui body #coach-notif-btn.notif-btn {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
 }
 html.evolve-ui body .coach-inline-link {
   display: inline-flex;
@@ -3654,13 +3634,13 @@ html.evolve-ui body #macro-target-card .nt-reset-btn { min-height: 44px; }
 }
 
 /* Restore the original dashboard's warm, graphic fitness identity. */
-html.evolve-ui body #app { background-image: radial-gradient(ellipse at top left,var(--evolve-orange-glow),transparent 60%); }
+html.evolve-ui body #app { background-image: none; }
 html.evolve-ui body .dash-hero-greeting { font-family: var(--font-body) !important; font-size: clamp(28px,3vw,40px) !important; font-weight: 800 !important; letter-spacing: -.05em !important; line-height: 1.2 !important; }
 html.evolve-ui body .dash-hero { border-bottom: 0 !important; }
 html.evolve-ui body .stat-grid { gap: 12px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; overflow: visible; }
 html.evolve-ui body .stat-card { border: 1px solid var(--evolve-border-strong) !important; border-radius: 14px !important; background: var(--evolve-bg-sunken) !important; padding: 20px !important; }
 html.evolve-ui body .stat-card .stat-val { color: var(--evolve-orange) !important; font-family: var(--font-body) !important; font-size: 30px !important; font-weight: 800 !important; }
-html.evolve-ui body .stat-card .stat-lbl { font-size: 10px !important; font-weight: 700 !important; text-transform: uppercase !important; letter-spacing: .06em !important; line-height: 1.5; }
+html.evolve-ui body .stat-card .stat-lbl { font-size: 10px !important; font-weight: 700 !important;   line-height: 1.5; }
 html.evolve-ui body .stat-card.dark { background: var(--evolve-feature-bg) !important; color: #FFFFFF !important; border-color: transparent !important; }
 html.evolve-ui body .stat-card.dark :is(.stat-val,.stat-lbl,.stat-delta) { color: #FFFFFF !important; }
 html.evolve-ui body #page-dashboard :is(.card,.dash-photo-feed) { background: var(--evolve-bg-raised) !important; border-radius: 18px !important; box-shadow: var(--evolve-panel-shadow) !important; }
@@ -3702,9 +3682,6 @@ html.evolve-ui body #nutr-food-db-col.fd-collapsed .food-db-panel { max-height: 
 html.evolve-ui body .food-db-header { flex-shrink: 0; gap: 12px; }
 html.evolve-ui body .fd-collapse-btn { min-height: 44px; flex-shrink: 0; }
 
-html.evolve-ui body #coach-notif-panel .notif-header { gap: 8px; flex-shrink: 0; }
-html.evolve-ui body #coach-notif-panel .notif-header-title { margin-right: auto; }
-html.evolve-ui body .notif-close { width: 40px; min-height: 40px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg3); color: var(--text); font: 20px var(--font-body); cursor: pointer; }
 
 /* Client profile editor stays within the existing Profile tab. */
 .client-details-heading,.client-details-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
@@ -3733,7 +3710,7 @@ html.evolve-ui body #m-log-table td.log-detail-cell{padding:16px!important;text-
 .coach-exercise-picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .coach-exercise-picture img[hidden]{display:none!important}
 .coach-exercise-title{flex:1;min-width:0}
-.coach-exercise-number{display:block;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.coach-exercise-number{display:block;color:var(--gold);font-size:10px;font-weight:700;margin-bottom:4px}
 .coach-exercise-title h4{font-family:var(--font-body);font-size:16px;line-height:1.35;margin:0 0 5px;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
 .coach-exercise-title p{font-size:12px;color:var(--muted);margin:0 0 4px}
 .coach-exercise-count{font-size:12px;color:var(--muted)}
@@ -3742,7 +3719,7 @@ html.evolve-ui body #m-log-table td.log-detail-cell{padding:16px!important;text-
 html.evolve-ui body .coach-set-table th,html.evolve-ui body .coach-set-table td{text-align:left!important;padding:10px!important;font-size:12px!important;color:var(--text)!important}
 html.evolve-ui body .coach-set-table th{font-size:10px!important;color:var(--muted)!important}
 html.evolve-ui body .coach-set-table tr:last-child td{border-bottom:0!important}
-.coach-summary-eyebrow{font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
+.coach-summary-eyebrow{font-size:10px;font-weight:700;color:var(--gold);margin-bottom:7px}
 .coach-summary-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .coach-summary-stats>div{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:0}
 .coach-summary-stats span,.coach-summary-stats small{display:block;color:var(--muted);font-size:11px;line-height:1.4}
