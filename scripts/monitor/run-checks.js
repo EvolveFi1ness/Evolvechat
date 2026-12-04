@@ -20,7 +20,8 @@ try {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_B64;
   if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_B64 is not set');
   const admin = require('firebase-admin');
-  const sa = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+  // The secret may hold the JSON itself rather than its base64; accept both.
+  const sa = JSON.parse(raw.trim().startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8'));
   if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(sa) });
   db = admin.firestore();
 } catch (e) {
