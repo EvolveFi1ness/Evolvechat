@@ -9,6 +9,11 @@ const phase = process.env.AUDIT_PHASE || 'after';
 const output = path.join(__dirname, 'evidence', '2026-10-27');
 fs.mkdirSync(output, { recursive: true });
 
+// Focus mode folds every exercise but one; tap it open like a client would before typing into it.
+async function openExercise(page, i) {
+  const toggle = page.locator('.log-ex-card', { has: page.locator('#sets-' + i) }).locator('.log-ex-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+}
 async function client(page) {
   await page.evaluate(() => {
     firebase.auth().currentUser = { uid: 'qa-client' };
@@ -864,6 +869,7 @@ const cases = [
     assert.match(await previous(1), /50 kg/);
     assert.equal((await previous(2)).trim(), '—');
     for (let i = 0; i < 3; i++) {
+      await openExercise(page, i);
       await page.locator('#sets-' + i + ' .weight-input').first().fill(String(30 + i));
       await page.locator('#sets-' + i + ' .reps-input').first().fill('8');
     }
@@ -964,6 +970,7 @@ const cases = [
     await page.locator('#sets-0 .weight-input').fill('60');
     await page.locator('#sets-0 .reps-input').fill('8');
     await page.locator('.ex-dup-btn').click();
+    await openExercise(page, 1);
     await page.locator('#sets-1 .weight-input').fill('30');
     await page.evaluate(() => saveLoggerState());
     await page.reload({ waitUntil: 'networkidle' }); await home();
@@ -1055,6 +1062,52 @@ const cases = [
     assert.equal(await page.evaluate(() => localStorage.getItem(_PENDING_SAVE_KEY)), null, 'clearing cannot recover the old plan later');
 
   } },
+  { id: 'client-workout-focus-steppers', file: 'index.html', run: async page => {
+    await page.evaluate(async () => {
+      firebase.auth().currentUser = { uid: 'qa-client' }; currentUid = 'qa-client';
+      window.__get = async () => ({ empty: true, docs: [], exists: false, forEach() {} });
+      const day = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][phNow().getDay()];
+      await loadHomeScreen({ firstName: 'QA', assignedWorkoutPlan: { [day]: { name: 'QA', exercises: [{ name: 'Squat', target: '2×5' }, { name: 'Lunge', target: '2×10' }] } } });
+      setTab('log');
+    });
+    const collapsed = () => page.locator('.log-ex-card').evaluateAll(cards => cards.map(c => c.classList.contains('is-collapsed')));
+    assert.deepEqual(await collapsed(), [false, true], 'only the first exercise is open');
+    const step = (row, field, dir) => row.locator(`.set-field-${field} .set-step`).nth(dir > 0 ? 1 : 0).click();
+    const row1 = page.locator('#sets-0 .log-set-row').nth(0), row2 = page.locator('#sets-0 .log-set-row').nth(1);
+    await step(row1, 'r', 1);
+    assert.equal(await row1.locator('.reps-input').inputValue(), '6', '+ on empty reps counts up from the faded target');
+    await step(row1, 'w', 1); await step(row1, 'w', 1); await step(row1, 'w', -1);
+    assert.equal(await row1.locator('.weight-input').inputValue(), '2.5', 'weight steps by 2.5 kg');
+    await row1.locator('.set-done-btn').click();
+    await step(row2, 'w', 1); await step(row2, 'r', 1);
+    assert.equal(await row2.locator('.weight-input').inputValue(), '2.5', 'next set starts from the set above');
+    await row2.locator('.set-done-btn').click();
+    await page.waitForFunction(() => !document.querySelectorAll('.log-ex-card')[1].classList.contains('is-collapsed'));
+    assert.deepEqual(await collapsed(), [true, false], 'finishing an exercise opens the next one');
+    assert.equal(await page.locator('.log-ex-card').first().locator('.log-ex-progress-text').textContent(), '2 of 2 sets');
+    assert.equal(await page.locator('.log-ex-card').first().locator('.log-ex-dots i.on').count(), 2);
+    await page.locator('.log-ex-card').first().locator('.log-ex-toggle').click();
+    assert.deepEqual(await collapsed(), [false, true], 'tapping a folded exercise opens it');
+  } },
+  { id: 'client-last-time-hints', file: 'index.html', run: async page => {
+    await page.evaluate(async () => {
+      firebase.auth().currentUser = { uid: 'qa-client' }; currentUid = 'qa-client';
+      window.__get = async p => p.endsWith('/workoutLogs')
+        ? { empty: false, docs: [{ metadata: {}, data: () => ({ completedAt: { seconds: 1900000000 }, exercises: [{ name: 'Goblet Squat', sets: [{ weight: 20, reps: 9, done: true }, { weight: 22.5, reps: 7, done: true }] }] }) }] }
+        : { empty: true, docs: [], exists: false, forEach() {} };
+      const day = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][phNow().getDay()];
+      await loadHomeScreen({ firstName: 'QA', assignedWorkoutPlan: { [day]: { name: 'QA', exercises: [{ name: 'Goblet Squat', target: '3×8' }] } } });
+      setTab('log');
+    });
+    await page.waitForFunction(() => document.querySelector('#sets-0 .weight-input')?.placeholder === '20');
+    const rows = page.locator('#sets-0 .log-set-row');
+    assert.equal(await rows.nth(0).locator('.reps-input').getAttribute('placeholder'), '9', 'reps hint is last time, not the target');
+    assert.equal(await rows.nth(1).locator('.weight-input').getAttribute('placeholder'), '22.5');
+    await rows.nth(1).locator('.set-field-w .set-step').nth(1).click();
+    assert.equal(await rows.nth(1).locator('.weight-input').inputValue(), '25', '+ counts from last time');
+    await rows.nth(0).locator('.set-done-btn').click();
+    assert.deepEqual([await rows.nth(0).locator('.weight-input').inputValue(), await rows.nth(0).locator('.reps-input').inputValue(), await rows.nth(0).getAttribute('data-done')], ['20', '9', '1'], '✓ on an empty set logs last time');
+  } },
   { id: 'client-coach-note-live', file: 'index.html', run: async page => {
     // Capture the client's plan listener so the test can play the coach's edits into it.
     await page.evaluate(async () => {
@@ -1128,6 +1181,7 @@ const cases = [
     await page.locator('#custom-wkt-start-btn').click();
     await page.waitForFunction(() => document.querySelectorAll('.log-ex-card').length === 2);
     await page.evaluate(() => setExerciseUnit(1, 'lbs'));
+    await openExercise(page, 1);
     await page.locator('#sets-1 .weight-input').first().fill('45');
     await page.locator('#sets-1 .reps-input').first().fill('8');
     await page.reload({ waitUntil: 'networkidle' });

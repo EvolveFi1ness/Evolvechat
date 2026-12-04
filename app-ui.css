@@ -574,3 +574,98 @@ html.evolve-ui body :is(.greeting-time,.s-lbl,.workout-day,.workout-badge,.ls-lb
 html.evolve-ui body .greeting-time { color: var(--evolve-text-secondary) !important; }
 html.evolve-ui body .week-strip-streak { border-radius: var(--radius-sm, 8px) !important; }
 html.evolve-ui body :is(.ex-sets,.wkt-chip,.week-strip-streak,.log-ex-target-badge,.cwkt-sets-val) { font-family: var(--font-display) !important; font-variant-numeric: tabular-nums; letter-spacing: 0 !important; }
+/* ── Client workout card, focus mode ───────────────────────────────────────────
+   One exercise open (name, target, set count, coach note, one line per set with − / + steppers);
+   every other exercise folds to a slim row with a dot per set. */
+html.evolve-ui body .log-ex-card .log-ex-color-bar { display: none; }
+html.evolve-ui body .log-ex-card { scroll-margin-top: 72px; transition: border-color 200ms ease-out; }
+html.evolve-ui body .log-ex-card.is-focusable:not(.is-collapsed) { margin-bottom: 12px !important; border-color: var(--border-gold) !important; box-shadow: 0 8px 20px -14px rgba(30,22,12,.45) !important; }
+html.evolve-ui body .log-ex-card .log-ex-header { position: relative; padding: 14px 16px !important; }
+html.evolve-ui body .log-ex-card .log-ex-header-inner { display: flex !important; flex-wrap: nowrap !important; align-items: flex-start; gap: 12px !important; padding: 0 !important; }
+html.evolve-ui body .log-ex-card .log-ex-thumb-wrap { width: 44px !important; height: 44px !important; border-radius: 12px; }
+html.evolve-ui body .log-ex-card .log-ex-info { flex: 1 1 auto !important; flex-basis: auto !important; min-width: 0; }
+html.evolve-ui body .log-ex-card .log-ex-name { font-family: var(--font-display) !important; font-size: 1.375rem !important; font-weight: 600 !important; line-height: 1.15 !important; letter-spacing: 0; text-wrap: balance; }
+html.evolve-ui body .log-ex-card .log-ex-muscles { margin-top: 2px; font-size: 12px; color: var(--text2); }
+html.evolve-ui body .log-ex-card .log-ex-target-badge { margin-top: 8px; padding: 2px 8px; font-family: var(--font-display) !important; font-size: 14px !important; font-weight: 600; vertical-align: middle; }
+html.evolve-ui body .log-ex-card .log-ex-progress-text { display: inline-block; margin: 8px 0 0 8px; font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; vertical-align: middle; }
+html.evolve-ui body .log-ex-card.is-complete .log-ex-progress-text { color: var(--green); font-weight: 700; }
+html.evolve-ui body .log-ex-card .log-ex-progress-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--ex-progress, 0) * 100%); background: var(--gold); transition: width 260ms cubic-bezier(.16,1,.3,1), background-color 260ms ease-out; }
+html.evolve-ui body .log-ex-card.is-complete .log-ex-progress-bar { background: var(--green); }
+html.evolve-ui body .log-ex-card .log-ex-coach-note { margin-top: 10px; padding: 8px 10px !important; border: 1px solid var(--border-gold); border-radius: 10px; background: var(--gold-dim); color: var(--text) !important; font-size: 13px; font-weight: 500 !important; line-height: 1.45; }
+html.evolve-ui body .log-ex-card .log-ex-coach-note::before { content: 'Coach note'; display: block; font-size: 11px; font-weight: 700; color: var(--gold); }
+html.evolve-ui body .log-ex-card > .log-ex-coach-note { margin: 0 16px 14px; }
+html.evolve-ui body .log-ex-card > .log-ex-coach-note::before { content: 'Your note'; }
+
+/* Sets: one line each — number, weight stepper, reps stepper, tick; last time's numbers underneath. */
+html.evolve-ui body .log-ex-card .log-sets-area { padding: 8px 12px 4px !important; }
+html.evolve-ui body .log-ex-card :is(.set-table-head,.log-set-row) { display: grid !important; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr) 44px !important; align-items: center; column-gap: 6px !important; row-gap: 2px !important; }
+html.evolve-ui body .log-ex-card .set-table-head { padding: 0 0 6px !important; border: 0 !important; }
+html.evolve-ui body .log-ex-card .set-table-head .set-th:is(:nth-child(2),:nth-child(5)) { display: none; }
+html.evolve-ui body .log-ex-card .set-th { justify-content: center; text-align: center !important; font-size: 11px !important; font-weight: 600; letter-spacing: 0 !important; text-transform: none !important; color: var(--text3); }
+html.evolve-ui body .log-ex-card .set-th:first-child { text-align: left !important; }
+html.evolve-ui body .log-ex-card .log-set-row { margin: 0 -6px 4px; padding: 6px !important; border: 0; border-radius: 12px; outline: none !important; background: transparent; transition: background-color 200ms ease-out; }
+html.evolve-ui body .log-ex-card .set-num { grid-column: 1; grid-row: 1; font-family: var(--font-display); font-size: 16px; font-weight: 600; width: auto; height: auto; border-radius: 0; background: transparent; color: var(--text2); text-align: center; }
+html.evolve-ui body .log-ex-card .set-field { display: grid; grid-template-columns: 34px minmax(0,1fr) 34px; align-items: center; height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); transition: border-color 150ms ease-out; }
+html.evolve-ui body .log-ex-card .set-field:focus-within { border-color: var(--gold); }
+html.evolve-ui body .log-ex-card .set-field-w { grid-column: 2; grid-row: 1; }
+html.evolve-ui body .log-ex-card .set-field-r { grid-column: 3; grid-row: 1; }
+html.evolve-ui body .log-ex-card .set-step { display: grid; place-items: center; width: 34px; height: 42px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text2); cursor: pointer; touch-action: manipulation; }
+html.evolve-ui body .log-ex-card .set-step svg { width: 16px; height: 16px; }
+html.evolve-ui body .log-ex-card .set-step:hover { color: var(--gold); }
+html.evolve-ui body .log-ex-card .set-step:active { background: var(--gold-dim); color: var(--gold); }
+html.evolve-ui body .log-ex-card .set-step:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+html.evolve-ui body .log-ex-card .set-input { width: 100%; min-width: 0; height: 42px; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--text) !important; font-family: var(--font-display) !important; font-size: 20px !important; font-weight: 600 !important; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+html.evolve-ui body .log-ex-card .set-input:focus { outline: none; }
+html.evolve-ui body .log-ex-card .set-input::-webkit-inner-spin-button, html.evolve-ui body .log-ex-card .set-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html.evolve-ui body .log-ex-card .set-input::placeholder { color: var(--text3) !important; opacity: .6 !important; }
+html.evolve-ui body .log-ex-card .set-done-btn { grid-column: 4; grid-row: 1; width: 44px !important; height: 44px !important; border-radius: 12px !important; }
+html.evolve-ui body .log-ex-card .set-prev { grid-column: 2 / 4; grid-row: 2; justify-self: start; display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; margin-top: 2px; padding: 3px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 8px; background: var(--gold-dim); color: var(--text); font-family: var(--font-display); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }html.evolve-ui body .log-ex-card .set-prev::before { content: 'Last time'; font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--gold); }html.evolve-ui body .log-ex-card .set-prev.is-empty { font-size: 0; background: transparent; padding-inline: 4px; }html.evolve-ui body .log-ex-card .set-prev.is-empty::before { content: 'First time'; color: var(--text3); font-weight: 600; }
+html.evolve-ui body .log-ex-card .set-prev::before { content: 'Last time'; font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--gold); }
+html.evolve-ui body .log-ex-card .set-prev.is-empty { font-size: 0; background: transparent; padding-inline: 4px; }
+html.evolve-ui body .log-ex-card .set-prev.is-empty::before { content: 'First time'; color: var(--text3); font-weight: 600; }
+html.evolve-ui body .log-ex-card .set-remove-btn { grid-column: 4; grid-row: 2; justify-self: center; width: 28px !important; height: 20px !important; color: var(--text3); }
+html.evolve-ui body .log-ex-card .set-remove-btn svg { width: 12px; height: 12px; }
+/* Finished set: the steppers fall away and the numbers settle in green. */
+html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] { background: var(--green-dim); }
+html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] :is(.set-prev,.set-step,.set-remove-btn) { display: none; }
+html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] .set-num { background: transparent; color: var(--green); }
+html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] .set-field { grid-template-columns: minmax(0,1fr); border-color: transparent; background: transparent; }
+html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] .set-input { color: var(--green) !important; }
+html.evolve-ui body .log-ex-card .add-set-btn { width: 100%; min-height: 44px; margin-top: 4px; border: 1px dashed var(--border2) !important; border-radius: 12px !important; background: transparent !important; color: var(--text2) !important; font-size: 13px; font-weight: 600; }
+html.evolve-ui body .log-ex-card .add-set-btn:hover { border-color: var(--gold) !important; color: var(--gold) !important; }
+html.evolve-ui body .log-ex-card .log-note-wrap { padding: 8px 12px 10px !important; }
+html.evolve-ui body .log-ex-card .log-note { min-height: 44px; border-radius: 12px !important; font-size: 14px; }
+html.evolve-ui body .log-ex-tools { display: flex; justify-content: flex-end; gap: 2px; padding: 2px 6px; border-top: 1px solid var(--border); }
+html.evolve-ui body .log-ex-tools .ex-edit-controls { display: flex !important; flex-direction: row !important; gap: 2px !important; margin: 0 !important; }
+html.evolve-ui body .log-ex-tools :is(.ex-move-btn,.ex-dup-btn,.ex-remove-btn) { display: grid; place-items: center; width: 40px !important; height: 40px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; color: var(--text3); }
+html.evolve-ui body .log-ex-tools :is(.ex-move-btn,.ex-dup-btn,.ex-remove-btn) svg { width: 16px; height: 16px; }
+html.evolve-ui body .log-ex-tools :is(.ex-move-btn,.ex-dup-btn,.ex-remove-btn):hover { background: var(--bg3) !important; color: var(--text); }
+html.evolve-ui body .log-ex-tools .ex-remove-btn:hover { background: var(--red-dim) !important; color: var(--red); }
+html.evolve-ui body .log-ex-card.locked :is(.log-ex-tools,.set-step,.set-remove-btn) { display: none; }
+
+/* Folded exercise */
+html.evolve-ui body .log-ex-toggle, html.evolve-ui body .log-ex-dots { display: none; }
+html.evolve-ui body .log-ex-card.is-collapsed { margin-bottom: 8px !important; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-header { padding: 10px 14px !important; border-bottom: 0 !important; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-header-inner { align-items: center; }
+html.evolve-ui body .log-ex-card.is-collapsed :is(.log-ex-muscles,.log-ex-target-badge,.log-ex-coach-note,.log-ex-pr-badge,.log-ex-progress-bar,.log-sets-area,.log-note-wrap,.log-ex-tools) { display: none !important; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-thumb-wrap { width: 36px !important; height: 36px !important; border-radius: 10px; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-name { font-family: var(--font-body) !important; font-size: 15px !important; line-height: 1.3 !important; }
+html.evolve-ui body .log-ex-card.is-collapsed.is-complete .log-ex-name { color: var(--text2); }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-progress-text { display: block; margin: 1px 0 0; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-dots { display: flex; flex-shrink: 0; gap: 4px; }
+html.evolve-ui body .log-ex-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--border2); }
+html.evolve-ui body .log-ex-dots i.on { background: var(--green); }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-toggle { display: block; position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+html.evolve-ui body .log-ex-card.is-collapsed .log-ex-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 16px; }
+html.evolve-ui body .log-ex-card.is-collapsed:hover { border-color: var(--border2) !important; }
+/* Focus mode reads as one column; a two-column grid would leave a hole beside the open exercise. */
+html.evolve-ui body #log-exercises-container:has(.log-ex-card.is-focusable) { grid-template-columns: minmax(0,1fr) !important; gap: 0 !important; max-width: 640px; margin-inline: auto; }
+/* Small phones (320px): slimmer steppers so the numbers keep at least 40px. */
+@media (max-width: 360px) {
+ html.evolve-ui body .log-ex-card :is(.set-table-head,.log-set-row) { grid-template-columns: 16px minmax(0,1fr) minmax(0,1fr) 40px !important; column-gap: 4px !important; }
+ html.evolve-ui body .log-ex-card .set-field { grid-template-columns: 26px minmax(0,1fr) 26px; }
+ html.evolve-ui body .log-ex-card .set-step { width: 26px; }
+ html.evolve-ui body .log-ex-card .set-done-btn { width: 40px !important; }
+}
+@media (prefers-reduced-motion: reduce) { html.evolve-ui body .log-ex-card :is(.log-ex-progress-bar,.log-set-row,.set-field) { transition: none; } }
