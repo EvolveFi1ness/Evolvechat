@@ -56,6 +56,9 @@ jobs:
           done
           exit $fail
 
+      - name: Run regression tests
+        run: node scripts/audit/verify.cjs
+
       - name: Validate changed JSON files
         run: |
           base="${{ github.event.pull_request.base.sha }}"
@@ -87,3 +90,27 @@ jobs:
               echo "No '$script' script defined - skipping."
             fi
           done
+
+  # Security rules are the only thing standing between clients and each other's data.
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java (Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Run rules checks in the Firestore emulator
+        # demo- project id: the emulator never contacts real Firebase.
+        run: >
+          npx --yes firebase-tools@15.25.1 emulators:exec --only firestore --project demo-evolve
+          "node scripts/audit/rules-checks.cjs && node scripts/audit/photo-schedule-rules.cjs"

@@ -15,15 +15,26 @@ function mockFirebase() {
   class Query {
     constructor(path = '', filters = []) { this.path = path; this.filters = filters; }
     collection(name) { return new Query(this.path + '/' + name, this.filters); }
-    doc(name) { return new Query(this.path + '/' + name, this.filters); }
+    doc(name = 'fixture-log') { return new Query(this.path + '/' + name, this.filters); }
     where(...filter) { return new Query(this.path, [...this.filters, filter]); }
     orderBy() { return this; } limit() { return this; } startAfter() { return this; }
     get() { return window.__get(this.path, this.filters); }
     onSnapshot() { return () => {}; }
-    async update(data) { window.__writes.push({ path: this.path, data }); }
-    async set(data) { window.__writes.push({ path: this.path, data }); }
-    async add(data) { window.__writes.push({ path: this.path, data }); return { id: 'new' }; }
-    async delete() { window.__writes.push({ path: this.path, deleted: true }); }
+    async update(data) { if (window.__mutate) await window.__mutate('update', this.path, data); window.__writes.push({ path: this.path, data }); }
+    async set(data) { if (window.__mutate) await window.__mutate('set', this.path, data); window.__writes.push({ path: this.path, data }); }
+    async add(data) { if (window.__mutate) await window.__mutate('add', this.path, data); window.__writes.push({ path: this.path, data }); return { id: 'new' }; }
+    async delete() { if (window.__mutate) await window.__mutate('delete', this.path); window.__writes.push({ path: this.path, deleted: true }); }
+    batch() {
+      const operations = [];
+      return {
+        set(ref, data) { operations.push({ operation: 'set', path: ref.path, data }); },
+        update(ref, data) { operations.push({ operation: 'update', path: ref.path, data }); },
+        async commit() {
+          for (const item of operations) if (window.__mutate) await window.__mutate(item.operation, item.path, item.data);
+          window.__writes.push(...operations.map(({ path, data }) => ({ path, data })));
+        }
+      };
+    }
     async enablePersistence() {}
   }
   const db = new Query();
@@ -92,7 +103,13 @@ async function main() {
             showScreen('screen-home');
             setTab('nutrition');
           });
-          await page.evaluate(() => openNutrFoodSearch('Meal 1'));
+          await page.evaluate(() => localStorage.setItem(NUTR_RECENT_KEY, JSON.stringify(['Chicken Breast, Grilled'])));
+          await page.locator('#nutr-meal-sections').getByText('Add', { exact: true }).first().click();
+          await page.waitForFunction(() => document.querySelector('#nutr-search-results [role="button"]'), null, { timeout: 15000 }).catch(async error => {
+            console.error('Food search diagnostics', await page.evaluate(() => ({ foods: NUTR_FOODS?.length, category: nutrCatFilter, modal: document.getElementById('nutr-search-modal').className, results: document.getElementById('nutr-search-results').textContent.slice(0, 200) })), errors);
+            throw error;
+          });
+          assert.equal(await page.evaluate(() => nutrCatFilter), 'Recent', 'returning-user search preserves recent foods after loading');
           const rows = page.locator('#nutr-search-results [role="button"]');
           assert.ok(await rows.count() > 0, 'cold food search loads results: ' + JSON.stringify(await page.evaluate(() => ({
             count: NUTR_FOODS?.length, category: nutrCatFilter, text: document.getElementById('nutr-search-results').textContent.slice(0, 200)
@@ -226,4 +243,5 @@ async function main() {
     console.log(JSON.stringify({ passed: results, screenshots: output }, null, 2));
   } finally { await browser.close(); }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { mockFirebase };

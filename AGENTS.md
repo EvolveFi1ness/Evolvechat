@@ -21,7 +21,7 @@ Before declaring a fix complete, run:
 All validation must pass. If a validation script does not exist, note it and move on.
 
 ## Architecture notes
-- Static web app served via Firebase Hosting (see firebase.json, deploy.yml).
+- Static web app served on GitHub Pages; `website-upload/` is the release bundle built by `scripts/build-upload.cjs` (firebase.json can also host it).
 - Client entry points: index.html (client app), coach.html (coach dashboard).
 - Backend: Firestore (rules in firestore.rules) + Cloud Functions where present.
 - Service worker: sw.js — cache version bumps matter.

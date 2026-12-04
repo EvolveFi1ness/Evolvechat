@@ -167,7 +167,9 @@ async function alertDown(monitor, result, settings) {
 
 async function alertRecovery(monitor, incident, settings) {
   if (!settings.alerts.recovery) return;
-  const down = incident && incident.startedAt ? (Date.now() - new Date(incident.startedAt).getTime()) : 0;
+  // startedAt is a Firestore Timestamp; new Date(Timestamp) is NaN.
+  const s = incident && incident.startedAt;
+  const down = s ? Date.now() - (s.toDate ? s.toDate() : new Date(s)).getTime() : 0;
   const text =
 `✅ <b>EVOLVECHAT RECOVERED</b>
 
@@ -276,7 +278,7 @@ async function processMonitor(monitor, settings) {
       const incRef = db.collection('incidents').doc(monitor.openIncidentId);
       const incSnap = await incRef.get().catch(() => null);
       const startedAt = incSnap && incSnap.exists ? incSnap.data().startedAt : null;
-      const durationMs = startedAt ? now.getTime() - new Date(startedAt).getTime() : null;
+      const durationMs = startedAt ? now.getTime() - (startedAt.toDate ? startedAt.toDate() : new Date(startedAt)).getTime() : null;
       await retry(() => incRef.update({ status: 'resolved', resolvedAt: now, durationMs, resolveReason: result.error ? '' : 'OK', recoveryResponseMs: result.responseTime }), 'close incident');
       update.openIncidentId = null;
       await alertRecovery(monitor, incSnap && incSnap.exists ? incSnap.data() : null, settings);

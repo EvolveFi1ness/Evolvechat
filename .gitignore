@@ -13,3 +13,8 @@ Thumbs.db
 
 # Firebase CLI noise
 firebase-debug.log
+firestore-debug.log
+
+# Local tool output and personal attachments
+.playwright-mcp/
+.codex-remote-attachments/

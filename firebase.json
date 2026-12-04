@@ -4,22 +4,8 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "firestore.rules",
-      "firestore.indexes.json",
-      ".firebaserc",
-      "deploy.yml",
-      "AGENTS.md",
-      ".github/**",
-      ".opencode/**",
-      ".codegraph/**",
-      "scripts/**",
-      "node_modules/**",
-      ".env*",
-      ".git/**"
-    ],
+    "public": "website-upload",
+    "predeploy": ["node scripts/build-upload.cjs"],
     "rewrites": [],
     "headers": [
       {

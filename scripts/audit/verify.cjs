@@ -41,10 +41,87 @@ test('all inline scripts and project JavaScript pass node --check', () => {
         execFileSync(process.execPath, ['--check', name], { stdio: 'pipe' });
       }
     }
-    for (const file of ['shared.js', 'sw.js', 'scripts/audit/verify.cjs', 'scripts/audit/browser.cjs']) {
+    for (const file of ['shared.js', 'sw.js', 'scripts/audit/verify.cjs', 'scripts/audit/browser.cjs', 'scripts/audit/run-browser.cjs', 'scripts/audit/feature-checks.cjs', 'scripts/audit/build-report.cjs', 'scripts/audit/usability-checks.cjs', 'scripts/audit/search-benchmark.cjs', 'scripts/audit/loading-checks.cjs', 'scripts/audit/visual-checks.cjs']) {
       execFileSync(process.execPath, ['--check', path.join(root, file)], { stdio: 'pipe' });
     }
   } finally { fs.rmSync(temp, { recursive: true }); }
+});
+
+test('flat and incline histories remain separate, including missing variant history', async () => {
+  const docs = [
+    { data: () => ({ completedAt: { seconds: 3 }, exercises: [{ name: 'Dumbbell Flat Bench Press', sets: [{ weight: 80, reps: 8 }] }] }) },
+    { data: () => ({ completedAt: { seconds: 2 }, exercises: [{ name: 'Dumbbell Incline Bench Press', sets: [{ weight: 50, reps: 12 }] }] }) }
+  ];
+  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {},
+    window: { _buildLoggerToken: 1 }, db: { collection() { return this; }, doc() { return this; }, orderBy() { return this; }, limit() { return this; }, async get() { return { docs }; } } });
+  load(ctx, 'index.html', '_prevSetLookup', '_refreshPrevSetMap');
+  await ctx._refreshPrevSetMap({ exercises: [] }, 1);
+  assert.deepEqual(Array.from(ctx._prevSetLookup('Dumbbell Flat Bench Press')), ['80 kg × 8']);
+  assert.deepEqual(Array.from(ctx._prevSetLookup('Dumbbell Incline Bench Press')), ['50 kg × 12']);
+  assert.equal(ctx._prevSetLookup('Dumbbell Decline Bench Press').length, 0);
+  assert.equal(ctx._prevSetLookup('Dumbbell Bench Press').length, 0);
+  assert.deepEqual(Array.from(ctx._prevSetLookup('  DUMBBELL  FLAT BENCH PRESS  ')), ['80 kg × 8']);
+});
+
+test('exercise IDs preserve legacy logs and survive renames without crossing IDs', async () => {
+  const legacy = { name: 'Flat Bench Press', sets: [{ weight: 60, reps: 8 }] };
+  const original = JSON.stringify(legacy);
+  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {}, window: { _buildLoggerToken: 1 },
+    db: { collection() { return this; }, doc() { return this; }, orderBy() { return this; }, limit() { return this; },
+      async get() { return { docs: [
+        { data: () => ({ completedAt: { seconds: 3 }, exercises: [{ name: 'Incline Bench Press', exerciseId: 'incline-id', sets: [{ weight: 40, reps: 10 }] }] }) },
+        { data: () => ({ completedAt: { seconds: 2 }, exercises: [legacy] }) }
+      ] }; } } });
+  load(ctx, 'index.html', '_prevSetLookup', '_refreshPrevSetMap');
+  await ctx._refreshPrevSetMap({ exercises: [] }, 1);
+  const id = ctx.getExerciseId(legacy);
+  assert.equal(id, ctx.getExerciseId({ name: '  FLAT  Bench Press ' }));
+  assert.notEqual(id, ctx.getExerciseId({ name: 'Incline Bench Press' }));
+  assert.deepEqual(Array.from(ctx._prevSetLookup('Renamed flat press', id)), ['60 kg × 8']);
+  assert.deepEqual(Array.from(ctx._prevSetLookup('Flat Bench Press', 'catalog-flat')), ['60 kg × 8']);
+  assert.deepEqual(Array.from(ctx._prevSetLookup('Renamed incline', 'incline-id')), ['40 kg × 10']);
+  assert.equal(ctx._prevSetLookup('Incline Bench Press', 'different-id').length, 0);
+  assert.equal(JSON.stringify(legacy), original, 'reading history never rewrites old logs');
+});
+
+test('workout storage isolates accounts and preserves identified legacy drafts', () => {
+  const values = new Map([['evolve_logger_2026-11-17', '{"weight":60}']]);
+  const ctx = context({ currentUid: 'account-a', auth: { currentUser: { uid: 'account-a' } }, _legacyWorkoutOwnerUid: 'account-a',
+    localStorage: { getItem: key => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, value) } });
+  load(ctx, 'index.html', '_workoutStorageKey', '_readWorkoutStorage');
+  const aKey = ctx._workoutStorageKey('evolve_logger_2026-11-17');
+  assert.equal(ctx._readWorkoutStorage(aKey), '{"weight":60}');
+  assert.equal(values.get(aKey), '{"weight":60}', 'legacy data is copied to its proven owner');
+  assert.equal(values.get('evolve_logger_2026-11-17'), '{"weight":60}', 'original legacy data is retained');
+  ctx.currentUid = 'account-b'; ctx.auth.currentUser.uid = 'account-b';
+  const bKey = ctx._workoutStorageKey('evolve_logger_2026-11-17');
+  assert.notEqual(aKey, bKey);
+  assert.equal(ctx._readWorkoutStorage(bKey), null);
+  values.set(bKey, '{"weight":30}');
+  ctx.currentUid = 'account-a'; ctx.auth.currentUser.uid = 'account-a';
+  assert.equal(ctx._readWorkoutStorage(aKey), '{"weight":60}');
+});
+
+test('previous-set responses from an old account cannot patch the new account', async () => {
+  let resolve; let patched = false;
+  const ctx = context({ currentUid: 'account-a', auth: { currentUser: { uid: 'account-a' } },
+    window: { _buildLoggerToken: 1 }, _patchPrevSetColumns() { patched = true; },
+    db: { collection() { return this; }, doc() { return this; }, orderBy() { return this; }, limit() { return this; }, get() { return new Promise(done => { resolve = done; }); } } });
+  load(ctx, 'index.html', '_refreshPrevSetMap');
+  const pending = ctx._refreshPrevSetMap({}, 1);
+  ctx.currentUid = 'account-b'; ctx.auth.currentUser.uid = 'account-b';
+  resolve({ docs: [{ data: () => ({ completedAt: { seconds: 3 }, exercises: [{ name: 'Squat', sets: [{ weight: 60, reps: 8 }] }] }) }] });
+  await pending;
+  assert.equal(patched, false); assert.equal(ctx.window._prevSetMap, undefined);
+});
+
+test('calculator profile values use current weight and reject invalid profile fields', () => {
+  const ctx = context(); load(ctx, 'coach.html', '_tdeeProfileStats');
+  const values = ctx._tdeeProfileStats({ age: '35', heightCm: 175, weightKg: 90, currentWeightKg: 80, sex: 'Female' });
+  assert.equal(values.weight, 80); assert.equal(values.age, 35); assert.equal(values.sex, 'female');
+  const invalid = ctx._tdeeProfileStats({ age: -1, heightCm: 999, currentWeightKg: -5, weightKg: 75, sex: 'unknown' });
+  assert.equal(invalid.age, null); assert.equal(invalid.height, null); assert.equal(invalid.sex, '');
+  assert.equal(invalid.weight, 75, 'invalid current weight falls back to a valid baseline');
 });
 
 test('food database coalesces reads, separates URLs, validates data, and retries after failure', async () => {
@@ -76,6 +153,33 @@ test('food database coalesces reads, separates URLs, validates data, and retries
   assert.equal(ctx.getFoodDatabaseSync(), null);
 });
 
+test('saved recent foods do not crash before the catalog has loaded', () => {
+  const ctx = context({ NUTR_FOODS: null, nutrGetRecentNames: () => ['Chicken Breast, Grilled'] });
+  load(ctx, 'index.html', 'nutrGetRecentFoods');
+  assert.equal(ctx.nutrGetRecentFoods().length, 0);
+  ctx.NUTR_FOODS = [{ food_name: 'Chicken Breast, Grilled' }];
+  assert.equal(ctx.nutrGetRecentFoods()[0].food_name, 'Chicken Breast, Grilled');
+});
+
+test('food search matches words in any order, ranks results, and preserves food objects', () => {
+  const ctx = context();
+  const foods = [
+    { food_name: 'Chicken Rice Bowl', category: 'Meals' },
+    { food_name: 'Rice with Chicken', category: 'Meals' },
+    { food_name: 'Chicken Breast', category: 'Poultry' },
+    { food_name: 'Brown Rice', category: 'Grains' }
+  ];
+  const results = ctx.searchFoodCatalog(foods, ' rice CHICKEN ');
+  assert.equal(results.length, 2);
+  assert.equal(results[0], foods[0]);
+  assert.equal(results[1], foods[1]);
+  assert.equal(ctx.searchFoodCatalog(foods, 'poultry')[0], foods[2]);
+  assert.equal(ctx.searchFoodCatalog(foods, 'chicken')[1], foods[2]);
+  assert.equal(ctx.searchFoodCatalog(foods, ''), foods);
+  foods[0].food_name = 'Tofu Rice Bowl';
+  assert.equal(ctx.searchFoodCatalog(foods, 'rice chicken').length, 1);
+});
+
 test('a newer toast cancels the previous hide timer and announces status', () => {
   const timers = new Map(); let id = 0;
   const toast = { classList: { remove() {} }, setAttribute(k, v) { this[k] = v; } };
@@ -88,13 +192,30 @@ test('a newer toast cancels the previous hide timer and announces status', () =>
   assert.equal(toast['aria-live'], 'polite');
 });
 
+test('client text cannot break out of an HTML attribute', () => {
+  const ctx = context();
+  // A client-chosen first name aimed at aria-label="…" on the coach page.
+  assert.equal(ctx.escapeHtml(`x" autofocus onfocus="alert(1)`), 'x&quot; autofocus onfocus=&quot;alert(1)');
+  assert.equal(ctx.escapeHtml(`O'Neil <b>`), 'O&#39;Neil &lt;b&gt;');
+  const handler = `selectNutrClient('u1',${ctx.escapeAttr(JSON.stringify(`a"b'c\\`))},this)`;
+  assert.doesNotMatch(handler, /"/, 'no raw double quote inside onclick="…"');
+});
+
 test('photo due dates keep their local calendar day in UTC+8', () => {
   const script = shared + '\nif (localDateKey(new Date(2026, 9, 26)) !== "2026-10-26") process.exit(1);';
   execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Singapore' } });
-  const ctx = context({ phNow: () => new Date(2026, 9, 26) });
+  const ctx = context({ phIsoDate: () => '2026-10-26' });
   load(ctx, 'index.html', '_computeNextDue');
   const next = ctx._computeNextDue(1);
   assert.equal(next, '2026-11-09');
+});
+
+test('coach week keys start on the local Monday in UTC+8', () => {
+  // A Wednesday must group under its Monday, not the UTC Sunday before it.
+  const script = shared + '\n' + functionSource('coach.html', 'isoKeyForPeriod')
+    + '\nif (isoKeyForPeriod({ isoDate: "2026-11-25" }, "week") !== "2026-11-23") process.exit(1);'
+    + '\nif (localDateKey(new Date("2026-11-23T23:30:00Z")) !== "2026-11-24") process.exit(2);';
+  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Manila' } });
 });
 
 test('nutrition reads deduplicate by account and date without dropping a new day', async () => {
@@ -233,4 +354,90 @@ test('service worker serves cached assets offline without an unhandled backgroun
   handlers.fetch({ request: { url: 'https://fonts.googleapis.com/css2?family=Inter' }, respondWith(promise) { response = promise; } });
   await response;
   assert.equal(fetched, 2);
+});
+
+test('offline coach routes keep the coach shell and activation preserves unrelated caches', async () => {
+  const handlers = {}; const deleted = [];
+  const ctx = vm.createContext({ URL, Response, location: { origin: 'https://evolve.test' },
+    self: { addEventListener: (name, fn) => { handlers[name] = fn; }, clients: { claim() {} } },
+    caches: { match: async key => key === './index.html' ? 'client-shell' : key === './coach.html' ? 'coach-shell' : null,
+      keys: async () => ['evolve-v1', 'another-app-v1'], delete: async key => { deleted.push(key); } },
+    fetch: async () => { throw Error('offline'); } });
+  vm.runInContext(read('sw.js'), ctx);
+  let pending;
+  handlers.fetch({ request: { mode: 'navigate', url: 'https://evolve.test/Evolvechat/coach' }, respondWith(promise) { pending = promise; } });
+  assert.equal(await pending, 'coach-shell');
+  handlers.activate({ waitUntil(promise) { pending = promise; } });
+  await pending;
+  assert.deepEqual(deleted, ['evolve-v1']);
+  ctx.caches.match = async () => null;
+  handlers.fetch({ request: { mode: 'navigate', url: 'https://evolve.test/Evolvechat/coach' }, respondWith(promise) { pending = promise; } });
+  assert.equal((await pending).status, 503, 'an uncached offline page returns a usable response');
+});
+
+test('bundled catalogs are cached on demand and release asset versions stay aligned', async () => {
+  const handlers = {}; let fetched = 0; let cached = null; const installed = [];
+  const response = { ok: true, clone() { return this; } };
+  const ctx = vm.createContext({ URL, location: { origin: 'https://evolve.test' },
+    self: { addEventListener: (name, fn) => { handlers[name] = fn; }, skipWaiting() {} },
+    caches: { match: async () => cached, open: async () => ({
+      put: async (_, res) => { cached = res; }, add: async url => { installed.push(url); }
+    }) }, fetch: async () => { fetched++; return response; } });
+  vm.runInContext(read('sw.js'), ctx);
+  let pending;
+  handlers.install({ waitUntil(promise) { pending = promise; } });
+  await pending;
+  assert.ok(!installed.some(url => url.startsWith('./data/')));
+  for (const file of ['index.html', 'coach.html']) {
+    for (const asset of ['shared.js', 'design-tokens.css', 'app-ui.css', ...(file === 'coach.html' ? ['coach-ui.css'] : [])]) {
+      const versioned = read(file).match(new RegExp(asset.replace('.', '\\.') + '\\?v=\\d+'))[0];
+      assert.ok(read('sw.js').includes(versioned), 'worker caches the current ' + asset);
+    }
+  }
+  handlers.fetch({ request: { url: 'https://evolve.test/Evolvechat/data/foods.json' }, respondWith(promise) { pending = promise; } });
+  assert.equal(await pending, response);
+  assert.equal(fetched, 1);
+  ctx.fetch = async () => { throw Error('offline'); };
+  handlers.fetch({ request: { url: 'https://evolve.test/Evolvechat/data/foods.json' }, respondWith(promise) { pending = promise; } });
+  assert.equal(await pending, response);
+  assert.equal(fetched, 1);
+  cached = null; ctx.fetch = async () => ({ ok: false });
+  handlers.fetch({ request: { url: 'https://evolve.test/data/foods.json' }, respondWith(promise) { pending = promise; } });
+  assert.equal((await pending).ok, false);
+  assert.equal(cached, null, 'failed responses are not cached');
+});
+
+test('installed app theme and local entry assets match the current release', () => {
+  const light = read('design-tokens.css').match(/--evolve-bg:\s*(#[0-9A-Fa-f]{6})/)[1];
+  for (const file of ['manifest-client.json','manifest-coach.json']) {
+    const manifest = JSON.parse(read(file));
+    assert.equal(manifest.theme_color, light);
+    assert.equal(manifest.background_color, light);
+    for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(root, icon.src)));
+  }
+  for (const file of ['index.html', 'coach.html']) {
+    assert.ok(read(file).includes('content="' + light + '"'));
+  }
+});
+
+test('photo schedule reconciles real uploads without hiding missed cycles', () => {
+ const ctx = context();
+ const member = { photoUpdateDay: 3, photoUpdateStartDate: '2026-08-19', nextPhotoDue: '2026-08-19' };
+ const status = (extra, latest = null, today = '2026-11-17') => ctx.photoScheduleStatus({ ...member, ...extra }, latest, today);
+ assert.equal(status({}, '2026-11-16').nextDue, '2026-11-25');
+ assert.equal(status({ lastPhotoSubmitted: '2026-11-16' }).daysLate, 0);
+ assert.equal(status({}).daysLate, 90, 'genuinely missing photos remain overdue');
+ assert.equal(status({}, '2026-11-05').daysLate, 6);
+ assert.equal(status({}, '2026-11-11').nextDue, '2026-11-25', 'on-time upload advances one cycle');
+ assert.equal(status({}, '2026-11-16', '2026-11-25').dueToday, true);
+ assert.equal(status({}, '2027-01-01').daysLate, 90, 'future photo evidence is ignored');
+ assert.equal(ctx.photoScheduleStatus({ photoUpdateDay: 3 }), null);
+ assert.equal(ctx.photoScheduleStatus({ ...member, photoUpdateDay: 7 }), null);
+ assert.equal(ctx.photoScheduleDate('2026-02-30'), null);
+ assert.equal(ctx.firstPhotoScheduleDue(2, '2026-11-17'), '2026-12-01');
+ assert.equal(ctx.firstPhotoScheduleDue(3, '2026-11-17'), '2026-12-02');
+ for (const timezone of ['UTC', 'America/Los_Angeles', 'Asia/Manila']) {
+  const script = shared + `\nconst s = photoScheduleStatus(${JSON.stringify(member)}, '2026-11-16', photoScheduleDate(new Date('2026-11-16T16:05:00Z'))); if (s.nextDue !== '2026-11-25' || s.daysLate !== 0) process.exit(1);`;
+  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: timezone } });
+ }
 });

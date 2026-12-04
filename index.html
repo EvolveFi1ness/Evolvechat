@@ -8124,7 +8124,7 @@ function _stableStringify(obj) {
  return JSON.stringify(sorter(obj));
 }
 
-async function loadHomeScreen(data) {
+async function loadHomeScreen(data, keepTab) {
  const homeUid = currentUid || auth?.currentUser?.uid;
  window._lastHomeData = data || null;
  // NOTE: the archived/deleted mid-session check that used to live here in its
@@ -8394,8 +8394,8 @@ async function loadHomeScreen(data) {
    ppErr instanceof Error ? (ppErr.stack || (ppErr.name + ': ' + ppErr.message)) : JSON.stringify(ppErr));
  }
 
- showScreen('screen-home');
- setTab('home');
+ // keepTab: a live coach update re-renders in place instead of pulling the client to Home.
+ if (!keepTab) { showScreen('screen-home'); setTab('home'); }
  // Paint profile panel AFTER setTab so hidden display:none doesn't interfere
  try { if (typeof refreshProfileDisplay === 'function') refreshProfileDisplay(data); } catch(e) {}
  await loadPastLogs();
@@ -8451,14 +8451,15 @@ async function loadHomeScreen(data) {
      if (_lc) _lc.innerHTML = '';
      loadHomeScreen(updated);
      showToast('Your coach removed your workout plan.', 'info');
-    } else if (hasPlan && window._workoutLoggingActive) {
+    } else if (hasPlan && window._workoutLoggingActive && _loggerHasProgress()) {
      // Coach updated exercises while client is mid-session —
      // queue the update so in-progress set data is not wiped.
      window._pendingPlanUpdate = updated;
+     _applyCoachNotes(newPlan);
      showToast('Your coach updated your workout plan. Changes apply after you finish this session.', 'success');
     } else {
-     // No active session — safe to re-render immediately.
-     loadHomeScreen(updated);
+     // No sets logged yet — safe to re-render immediately, on whatever tab the client is on.
+     loadHomeScreen(updated, true);
      if (hasPlan) {
       showToast('Your coach updated your workout plan.', 'success');
      }
@@ -8717,6 +8718,7 @@ async function _refreshPrevSetMap(workout, myToken) {
   );
 
   const _prevSetMap = {};
+  const _prevNoteMap = {}; // latest session's note per exercise ('' = client cleared it)
 
   // Walk newest to oldest; keep the latest sets for each full exercise name.
   for (const _doc of _sorted) {
@@ -8737,12 +8739,18 @@ async function _refreshPrevSetMap(workout, myToken) {
      }
      return displayW + ' ' + unit + ' × ' + (s.reps || '—');
     });
-    if (!exLog.exerciseId) _prevSetMap['legacy:' + exerciseHistoryKey(exLog.name)] = _prevSetMap[key];
+    _prevNoteMap[key] = exLog.note || '';
+    if (!exLog.exerciseId) {
+     _prevSetMap['legacy:' + exerciseHistoryKey(exLog.name)] = _prevSetMap[key];
+     _prevNoteMap['legacy:' + exerciseHistoryKey(exLog.name)] = _prevNoteMap[key];
+    }
    });
   }
 
   window._prevSetMap = _prevSetMap; // make available to restoreLoggerState
+  window._prevNoteMap = _prevNoteMap;
   _patchPrevSetColumns(workout);
+  _prefillLastNotes();
  } catch (_e) {
   console.warn('[EVOLVE] PREVIOUS column fetch failed:', _e && (_e.message || _e));
  }
@@ -8765,6 +8773,44 @@ function _patchPrevSetColumns(workout) {
    const txt = prevSets[s] || (prevSets.length > 0 ? prevSets[prevSets.length - 1] : '');
    if (txt && prevCell.textContent === '—') prevCell.textContent = txt;
   });
+ });
+}
+
+// The client's note from the last time they did an exercise carries into the
+// next session (and is saved again with it). Never overwrites a note the
+// client typed or restored this session; a cleared note stays cleared.
+function _prefillLastNotes() {
+ if (window._editingLogId) return;
+ const map = window._prevNoteMap || {};
+ document.querySelectorAll('#log-exercises-container .log-ex-card').forEach(card => {
+  const ta = card.querySelector('.log-note');
+  if (!ta || ta.value || ta.readOnly || ta.dataset.userSet) return;
+  const name = card.querySelector('.log-ex-name')?.textContent || '';
+  const note = map['id:' + getExerciseId({ name, exerciseId: card.dataset.exerciseId })] || map['legacy:' + exerciseHistoryKey(name)];
+  if (note) ta.value = note;
+ });
+}
+
+// True once the client has entered a set; until then a coach update can rebuild the logger safely.
+function _loggerHasProgress() {
+ return Array.from(document.querySelectorAll('#log-exercises-container .log-set-row')).some(r =>
+  r.dataset.done === '1' || r.querySelector('.weight-input')?.value || r.querySelector('.reps-input')?.value);
+}
+
+// Coach notes are display-only, so they can change under an open workout without touching logged sets.
+function _applyCoachNotes(plan) {
+ const day = todayWorkout && plan && plan[todayWorkout.dayName];
+ if (!day || !day.exercises || window._editingLogId) return;
+ document.querySelectorAll('#log-exercises-container .log-ex-card').forEach(card => {
+  const name = card.querySelector('.log-ex-name')?.textContent || '';
+  const src = day.exercises.find(ex => getExerciseId(ex) === card.dataset.exerciseId)
+   || day.exercises.find(ex => exerciseHistoryKey(ex.name) === exerciseHistoryKey(name));
+  const info = card.querySelector('.log-ex-info');
+  if (!src || !info) return;
+  let el = info.querySelector('.log-ex-coach-note');
+  if (!src.note) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'log-ex-coach-note'; info.appendChild(el); }
+  el.textContent = 'NOTE:   ' + src.note;
  });
 }
 
@@ -9529,7 +9575,7 @@ function restoreLoggerState() {
    });
    // Restore note
    const noteEl = document.getElementById('note-' + exIdx);
-   if (noteEl && exData.note) noteEl.value = exData.note;
+   if (noteEl) { noteEl.dataset.userSet = '1'; if (exData.note) noteEl.value = exData.note; }
   });
 
   // Restore timer offset so elapsed time continues correctly after reload
@@ -9619,7 +9665,7 @@ function getTodayCompletionFlag(dayName) {
 
 // Also save note text as user types
 document.addEventListener('input', e => {
- if (e.target && e.target.classList.contains('log-note')) saveLoggerState();
+ if (e.target && e.target.classList.contains('log-note')) { e.target.dataset.userSet = '1'; saveLoggerState(); }
 });
 
 // ─────────────────────────────────────────
