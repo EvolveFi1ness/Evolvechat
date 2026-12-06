@@ -673,7 +673,8 @@
     box-shadow: 0 16px 48px rgba(0,0,0,0.55);
   }
   #coach-ba-img-before, #coach-ba-img-after {
-    display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover;
+    /* contain, not cover: the coach must see the whole photo, never a crop */
+    display: block; width: 100%; aspect-ratio: 3/4; object-fit: contain;
     max-height: 500px;
   }
   .coach-ba-img-label {
@@ -12577,6 +12578,16 @@ async function coachEnsureAllBaSessions() {
 
   const gen = window._photoGen;
   const p = (async () => {
+    // Fast path: dates and weights only (no image data), so every check-in lists at once.
+    const meta = await _coachBaListPhotoDates(uid).catch(e => { console.warn('Before/After date list failed:', e?.message || e); return null; });
+    if (gen !== window._photoGen || currentModalUid !== uid) return;
+    if (meta) {
+      coachRenderBeforeAfter(_groupPhotosBySession(meta));
+      _coachBaHasMore = false;
+      if (meta.length) _coachBaFullUid = uid;
+      return;
+    }
+    // Fallback (REST unreachable): page through the full photo docs.
     let docs = [];
     let cursor = null;
     let more = true;
@@ -12601,6 +12612,43 @@ async function coachEnsureAllBaSessions() {
   });
   _coachBaFullLoad = p;
   return p;
+}
+
+// Every progress photo of a client without its image: the REST query takes a field
+// mask, which the compat SDK can't. Returns doc-like objects for _groupPhotosBySession;
+// coachShowBaAngle fetches the two images it shows.
+async function _coachBaListPhotoDates(uid) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/members/${encodeURIComponent(uid)}:runQuery`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: {
+      select: { fields: ['uploadedAt', 'weight', 'weightUnit', 'angle'].map(fieldPath => ({ fieldPath })) },
+      from: [{ collectionId: 'progressPhotos' }],
+      orderBy: [{ field: { fieldPath: 'uploadedAt' }, direction: 'DESCENDING' }]
+    } })
+  });
+  if (!res.ok) throw new Error(`photo dates: HTTP ${res.status}`);
+  const val = v => 'timestampValue' in v ? (t => ({ toDate: () => t }))(new Date(v.timestampValue))
+    : 'integerValue' in v ? Number(v.integerValue) : (v.doubleValue ?? v.stringValue ?? null);
+  const col = db.collection('members').doc(uid).collection('progressPhotos');
+  return (await res.json()).filter(r => r.document).map(({ document: { name, fields = {} } }) => {
+    const id = name.split('/').pop();
+    const d = window._photoCache?.[id]
+      || Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, val(v)]));
+    return { id, ref: col.doc(id), data: () => d };
+  });
+}
+
+// Image for a Before/After photo; date-only entries fetch their full doc once.
+async function _coachBaPhotoSrc(p) {
+  if (!p.d.base64 && !p.d.url) {
+    const full = window._photoCache?.[p.doc.id] || (await p.doc.ref.get()).data() || {};
+    window._photoCache = window._photoCache || {};
+    window._photoCache[p.doc.id] = full;
+    Object.assign(p.d, full);
+  }
+  return p.d.base64 || p.d.url || '';
 }
 
 // Coach picked a different session for the Before or After side
@@ -12663,18 +12711,21 @@ function coachSwitchBaAngle(angle) {
   }
 }
 
-function coachShowBaAngle(angle, oldest, newest) {
+let _coachBaShowSeq = 0;
+async function coachShowBaAngle(angle, oldest, newest) {
   const find = (s, a) => s.photos.find(p => (p.d.angle || 'front') === a) || s.photos[0];
   const before = find(oldest, angle);
   const after  = find(newest, angle);
   if (!before || !after) return;
 
-  const bSrc = before.d.base64 || before.d.url || '';
-  const aSrc = after.d.base64  || after.d.url  || '';
-
   const imgB = document.getElementById('coach-ba-img-before');
   const imgA = document.getElementById('coach-ba-img-after');
   [imgB, imgA].forEach(img => { img.style.opacity = '0'; img.style.transition = 'opacity 0.25s'; });
+
+  const seq = ++_coachBaShowSeq;
+  const [bSrc, aSrc] = await Promise.all([_coachBaPhotoSrc(before), _coachBaPhotoSrc(after)])
+    .catch(e => { console.warn('Before/After photo load failed:', e?.message || e); return ['', '']; });
+  if (seq !== _coachBaShowSeq) return; // a newer pick took over while this one loaded
   imgB.src = bSrc; imgA.src = aSrc;
   imgA.onload = () => { imgA.style.opacity = '1'; };
   imgB.onload = () => { imgB.style.opacity = '1'; };

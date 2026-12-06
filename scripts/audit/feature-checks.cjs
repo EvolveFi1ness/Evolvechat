@@ -871,6 +871,36 @@ const cases = [
     await page.evaluate(() => setCoachPhotoView('compare'));
     assert.equal(await page.locator('#coach-ba-before-select option').count(), 6);
   } },
+  { id: 'coach-comparison-dates-before-images', file: 'coach.html', run: async page => {
+    // 6 weekly check-ins x 4 angles; the date list comes from one field-masked REST query.
+    const dateOf = i => new Date(Date.UTC(2026, 10, 9 - Math.floor(i / 4) * 7, 4));
+    const rows = Array.from({ length: 24 }, (_, i) => ({ document: {
+      name: 'projects/p/databases/(default)/documents/members/qa-photos/progressPhotos/photo-' + i,
+      fields: { uploadedAt: { timestampValue: dateOf(i).toISOString() }, angle: { stringValue: ['front','back','left','right'][i % 4] }, weight: { integerValue: String(73 + Math.floor(i / 4)) } } } }));
+    await page.route('**/documents/members/qa-photos:runQuery', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) }));
+    const oldSvg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"><rect width="100" height="150" fill="#9aa"/></svg>');
+    await page.evaluate(async ([rows, oldSvg]) => {
+      document.getElementById('auth-screen').style.display = 'none'; document.getElementById('boot-loading').style.display = 'none';
+      document.getElementById('app').classList.add('visible'); document.body.classList.add('app-ready');
+      currentModalUid = 'qa-photos'; document.getElementById('client-modal').classList.add('open');
+      auth.currentUser = { getIdToken: async () => 'test-token' };
+      const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"><rect width="100" height="150" fill="#dce2e9"/></svg>');
+      const full = i => { const date = new Date(rows[i].document.fields.uploadedAt.timestampValue);
+        return { uploadedAt: { toDate: () => date }, angle: rows[i].document.fields.angle.stringValue, weight: 73 + Math.floor(i / 4), url: i >= 20 ? oldSvg : svg }; };
+      window.__reads = [];
+      window.__get = async path => { window.__reads.push(path);
+        const m = path.match(/photo-(\d+)$/);
+        return m ? { exists: true, data: () => full(+m[1]) } : { empty: false, docs: Array.from({ length: 20 }, (_, i) => ({ id: 'photo-' + i, data: () => full(i) })) }; };
+      await loadClientPhotos(currentModalUid, true); setCoachPhotoView('compare'); await coachEnsureAllBaSessions();
+    }, [rows, oldSvg]);
+    assert.equal(await page.locator('#coach-ba-before-select option').count(), 6, 'every check-in date is listed');
+    await page.locator('#coach-ba-before-select').selectOption('5');
+    await page.waitForFunction(src => document.getElementById('coach-ba-img-before').src === src, oldSvg);
+    const reads = await page.evaluate(() => window.__reads);
+    assert.equal(reads.filter(p => p.endsWith('/progressPhotos')).length, 1, 'no paging through photo docs for the dates');
+    assert.deepEqual(reads.filter(p => /photo-\d+$/.test(p)), ['/members/qa-photos/progressPhotos/photo-20'], 'only the picked photo is fetched');
+    assert.equal(await page.locator('#coach-ba-img-before').evaluate(img => getComputedStyle(img).objectFit), 'contain', 'whole photo is shown');
+  } },
   { id: 'client-exercise-variant-history', file: 'index.html', run: async page => {
     await client(page);
     await page.evaluate(async () => {
