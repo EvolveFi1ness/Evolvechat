@@ -126,7 +126,7 @@ const cases = [
     assert.equal(await page.locator('#complete-btn').isVisible(), false, 'cached completion cannot be submitted again');
     assert.equal(await page.locator('.log-ex-card').first().getAttribute('data-exercise-id'), 'flat-id');
     await page.evaluate(async () => {
-      window.__get = async path => path.endsWith('/workoutLogs') ? { empty: false, docs: [{ data: () => ({ completedAt: { toDate: () => new Date('2026-11-17T01:00:00Z') }, exercises: [{ name: 'Dumbbell Bench Press', exerciseId: 'flat-id', sets: [] }] }) }] } : { exists: true, data: () => ({ workoutAssignedAt: { toDate: () => new Date('2026-11-17T02:00:00Z') } }) };
+      window.__get = async path => path.endsWith('/workoutLogs') ? { empty: false, docs: [{ data: () => ({ dayName: 'Monday', completedAt: { toDate: () => new Date('2026-11-17T01:00:00Z') }, exercises: [{ name: 'Dumbbell Bench Press', exerciseId: 'flat-id', sets: [] }] }) }] } : { exists: true, data: () => ({ workoutAssignedAt: { toDate: () => new Date('2026-11-17T02:00:00Z') } }) };
       todayWorkout = { dayName: 'Monday', name: 'Reassigned', exercises: [{ name: 'Dumbbell Incline Bench Press', exerciseId: 'incline-id', target: '1×8' }] };
       await buildWorkoutLogger(todayWorkout);
     });
@@ -381,6 +381,25 @@ const cases = [
     assert.equal(await page.locator('.weight-input').first().inputValue(), '40');
     assert.equal(await page.locator('.weight-input').first().getAttribute('readonly'), '');
     assert.equal(await page.evaluate(() => __writes.filter(write => write.path.includes('/workoutLogs/')).length), 1, 'viewing a completed workout does not duplicate the saved log');
+  } },
+  { id: 'client-done-today-after-many-weeks', file: 'index.html', run: async page => {
+    // Firestore returns unordered results by random doc id: a dayName query capped at 20 can miss today's log.
+    await page.evaluate(async () => {
+      firebase.auth().currentUser = { uid: 'qa-client' }; currentUid = 'qa-client';
+      const day = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][phNow().getDay()];
+      const ex = [{ name: 'Squat', sets: [{ weight: 60, reps: 5, done: true }] }];
+      const old = Array.from({ length: 20 }, (_, i) => ({ id: 'old' + i, data: () => ({ dayName: day, exercises: ex, completedAt: { toDate: () => new Date(Date.UTC(2026, 0, 1 + i)) } }) }));
+      const today = { id: 'today', data: () => ({ dayName: day, exercises: ex, completedAt: { toDate: () => new Date() } }) };
+      window.__get = async (path, filters = []) => {
+        if (!path.endsWith('/workoutLogs')) return { empty: true, docs: [], exists: true, data: () => ({}), forEach() {} };
+        const docs = filters.some(([f]) => f === 'dayName') ? old : filters.some(([f]) => f === 'completedAt') ? [today] : [...old, today];
+        return { empty: !docs.length, docs, forEach: fn => docs.forEach(fn) };
+      };
+      await loadHomeScreen({ firstName: 'QA', assignedWorkoutPlan: { [day]: { name: 'QA', exercises: [{ name: 'Squat', target: '1×5' }] } } });
+      setTab('log');
+    });
+    await page.locator('.wkt-done-inline-banner').waitFor({ timeout: 4000 });
+    assert.equal(await page.locator('#complete-btn').isVisible(), false, 'today\'s finished workout cannot be logged again');
   } },
   { id: 'client-weekly-switch-cancel-and-storage', file: 'index.html', run: async page => {
     await weeklySwitchSetup(page);
@@ -1261,6 +1280,35 @@ const cases = [
     await page.waitForFunction(() => document.getElementById('fd-add-btn').disabled === false);
     assert.equal(await page.evaluate(() => window.__writes.filter(w => w.data?.food_name === 'QA assigned oats').length), 1);
     assert.doesNotMatch(await page.locator('#toast').textContent(), /Error:|null/, 'closing a panel must not make a successful assignment report failure');
+  } },
+  { id: 'coach-client-text-is-not-code', file: 'coach.html', run: async page => {
+    // Clients (and anyone who signs up) choose these fields; the coach page must show them as text.
+    const ran = await page.evaluate(async () => {
+      const ran = [];
+      window.__ran = k => ran.push(k);
+      const bad = k => '<img src=x alt=' + k + ' onerror=__ran(this.alt)>';
+      // Same code as HTML number codes: survives the goal/plan word capitalising.
+      const coded = k => '<img src=x onerror=' + [...`__ran('${k}')`].map(c => '&#' + c.charCodeAt(0) + ';').join('') + '>';
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      window.__get = async () => ({ empty: true, docs: [], exists: false, forEach() {}, size: 0 });
+      const c = { uid: 'qa-client', firstName: bad('name'), lastName: 'X', email: bad('email'), plan: coded('plan'), goal: coded('goal') };
+      allClients = [c]; showPage('nutrition'); openNutritionTools(); nutrSearchClient('');
+      document.body.insertAdjacentHTML('beforeend', _clientCardHTML(c, false, null, null));
+      pendingClients = [{ ...c, approvalStatus: 'pending' }]; renderPendingGrid();
+      archivedClients = [{ ...c, status: 'archived' }]; renderArchivedGrid();
+      if (!document.getElementById('pt-main-area')) document.body.insertAdjacentHTML('beforeend', '<div id="pt-main-area"></div>');
+      renderPtMain('qa-client');
+      const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
+      const docs = [{ id: 'm1', data: () => ({ food_name: 'Oats', assignedByCoach: true, completed: true, loggedAt: 1, mealSlot: 'Meal 1', dayType: bad('dayType') }) },
+                    { id: 'm2', data: () => ({ food_name: 'Rice', assignedByCoach: true, mealSlot: 'Meal 1', dayType: '' }) }];
+      window.__get = async () => ({ empty: false, size: 2, docs, forEach: fn => docs.forEach(fn) });
+      await loadAssignedFoodsPanel();
+      await new Promise(r => setTimeout(r, 300));
+      return ran;
+    });
+    assert.deepEqual(ran, [], 'client text ran as code in: ' + ran.join(', '));
+    assert.equal(await page.locator('.client-name', { hasText: '<img src=x alt=name' }).count() > 0, true, 'the name still shows, as text');
   } },
   { id: 'coach-assign-food-late-roster', file: 'coach.html', run: async page => {
     // Nutrition page opened before the roster loaded: the client row's "Assign food" must still pick that client.

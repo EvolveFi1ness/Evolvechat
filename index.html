@@ -8546,15 +8546,17 @@ async function checkTodayCompletion(workout) {
  if (!uid || !workout) return false;
  const todayFormatted = new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' });
  try {
-  // Fetch today's completion log (no orderBy to avoid composite index requirement)
+  // Only logs completed since midnight in Manila. Filtering by dayName in the query
+  // returned the first 20 of every past same-weekday log in random-id order, so
+  // after ~20 weeks today's log could be missing. One range filter needs no composite index.
   const snap = await db.collection('members').doc(uid).collection('workoutLogs')
-   .where('dayName', '==', workout.dayName || '')
-   .limit(20).get();
+   .where('completedAt', '>=', new Date(phIsoDate() + 'T00:00:00+08:00'))
+   .get();
   let todayLog = null, latestMs = 0;
   if (!snap.empty) {
    snap.docs.forEach(doc => {
     const d = doc.data();
-    if (!d.completedAt) return;
+    if (!d.completedAt || (d.dayName || '') !== (workout.dayName || '')) return;
     const ms = d.completedAt.toDate ? d.completedAt.toDate().getTime() : (d.completedAt.seconds ? d.completedAt.seconds * 1000 : 0);
     const dateStr = new Date(ms).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' });
     if (dateStr === todayFormatted && ms > latestMs) { latestMs = ms; todayLog = d; }

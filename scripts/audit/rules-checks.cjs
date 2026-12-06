@@ -21,6 +21,8 @@ const chatSend = (uid, { chatWith = uid, role = 'client' } = {}) => {
 };
 const coachChat = () => req(COACH, 'POST', ':commit', { writes: [
  { update: { name: `${DB}/chats/${['ok', 'evolve_coach_001'].sort().join('_')}/messages/c1`, fields: { text: S('hi'), senderId: S('evolve_coach_001'), senderRole: S('coach') } } }] });
+// Same fields as the signup form's members/{uid} write.
+const signup = (uid, extra = {}) => req(tok(uid), 'PATCH', `/members/${uid}`, { fields: { uid: S(uid), firstName: S('New'), lastName: S('Member'), email: S(uid + '@example.test'), plan: S('free'), attendanceCount: { integerValue: '0' }, profileComplete: { booleanValue: false }, approvalStatus: S('pending'), ...extra } });
 const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, { fields: { note: S('x') } });
 
 (async () => {
@@ -46,6 +48,14 @@ const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, 
   ['no member record log write', await sub('ghost', 'workoutLogs'), 403],
   ['pending can still update own profile (onboarding)', await patch('pend', 'members/pend', { isOnline: { booleanValue: true } }), 200],
   ['pending cannot approve itself', await patch('pend', 'members/pend', { approvalStatus: S('approved') }), 403],
+  // Signup and self-edits: only what the forms write (the coach renders these fields)
+  ['signup as the form sends it', await signup('new1', { goal: S('weight_loss') }), 200],
+  ['signup cannot pick a paid plan', await signup('new2', { plan: S('premium') }), 403],
+  ['signup cannot add coach fields', await signup('new3', { assignedWorkoutPlan: S('x') }), 403],
+  ['signup goal must be a known goal', await signup('new4', { goal: S('<img src=x onerror=alert(1)>') }), 403],
+  ['client cannot change own plan', await patch('ok', 'members/ok', { plan: S('premium') }), 403],
+  ['client can pick a profile goal', await patch('ok', 'members/ok', { goal: S('build_muscle') }), 200],
+  ['client goal must be a known goal', await patch('ok', 'members/ok', { goal: S('<b>x</b>') }), 403],
   // Chat identity
   ['coach can message', await coachChat(), 200],
   ['client cannot post in another client\'s chat', await chatSend('other', { chatWith: 'ok' }), 403],

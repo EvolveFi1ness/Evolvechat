@@ -34,6 +34,12 @@ service cloud.firestore {
     && !(get(m).data.get('status', '') in ['archived', 'deleted']);
   }
 
+  // Goals the signup and profile pickers offer (the two lists use different keys).
+  function validGoal(g) {
+   return g == null || g in ['', 'weight_loss', 'muscle_gain', 'endurance', 'general_fitness',
+                            'lose_weight', 'build_muscle', 'maintain', 'improve_endurance', 'improve_flexibility'];
+  }
+
   function validPhotoScheduleUpdate() {
    let changed = request.resource.data.diff(resource.data).affectedKeys();
    return (!changed.hasAny(['photoUpdateDay']) || (request.resource.data.photoUpdateDay is int && request.resource.data.photoUpdateDay >= 0 && request.resource.data.photoUpdateDay <= 6))
@@ -47,13 +53,19 @@ service cloud.firestore {
   // Coach: full read + write (plans, approval, nutrition, archive).
   match /members/{userId} {
    allow read: if isSelf(userId) || isCoach();
+   // Signup writes exactly these fields; anything else (plan tiers, coach
+   // fields) is the coach's to set.
    allow create: if isCoach()
     || (isSelf(userId)
+        && request.resource.data.keys().hasOnly(['uid','firstName','lastName','email','goal','memberSince',
+                                                 'plan','attendanceCount','profileComplete','approvalStatus'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.approvalStatus == 'pending');
+        && request.resource.data.approvalStatus == 'pending'
+        && request.resource.data.get('plan', 'free') == 'free'
+        && validGoal(request.resource.data.get('goal', null)));
    allow update: if isCoach()
     || (isSelf(userId) && request.resource.data.diff(resource.data).affectedKeys()
-        .hasOnly(['uid','firstName','lastName','email','goal','plan',
+        .hasOnly(['uid','firstName','lastName','email','goal',
                   'dateOfBirth','age','heightCm','weightKg','weightDisplay','sex',
                   'currentWeightKg','currentWeightDisplay','currentWeightDate',
                   'allergies','medications','medicalConditions','emergencyContact',
@@ -61,7 +73,9 @@ service cloud.firestore {
                   'attendanceCount','personalRecords',
                   'isOnline','lastSeenAt','lastLoginAt',
                   'photoUpdateDay','photoUpdateStartDate','nextPhotoDue','lastPhotoSubmitted'])
-        && validPhotoScheduleUpdate());
+        && validPhotoScheduleUpdate()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['goal'])
+            || validGoal(request.resource.data.get('goal', null))));
    allow delete: if isCoach();
 
    // Subcollections — coach has full access; client may write only log

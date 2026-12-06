@@ -8265,7 +8265,7 @@ function renderArchivedGrid() {
     const ini  = initials(c.firstName, c.lastName);
     const archivedDate = c.archivedAt ? new Date(c.archivedAt.toDate ? c.archivedAt.toDate() : c.archivedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Unknown date';
     return `
-    <div class="client-card" style="opacity:0.75;border-color:rgba(248,113,113,0.2);" role="listitem" tabindex="0" aria-label="${name}, archived">
+    <div class="client-card" style="opacity:0.75;border-color:rgba(248,113,113,0.2);" role="listitem" tabindex="0" aria-label="${escapeAttr(name)}, archived">
       <div class="client-card-top">
         <div class="client-av-wrap">
           <div class="client-av" style="background:rgba(248,113,113,0.15);color:var(--red);" aria-hidden="true">${clientAvatarInner(c, ini)}</div>
@@ -8280,11 +8280,11 @@ function renderArchivedGrid() {
         </div>
       </div>
       <div style="display:flex;gap:8px;margin-top:14px;" role="group" aria-label="Archived client actions">
-        <button class="action-btn" onclick="confirmRestoreClient('${c.uid}','${(name).replace(/'/g,'&#39;')}')" style="flex:1;background:rgba(74,222,128,0.1);border-color:rgba(74,222,128,0.25);color:var(--green);" aria-label="Restore access for ${name}">
+        <button class="action-btn" onclick="confirmRestoreClient('${c.uid}',${escapeAttr(JSON.stringify(name))})" style="flex:1;background:rgba(74,222,128,0.1);border-color:rgba(74,222,128,0.25);color:var(--green);" aria-label="Restore access for ${escapeAttr(name)}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           Restore access
         </button>
-        <button onclick="confirmDeleteClient('${c.uid}','${(name).replace(/'/g,'&#39;')}')" title="Delete Permanently" style="flex-shrink:0;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(220,50,50,0.18);border-radius:8px;color:rgba(255,107,107,0.45);cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;" onmouseenter="this.style.background='rgba(220,50,50,0.12)';this.style.color='#ff6b6b';this.style.borderColor='rgba(220,50,50,0.4)';" onmouseleave="this.style.background='transparent';this.style.color='rgba(255,107,107,0.45)';this.style.borderColor='rgba(220,50,50,0.18)';" aria-label="Delete ${name} permanently">
+        <button onclick="confirmDeleteClient('${c.uid}',${escapeAttr(JSON.stringify(name))})" title="Delete Permanently" style="flex-shrink:0;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid rgba(220,50,50,0.18);border-radius:8px;color:rgba(255,107,107,0.45);cursor:pointer;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;" onmouseenter="this.style.background='rgba(220,50,50,0.12)';this.style.color='#ff6b6b';this.style.borderColor='rgba(220,50,50,0.4)';" onmouseleave="this.style.background='transparent';this.style.color='rgba(255,107,107,0.45)';this.style.borderColor='rgba(220,50,50,0.18)';" aria-label="Delete ${escapeAttr(name)} permanently">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>
       </div>
@@ -8324,7 +8324,7 @@ function renderPendingGrid() {
         <div style="flex:1;min-width:0;">
           <div class="client-name">${escapeHtml(name)}</div>
           <div class="client-email">${escapeHtml(c.email||'')}</div>
-          <div style="font-size:10px;color:rgba(255,90,43,0.7);margin-top:3px;letter-spacing:0.3px;">Signed up ${signedUp}${goal ? ' · Goal: '+goal : ''}</div>
+          <div style="font-size:10px;color:rgba(255,90,43,0.7);margin-top:3px;letter-spacing:0.3px;">Signed up ${signedUp}${goal ? ' · Goal: '+escapeHtml(goal) : ''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <span style="font-size:9px;background:rgba(255,90,43,0.12);color:var(--gold);border:1px solid rgba(255,90,43,0.3);border-radius:100px;padding:3px 10px;font-weight:700;" aria-label="Status: Pending">Pending</span>
@@ -8413,7 +8413,7 @@ function _clientCardHTML(c, online, lastSeen, lastLogin) {
           }
         </div>
         <div class="client-badge-col">
-          <div class="client-plan plan-${(c.plan||'free').toLowerCase()}" aria-label="Plan: ${(c.plan||'free')}">${(c.plan||'free').toUpperCase()}</div>
+          <div class="client-plan plan-${escapeAttr((c.plan||'free').toLowerCase())}" aria-label="Plan: ${escapeAttr(c.plan||'free')}">${escapeHtml((c.plan||'free').toUpperCase())}</div>
           <div class="cc-streak hidden" id="cc-streak-${c.uid}" ></div>
         </div>
       </div>
@@ -14967,7 +14967,7 @@ function renderPtMain(uid) {
     <!-- Three Trend Charts -->
     <div class="pt-charts-section">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <div style="font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.3px;">Progress trends — ${name}</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.3px;">Progress trends — ${escapeHtml(name)}</div>
         <button class="pt-export-btn" onclick="exportCheckinsCsv()">Export CSV</button>
       </div>
       <div class="pt-charts-grid">
@@ -16497,8 +16497,8 @@ function renderNutrClientDropdown(clients, q) {
       onmouseout="this.style.background='transparent'">
       <div style="width:30px;height:30px;border-radius:50%;background:rgba(255,90,43,0.12);border:1px solid rgba(255,90,43,0.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0;">${clientAvatarInner(c, initials)}</div>
       <div style="display:flex;flex-direction:column;gap:1px;overflow:hidden;">
-        <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div>
-        ${email ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${email}</div>` : ''}
+        <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(name)}</div>
+        ${email ? `<div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(email)}</div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -17589,7 +17589,7 @@ function renderMacroPlanCards() {
       <div style="display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
           <span style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.planName || 'Macro Target')}</span>
-          <span style="font-size:10px;font-weight:700;background:${dayTypeBadgeColor(d.dayType)};border:1px solid;border-radius:100px;padding:2px 8px;white-space:nowrap;">${dayTypeLabel(d.dayType)}</span>
+          <span style="font-size:10px;font-weight:700;background:${dayTypeBadgeColor(d.dayType)};border:1px solid;border-radius:100px;padding:2px 8px;white-space:nowrap;">${escapeHtml(dayTypeLabel(d.dayType))}</span>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;">
           <span style="font-size:11px;color:var(--gold);font-weight:700;">${d.calories||0} kcal</span>
@@ -17968,8 +17968,8 @@ async function loadAssignedFoodsPanel() {
         const bg = colorParts[0];
         const color = isActive ? colorParts[1].replace('color:', '') : 'var(--muted)';
         const borderColor = isActive ? colorParts[2].replace('border-color:', '') : 'var(--border)';
-        return `<button onclick="_assignedFoodsDayType='${dt}';loadAssignedFoodsPanel();"
-          style="font-size:11px;font-weight:700;letter-spacing:0.3px;border:1px solid ${borderColor};background:${isActive ? bg : 'transparent'};color:${color};border-radius:100px;padding:5px 14px;cursor:pointer;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;font-family:'Inter',sans-serif;">${dayTypeLabel(dt)}</button>`;
+        return `<button onclick="_assignedFoodsDayType=${escapeAttr(JSON.stringify(dt))};loadAssignedFoodsPanel();"
+          style="font-size:11px;font-weight:700;letter-spacing:0.3px;border:1px solid ${borderColor};background:${isActive ? bg : 'transparent'};color:${color};border-radius:100px;padding:5px 14px;cursor:pointer;transition:color 0.15s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s;font-family:'Inter',sans-serif;">${escapeHtml(dayTypeLabel(dt))}</button>`;
       }).join('')}
     </div>` : '';
 
@@ -18040,7 +18040,7 @@ async function loadAssignedFoodsPanel() {
               ? `<span style="font-size:9px;font-weight:700;background:rgba(74,222,128,0.12);color:#4ADE80;border:1px solid rgba(74,222,128,0.3);border-radius:100px;padding:2px 7px;margin-left:6px;">✓ Logged</span>`
               : `<span style="font-size:9px;font-weight:700;background:var(--bg3);color:var(--muted);border:1px solid var(--border);border-radius:100px;padding:2px 7px;margin-left:6px;">Pending</span>`;
             const dayBadge = isLogged
-              ? `<span style="font-size:9px;font-weight:700;background:${dayTypeBadgeColor(item.dayType)};border:1px solid;border-radius:100px;padding:2px 7px;margin-left:6px;white-space:nowrap;">${dayTypeLabel(item.dayType)}</span>`
+              ? `<span style="font-size:9px;font-weight:700;background:${dayTypeBadgeColor(item.dayType)};border:1px solid;border-radius:100px;padding:2px 7px;margin-left:6px;white-space:nowrap;">${escapeHtml(dayTypeLabel(item.dayType))}</span>`
               : `<select aria-label="Day type for ${escapeAttr(item.food_name || 'Food')}" title="Change day type (saves automatically)"
                   data-saved-day-type="${escapeAttr(item.dayType || '')}"
                   onchange="coachUpdateAssignedFoodDayType('${clientUid}','${item.logId}',this)"
@@ -18471,7 +18471,7 @@ async function loadNutritionMonitor() {
       const hasData = logs.length > 0;
       const clientName = ((c.firstName||'')+' '+(c.lastName||'')).trim() || c.email || c.name || 'Client';
       cardEl.outerHTML = `
-        <div onclick="openMonitorClient(this)" data-uid="${c.uid}" data-name="${clientName}" style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='rgba(255,90,43,0.4)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div onclick="openMonitorClient(this)" data-uid="${c.uid}" data-name="${escapeAttr(clientName)}" style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='rgba(255,90,43,0.4)'" onmouseout="this.style.borderColor='var(--border)'">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div>
               <div style="font-size:14px;font-weight:700;color:var(--text);">${escapeHtml(clientName)}</div>
@@ -18545,7 +18545,7 @@ function retryNutrCard(uid) {
       const cardEl = document.getElementById(`nutr-card-${c.uid}`);
       if (!cardEl) return;
       cardEl.outerHTML = `
-        <div onclick="openMonitorClient(this)" data-uid="${c.uid}" data-name="${clientName}" style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='rgba(255,90,43,0.4)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div onclick="openMonitorClient(this)" data-uid="${c.uid}" data-name="${escapeAttr(clientName)}" style="background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:18px 20px;cursor:pointer;transition:border-color 0.2s;" onmouseover="this.style.borderColor='rgba(255,90,43,0.4)'" onmouseout="this.style.borderColor='var(--border)'">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div>
               <div style="font-size:14px;font-weight:700;color:var(--text);">${escapeHtml(clientName)}</div>
