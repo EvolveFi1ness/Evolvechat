@@ -518,69 +518,85 @@ html.evolve-ui body .dash-photo-empty {
   color: var(--evolve-text-secondary) !important;
 }
 
-/* Missed updates: amber warning surface, not an error block. */
+/* Missed updates: same card as the other dashboard panels; amber only marks the warning. */
 html.evolve-ui body #missed-updates-panel {
+  --mu-amber: #A85A06;
   margin-top: 24px !important;
   margin-bottom: 0 !important;
-  padding: 16px 20px !important;
-  border: 1px solid rgba(180, 116, 12, .24) !important;
-  border-left: 3px solid #B4740C !important;
-  border-radius: 12px !important;
-  background: rgba(180, 116, 12, .06) !important;
+  padding: 0 !important;
+  border: 1px solid var(--evolve-border-strong) !important;
+  border-radius: 18px !important;
+  background: var(--evolve-bg-raised) !important;
+  box-shadow: var(--evolve-panel-shadow) !important;
 }
-html.evolve-ui body .missed-updates-header { margin-bottom: 8px !important; gap: 8px !important; }
+html.evolve-ui[data-theme="dark"] body #missed-updates-panel { --mu-amber: #F2B04E; }
+html.evolve-ui body .missed-updates-header {
+  margin: 0 !important;
+  padding: 16px 20px !important;
+  gap: 8px !important;
+  border-bottom: 1px solid var(--evolve-border);
+}
 html.evolve-ui body .missed-updates-icon {
   width: 18px; height: 18px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
-  background: #B4740C; color: #fff; font-size: 11px !important;
+  background: var(--mu-amber); color: var(--evolve-bg-raised); font-size: 11px !important;
 }
 html.evolve-ui body .missed-updates-title {
   font-family: var(--font-body) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   letter-spacing: 0 !important;
-  color: #7A4F08 !important;
+  color: var(--evolve-text-primary) !important;
 }
 html.evolve-ui body .missed-updates-count {
   padding: 2px 8px !important;
   border: 0 !important;
   border-radius: 999px !important;
-  background: rgba(180, 116, 12, .16) !important;
-  color: #7A4F08 !important;
+  background: var(--evolve-warning-dim) !important;
+  color: var(--mu-amber) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
 }
+html.evolve-ui body .missed-updates-list { gap: 0 !important; padding: 4px 20px; }
+html.evolve-ui body .missed-updates-list > .empty-sub { padding: 12px 0; font-size: 12px; color: var(--evolve-text-secondary); }
 html.evolve-ui body .missed-update-card {
-  padding: 12px 0 !important;
+  min-height: 56px;
+  padding: 10px 0 !important;
   border: 0 !important;
-  border-top: 1px solid rgba(180, 116, 12, .18) !important;
+  border-bottom: 1px solid var(--evolve-border) !important;
   border-radius: 0 !important;
   background: none !important;
+  box-shadow: none !important;
   gap: 12px !important;
 }
+html.evolve-ui body .missed-update-card:last-child { border-bottom: 0 !important; }
 html.evolve-ui body .muc-av {
-  width: 32px !important;
-  height: 32px !important;
+  width: 36px !important;
+  height: 36px !important;
+  overflow: hidden;
   border: 0 !important;
-  background: rgba(180, 116, 12, .16) !important;
-  color: #7A4F08 !important;
-  font-family: var(--font-body) !important;
-  font-size: 12px !important;
-}
-html.evolve-ui body .muc-name { font-size: 13px !important; color: var(--evolve-text-primary) !important; }
-html.evolve-ui body .muc-detail { font-size: 12px !important; color: #7A4F08 !important; opacity: 1 !important; }
-html.evolve-ui body .muc-days { font-size: 12px !important; color: var(--evolve-text-secondary) !important; }
-html.evolve-ui body .muc-view-btn {
-  min-height: 36px;
-  padding: 0 12px !important;
-  border: 1px solid rgba(180, 116, 12, .4) !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  color: #7A4F08 !important;
+  background: var(--evolve-bg-sunken) !important;
+  color: var(--evolve-text-secondary) !important;
   font-family: var(--font-body) !important;
   font-size: 12px !important;
   font-weight: 600 !important;
 }
+html.evolve-ui body .muc-name { font-size: 13px !important; font-weight: 600 !important; color: var(--evolve-text-primary) !important; }
+html.evolve-ui body .muc-detail { margin-top: 2px !important; font-size: 12px !important; color: var(--evolve-text-tertiary) !important; opacity: 1 !important; }
+html.evolve-ui body .muc-days { margin-top: 1px !important; font-size: 12px !important; font-weight: 600; color: var(--mu-amber) !important; }
+html.evolve-ui body .muc-view-btn {
+  min-height: 36px;
+  padding: 0 14px !important;
+  border: 1px solid var(--evolve-border-strong) !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--evolve-text-primary) !important;
+  font-family: var(--font-body) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+html.evolve-ui body .muc-view-btn:hover { border-color: var(--evolve-orange) !important; color: var(--evolve-orange) !important; }
+html.evolve-ui body .muc-view-btn:focus-visible { outline: 2px solid var(--evolve-orange); outline-offset: 2px; }
 
 @media (max-width: 1023px) {
   html.evolve-ui body .dash-two-col { grid-template-columns: minmax(0, 1fr) !important; }
