@@ -16819,8 +16819,8 @@ function refreshPlanTotalsCache() {
       cal += parseFloat(el.textContent) || 0;
     });
     list.querySelectorAll('[id^="afg-macro-"]').forEach(el => {
-      // text: "· P:10g C:30g F:5g"
-      const m = el.textContent.match(/P:([\d.]+)g.*C:([\d.]+)g.*F:([\d.]+)g/);
+      // text: "P 10g · C 30g · F 5g"
+      const m = el.textContent.match(/P:?\s*([\d.]+)g.*C:?\s*([\d.]+)g.*F:?\s*([\d.]+)g/);
       if (m) { p += parseFloat(m[1])||0; c += parseFloat(m[2])||0; f += parseFloat(m[3])||0; }
     });
   }
@@ -18033,61 +18033,63 @@ async function loadAssignedFoodsPanel() {
           </div>
           <span style="font-size:11px;color:var(--muted);font-weight:500;">${Math.round(mealCal)} kcal · P:${Math.round(mealP)}g C:${Math.round(mealC)}g F:${Math.round(mealF)}g</span>
         </div>
-        <div style="background:var(--bg4);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
-          ${items.map((item, idx) => {
+        <div class="afr-group">
+          ${items.map(item => {
             const isLogged = item.completed || !!item.loggedAt;
-            const statusBadge = isLogged
-              ? `<span style="font-size:9px;font-weight:700;background:rgba(74,222,128,0.12);color:#4ADE80;border:1px solid rgba(74,222,128,0.3);border-radius:100px;padding:2px 7px;margin-left:6px;">✓ Logged</span>`
-              : `<span style="font-size:9px;font-weight:700;background:var(--bg3);color:var(--muted);border:1px solid var(--border);border-radius:100px;padding:2px 7px;margin-left:6px;">Pending</span>`;
-            const dayBadge = isLogged
-              ? `<span style="font-size:9px;font-weight:700;background:${dayTypeBadgeColor(item.dayType)};border:1px solid;border-radius:100px;padding:2px 7px;margin-left:6px;white-space:nowrap;">${escapeHtml(dayTypeLabel(item.dayType))}</span>`
-              : `<select aria-label="Day type for ${escapeAttr(item.food_name || 'Food')}" title="Change day type (saves automatically)"
-                  data-saved-day-type="${escapeAttr(item.dayType || '')}"
-                  onchange="coachUpdateAssignedFoodDayType('${clientUid}','${item.logId}',this)"
-                  style="font-family:inherit;font-size:10px;font-weight:700;background:${dayTypeBadgeColor(item.dayType)};border:1px solid;border-radius:100px;padding:3px 7px;margin-left:6px;flex-shrink:0;max-width:125px;cursor:pointer;">
-                  ${['', 'Training Day', 'Rest Day'].map(dt => `<option value="${dt}" ${(item.dayType || '') === dt ? 'selected' : ''} style="background:var(--bg3);color:var(--text);">${dayTypeLabel(dt)}</option>`).join('')}
-                </select>`;
-            return `
-            <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;${idx > 0 ? 'border-top:1px solid var(--border);' : ''}${isLogged?'opacity:0.7;':''}">
-        <div style="flex:1;min-width:0;overflow:hidden;">
-                <div class="assigned-food-heading" style="font-size:13px;font-weight:600;color:var(--text);">
-                  <span class="assigned-food-name">${escapeHtml(item.food_name||'Food')}</span>${dayBadge}${statusBadge}
-                </div>
-                ${!isLogged ? (item.unitMode === 'srv' && item.srvQty ? `
-                <div style="display:flex;align-items:center;gap:5px;margin-top:4px;">
-                  <span style="font-size:12px;font-weight:700;color:var(--gold);">${item.srvQty} ${item.srvUnitLabel||'serving'}${item.srvQty!=1?'s':''}</span>
-                  <span style="font-size:11px;color:var(--muted);">· P:${Math.round(item.protein_g||0)}g C:${Math.round(item.carbs_g||0)}g F:${Math.round(item.fat_g||0)}g</span>
-                </div>` : `
-                <div style="display:flex;align-items:center;gap:5px;margin-top:4px;">
-                  <input
-                    id="afg-${item.logId}"
-                    type="number" min="1" step="1"
-                    value="${item.servingG||item.serving_size_g||100}"
-                    oninput="previewAssignedGrams('${clientUid}','${item.logId}',${item.servingG||item.serving_size_g||100},${item.calories||0},${item.protein_g||0},${item.carbs_g||0},${item.fat_g||0},${item.servingG||item.serving_size_g||100})"
-                    style="width:56px;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:4px 7px;color:var(--text);font-size:12px;font-family:'Inter',sans-serif;outline:none;text-align:center;transition:border-color 0.15s;"
-                    onfocus="this.style.borderColor='var(--gold)'" onfocusout="this.style.borderColor='var(--border)'"
-                  />
-                  <span style="font-size:11px;color:var(--muted);">g</span>
-                  <span id="afg-macro-${item.logId}" style="font-size:11px;color:var(--muted);">· P:${Math.round(item.protein_g||0)}g C:${Math.round(item.carbs_g||0)}g F:${Math.round(item.fat_g||0)}g</span>
-                  <button
-                    id="afg-save-${item.logId}"
-                    onclick="coachUpdateAssignedFoodGrams('${clientUid}','${item.logId}',${item.servingG||item.serving_size_g||100})"
-                    title="Save grams"
-                    style="display:none;background:var(--gold);border:none;border-radius:6px;color:#0a0a0a;font-size:10px;font-weight:700;padding:3px 8px;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;">
-                    Save
-                  </button>
-                </div>`) : `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${item.unitMode === 'srv' && item.srvQty ? `${item.srvQty} ${item.srvUnitLabel||'serving'}${item.srvQty!=1?'s':''}` : `${item.servingG||item.serving_size_g||100}g`} · P:${Math.round(item.protein_g||0)}g C:${Math.round(item.carbs_g||0)}g F:${Math.round(item.fat_g||0)}g</div>`}
+            const name = escapeHtml(item.food_name || 'Food');
+            const nameAttr = escapeAttr(item.food_name || 'Food');
+            // Foods assigned in servings ("2 mediums") edit in servings; the rest in grams.
+            const isSrv = item.unitMode === 'srv' && !!item.srvQty;
+            const qty = isSrv ? item.srvQty : (item.servingG||item.serving_size_g||100);
+            const unit = isSrv ? escapeHtml(item.srvUnitLabel||'serving') + (qty!=1?'s':'') : 'g';
+            const macros = `P ${Math.round(item.protein_g||0)}g · C ${Math.round(item.carbs_g||0)}g · F ${Math.round(item.fat_g||0)}g`;
+            const id = item.logId;
+            const ICON = d => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+            if (isLogged) return `
+            <div class="afr is-logged">
+              <div class="afr-top">
+                <span class="assigned-food-name">${name}</span>
+                <span class="afr-logged">Logged</span>
+                <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
               </div>
-              <div id="afg-kcal-${item.logId}" style="font-size:13px;font-weight:700;color:var(--gold);flex-shrink:0;">${item.calories||0} kcal</div>
-              ${!isLogged ? `<button onclick="coachDeleteAssignedFood('${clientUid}','${item.logId}')"
-                title="Remove food"
-                style="background:none;border:1px solid transparent;border-radius:7px;color:var(--muted);cursor:pointer;font-size:13px;flex-shrink:0;padding:5px 7px;line-height:1;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;display:flex;align-items:center;justify-content:center;"
-                onmouseover="this.style.color='#F87171';this.style.borderColor='rgba(248,113,113,0.3)';this.style.background='rgba(248,113,113,0.08)'"
-                onmouseout="this.style.color='var(--muted)';this.style.borderColor='transparent';this.style.background='none'">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                </svg>
-              </button>` : `<div style="width:28px"></div>`}
+              <div class="afr-macros">${isSrv ? qty + ' ' + unit : qty + 'g'} · <span id="afg-macro-${id}">${macros}</span> · ${escapeHtml(dayTypeLabel(item.dayType))}</div>
+            </div>`;
+            return `
+            <div class="afr">
+              <div class="afr-top">
+                <span class="assigned-food-name">${name}</span>
+                <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
+              </div>
+              <div id="afg-macro-${id}" class="afr-macros">${macros}</div>
+              <div class="afr-controls">
+                <div class="afr-amount">
+                  <div class="afr-stepper">
+                    <button type="button" class="afr-step" aria-label="Less ${nameAttr}" onclick="stepAssignedAmount('${id}',-1)">${ICON('<path d="M5 12h14"/>')}</button>
+                    <input id="afg-${id}" class="afr-qty" type="number" inputmode="decimal"
+                      min="${isSrv ? 0.5 : 1}" step="${isSrv ? 0.5 : 1}" data-step="${isSrv ? 0.5 : 10}" data-saved="${qty}"
+                      aria-label="${isSrv ? 'Servings' : 'Grams'} of ${nameAttr}" value="${qty}"
+                      oninput="previewAssignedGrams('${clientUid}','${id}',${qty},${item.calories||0},${item.protein_g||0},${item.carbs_g||0},${item.fat_g||0},${qty})"
+                      onkeydown="assignedAmountKey(event,'${id}')">
+                    <button type="button" class="afr-step" aria-label="More ${nameAttr}" onclick="stepAssignedAmount('${id}',1)">${ICON('<path d="M12 5v14M5 12h14"/>')}</button>
+                  </div>
+                  <span class="afr-unit">${unit}</span>
+                  <button type="button" id="afg-save-${id}" class="afr-save" style="display:none"
+                    onclick="coachUpdateAssignedFoodGrams('${clientUid}','${id}',${qty},'${isSrv ? 'srv' : 'g'}')">Save</button>
+                </div>
+                <div class="afr-meta">
+                  <select class="afr-select afr-meal" aria-label="Meal for ${nameAttr}" data-saved-meal="${meal}"
+                    onchange="coachUpdateAssignedFoodMeal('${clientUid}','${id}',this)">
+                    ${MEAL_ORDER.map(m => `<option value="${m}" ${m === meal ? 'selected' : ''}>${m}</option>`).join('')}
+                  </select>
+                  <select class="afr-select afr-day" aria-label="Day type for ${nameAttr}" title="Change day type (saves automatically)"
+                    data-saved-day-type="${escapeAttr(item.dayType || '')}" data-day="${escapeAttr(item.dayType || '')}"
+                    onchange="coachUpdateAssignedFoodDayType('${clientUid}','${id}',this)">
+                    ${['', 'Training Day', 'Rest Day'].map(dt => `<option value="${dt}" ${(item.dayType || '') === dt ? 'selected' : ''}>${dayTypeLabel(dt)}</option>`).join('')}
+                  </select>
+                  <button type="button" class="afr-remove" aria-label="Remove ${nameAttr}" title="Remove food"
+                    onclick="coachDeleteAssignedFood('${clientUid}','${id}')">${ICON('<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>')}</button>
+                </div>
+              </div>
             </div>`;
           }).join('')}
         </div>
@@ -18185,13 +18187,55 @@ function previewAssignedGrams(clientUid, logId, baseSizeG, baseCal, baseP, baseC
   const p   = Math.round(baseP * ratio * 10) / 10;
   const c   = Math.round(baseC * ratio * 10) / 10;
   const f   = Math.round(baseF * ratio * 10) / 10;
-  if (macroLbl) macroLbl.textContent = `· P:${p}g C:${c}g F:${f}g`;
+  if (macroLbl) macroLbl.textContent = `P ${Math.round(p)}g · C ${Math.round(c)}g · F ${Math.round(f)}g`;
   if (kcalLbl)  kcalLbl.textContent  = `${cal} kcal`;
   // Show Save button only when value actually changed
-  if (saveBtn) saveBtn.style.display = (newG !== originalG) ? 'inline-block' : 'none';
+  if (saveBtn) saveBtn.style.display = (newG !== originalG) ? 'inline-flex' : 'none';
 }
 
-async function coachUpdateAssignedFoodGrams(clientUid, logId, baseSizeG) {
+// +/− on an assigned food: 0.5 serving or 10 g per tap, never below the input's min.
+function stepAssignedAmount(logId, dir) {
+  const inp = document.getElementById('afg-' + logId);
+  if (!inp) return;
+  const step = parseFloat(inp.dataset.step) || 1;
+  const min = parseFloat(inp.min) || step;
+  inp.value = Math.max(min, Math.round(((parseFloat(inp.value) || 0) + dir * step) * 10) / 10);
+  inp.dispatchEvent(new Event('input'));
+}
+
+// Enter saves the amount; Escape puts back the saved one.
+function assignedAmountKey(event, logId) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const save = document.getElementById('afg-save-' + logId);
+    if (save && save.style.display !== 'none') save.click();
+  } else if (event.key === 'Escape') {
+    event.target.value = event.target.dataset.saved;
+    event.target.dispatchEvent(new Event('input'));
+  }
+}
+
+async function coachUpdateAssignedFoodMeal(clientUid, logId, select) {
+  const mealSlot = select.value;
+  const previous = select.dataset.savedMeal || 'Meal 1';
+  if (!/^Meal [1-5]$/.test(mealSlot) || mealSlot === previous) return;
+  select.disabled = true;
+  try {
+    await db.collection('members').doc(clientUid).collection('mealLogs').doc(logId).update({ mealSlot });
+    select.dataset.savedMeal = mealSlot;
+    if (window._foodLogsCache) delete window._foodLogsCache[clientUid];
+    if (window._checkinMlCache) delete window._checkinMlCache[clientUid];
+    showToast('Moved to ' + mealSlot);
+    if (document.getElementById('nutr-assign-client')?.value === clientUid) await loadAssignedFoodsPanel();
+  } catch(e) {
+    select.value = previous;
+    showToast('Error: ' + e.message);
+  } finally {
+    select.disabled = false;
+  }
+}
+
+async function coachUpdateAssignedFoodGrams(clientUid, logId, baseSizeG, unit = 'g') {
   const inp = document.getElementById('afg-' + logId);
   const saveBtn = document.getElementById('afg-save-' + logId);
   if (!inp) return;
@@ -18213,9 +18257,11 @@ async function coachUpdateAssignedFoodGrams(clientUid, logId, baseSizeG) {
     // serving_size_g here would compound on every edit, so derive per-gram
     // values from the current stored grams instead.
     const currentG = d.servingG || baseSizeG || 100;
-    const ratio = newG / currentG;
+    // In servings mode the box holds a serving count; scale from the stored count.
+    const ratio = unit === 'srv' ? newG / (d.srvQty || baseSizeG || 1) : newG / currentG;
     await docRef.update({
-      servingG:  newG,
+      ...(unit === 'srv' ? { srvQty: newG } : {}),
+      servingG:  unit === 'srv' ? Math.round(currentG * ratio) : newG,
       calories:  Math.round((d.calories  || 0) * ratio),
       protein_g: Math.round((d.protein_g || 0) * ratio * 10) / 10,
       carbs_g:   Math.round((d.carbs_g   || 0) * ratio * 10) / 10,
@@ -18224,7 +18270,7 @@ async function coachUpdateAssignedFoodGrams(clientUid, logId, baseSizeG) {
     if (window._foodLogsCache) delete window._foodLogsCache[clientUid];
     if (window._checkinMlCache) delete window._checkinMlCache[clientUid];
     window._planTotals = { cal: 0, p: 0, c: 0, f: 0, loaded: false };
-    showToast('✓ Grams updated');
+    showToast(unit === 'srv' ? '✓ Servings updated' : '✓ Grams updated');
     if (saveBtn) saveBtn.style.display = 'none';
     loadAssignedFoodsPanel();
   } catch(e) {
@@ -20479,6 +20525,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=15">
+  <link rel="stylesheet" href="coach-ui.css?v=16">
   </body>
   </html>

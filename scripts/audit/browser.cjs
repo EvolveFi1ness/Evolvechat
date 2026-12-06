@@ -209,7 +209,7 @@ async function main() {
             ] });
             await loadAssignedFoodsPanel();
           });
-          const select = page.locator('#assigned-foods-list select');
+          const select = page.locator('#assigned-foods-list select.afr-day');
           assert.equal(await select.count(), 1, 'only pending food is editable');
           await select.selectOption('Rest Day');
           await page.waitForFunction(() => window.__writes.some(write => write.data?.dayType === 'Rest Day'));

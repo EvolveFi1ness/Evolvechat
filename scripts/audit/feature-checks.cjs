@@ -1327,6 +1327,34 @@ const cases = [
     });
     assert.deepEqual(out, { picked: 'qa-client', writes: 1 });
   } },
+  { id: 'coach-edit-assigned-servings', file: 'coach.html', run: async page => {
+    // A food assigned as "2 mediums" must be editable in servings, not dead text.
+    const egg = { food_name: 'Whole Egg, Medium', assignedByCoach: true, mealSlot: 'Meal 1', dayType: '', unitMode: 'srv', srvQty: 2, srvUnitLabel: 'medium', servingG: 88, serving_size_g: 44, calories: 126, protein_g: 11, carbs_g: 0.8, fat_g: 8.8 };
+    await page.evaluate(async egg => {
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      showPage('nutrition'); openNutritionTools();
+      const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
+      window.__get = async path => path.endsWith('/mealLogs/egg') ? { exists: true, data: () => egg } : { empty: false, size: 1, docs: [{ id: 'egg', data: () => egg }], forEach() {} };
+      await loadAssignedFoodsPanel();
+    }, egg);
+    const box = page.locator('#afg-egg');
+    assert.equal(await box.inputValue(), '2', 'shows the serving count');
+    assert.equal(await box.getAttribute('step'), '0.5');
+    await box.fill('3');
+    await box.dispatchEvent('input');
+    assert.equal(await page.locator('#afg-kcal-egg').textContent(), '189 kcal', 'preview scales by servings');
+    await page.locator('#afg-save-egg').click();
+    await page.waitForFunction(() => __writes.some(w => w.path === '/members/qa-client/mealLogs/egg'));
+    const saved = await page.evaluate(() => __writes.find(w => w.path === '/members/qa-client/mealLogs/egg').data);
+    assert.deepEqual(saved, { srvQty: 3, servingG: 132, calories: 189, protein_g: 16.5, carbs_g: 1.2, fat_g: 13.2 });
+    // Stepper and moving to another meal, without deleting and re-adding.
+    await page.getByRole('button', { name: 'More Whole Egg, Medium' }).click();
+    assert.equal(await box.inputValue(), '2.5', 'one tap adds half a serving');
+    await page.locator('select.afr-meal').selectOption('Meal 3');
+    await page.waitForFunction(() => __writes.some(w => w.data?.mealSlot === 'Meal 3'));
+  } },
   { id: 'coach-nutrition-facts-editor', file: 'coach.html', run: async page => {
     await coach(page);
     await page.evaluate(() => {
