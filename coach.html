@@ -17098,10 +17098,13 @@ function closeClientQuickActions() {
 }
 
 // Selects a client in the Assign Plan tab the same way picking them from
-// the client search dropdown would, but by uid alone (the option already
-// exists — populateNutrAssignClientSelect fills it for every roster client).
+// the client search dropdown would, but by uid alone. The hidden select is
+// refilled first: it was filled when the Nutrition page opened, which can be
+// before the roster loaded or before this client was approved, and setting a
+// value with no matching option silently leaves no client selected.
 function setNutrAssignClientByUid(uid) {
   const data = _nutrSimpleData[uid] || {};
+  populateNutrAssignClientSelect();
   const sel = document.getElementById('nutr-assign-client');
   if (sel) sel.value = uid;
   const inp = document.getElementById('nutr-client-search');

@@ -1262,6 +1262,23 @@ const cases = [
     assert.equal(await page.evaluate(() => window.__writes.filter(w => w.data?.food_name === 'QA assigned oats').length), 1);
     assert.doesNotMatch(await page.locator('#toast').textContent(), /Error:|null/, 'closing a panel must not make a successful assignment report failure');
   } },
+  { id: 'coach-assign-food-late-roster', file: 'coach.html', run: async page => {
+    // Nutrition page opened before the roster loaded: the client row's "Assign food" must still pick that client.
+    const out = await page.evaluate(async () => {
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      window.__get = async () => ({ empty: true, docs: [], exists: false, forEach() {}, size: 0 });
+      allClients = []; showPage('nutrition');
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      quickActionAssignFood('qa-client');
+      foodDbSelected = { food_name: 'QA late oats', serving_size_g: 100, calories: 200, protein_g: 20 };
+      showFoodDetail(foodDbSelected);
+      await assignFoodToClient();
+      return { picked: document.getElementById('nutr-assign-client').value, writes: __writes.filter(w => w.path === '/members/qa-client/mealLogs' && w.data?.food_name === 'QA late oats').length };
+    });
+    assert.deepEqual(out, { picked: 'qa-client', writes: 1 });
+  } },
   { id: 'coach-nutrition-facts-editor', file: 'coach.html', run: async page => {
     await coach(page);
     await page.evaluate(() => {
