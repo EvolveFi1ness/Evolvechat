@@ -18054,13 +18054,17 @@ async function loadAssignedFoodsPanel() {
               </div>
               <div class="afr-macros">${isSrv ? qty + ' ' + unit : qty + 'g'} · <span id="afg-macro-${id}">${macros}</span> · ${escapeHtml(dayTypeLabel(item.dayType))}</div>
             </div>`;
+            _afItems[id] = { ...item, _meal: meal };
             return `
             <div class="afr">
-              <div class="afr-top">
-                <span class="assigned-food-name">${name}</span>
-                <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
-              </div>
-              <div id="afg-macro-${id}" class="afr-macros">${macros}</div>
+              <button type="button" class="afr-open" aria-label="Edit ${nameAttr}" onclick="openAssignedFoodEditor('${clientUid}','${id}')">
+                <span class="afr-top">
+                  <span class="assigned-food-name">${name}</span>
+                  <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
+                  ${ICON('<path d="m9 18 6-6-6-6"/>').replace('<svg', '<svg class="afr-chevron"')}
+                </span>
+                <span id="afg-macro-${id}" class="afr-macros">${macros}</span>
+              </button>
               <div class="afr-controls">
                 <div class="afr-amount">
                   <div class="afr-stepper">
@@ -18212,6 +18216,185 @@ function assignedAmountKey(event, logId) {
   } else if (event.key === 'Escape') {
     event.target.value = event.target.dataset.saved;
     event.target.dispatchEvent(new Event('input'));
+  }
+}
+
+// ── Assigned food editor: tap a food row to edit amount, unit, meal and day ──
+const _afItems = {};   // logId -> rendered item (filled by loadAssignedFoodsPanel)
+let _afEdit = null;    // the food being edited
+
+function _afGrams() {
+  const e = _afEdit;
+  const amount = Number(document.getElementById('af-edit-amount').value);
+  return { amount, grams: e.unit === 'srv' ? amount * e.gPerSrv : amount };
+}
+
+function _afNutrition(grams) {
+  const r = _afEdit.perG;
+  return {
+    calories:  Math.round(r.cal * grams),
+    protein_g: Math.round(r.p * grams * 10) / 10,
+    carbs_g:   Math.round(r.c * grams * 10) / 10,
+    fat_g:     Math.round(r.f * grams * 10) / 10,
+  };
+}
+
+function _afRender() {
+  const e = _afEdit, dlg = document.getElementById('af-edit-dialog');
+  const { amount, grams } = _afGrams();
+  const ok = Number.isFinite(amount) && amount > 0;
+  const n = _afNutrition(ok ? grams : 0);
+  dlg.querySelector('#af-edit-kcal').textContent = n.calories;
+  dlg.querySelector('#af-edit-p').textContent = Math.round(n.protein_g) + 'g';
+  dlg.querySelector('#af-edit-c').textContent = Math.round(n.carbs_g) + 'g';
+  dlg.querySelector('#af-edit-f').textContent = Math.round(n.fat_g) + 'g';
+  const unitName = e.item.srvUnitLabel || 'serving';
+  dlg.querySelector('#af-edit-unit').textContent = e.unit === 'srv' ? unitName + (amount === 1 ? '' : 's') : 'g';
+  const hint = dlg.querySelector('#af-edit-hint');
+  hint.classList.toggle('is-error', !ok);
+  hint.textContent = !ok ? 'Enter an amount greater than zero.'
+    : e.unit === 'srv' ? `${amount} × ${unitName} = ${Math.round(grams)} g`
+    : `1 ${unitName} = ${Math.round(e.gPerSrv)} g`;
+  dlg.querySelectorAll('[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === e.unit)));
+  dlg.querySelectorAll('[data-meal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.meal === e.meal)));
+  dlg.querySelectorAll('[data-day]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.day === e.day)));
+}
+
+function _afDialog() {
+  let dlg = document.getElementById('af-edit-dialog');
+  if (dlg) return dlg;
+  const seg = (attr, values, label) => values.map(v => `<button type="button" ${attr}="${v}" aria-pressed="false">${label(v)}</button>`).join('');
+  document.body.insertAdjacentHTML('beforeend', `
+  <dialog id="af-edit-dialog" class="af-edit" aria-labelledby="af-edit-title">
+    <form class="af-edit-form" novalidate>
+      <header class="af-edit-head">
+        <div>
+          <h2 id="af-edit-title"></h2>
+          <p id="af-edit-sub"></p>
+        </div>
+        <button type="button" class="af-edit-close" data-close aria-label="Close">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <section class="af-edit-nutrition" aria-live="polite" aria-label="Nutrition for this amount">
+        <div class="af-edit-kcal"><strong id="af-edit-kcal"></strong><span>kcal</span></div>
+        <dl class="af-edit-macros">
+          <div><dt>Protein</dt><dd id="af-edit-p"></dd></div>
+          <div><dt>Carbs</dt><dd id="af-edit-c"></dd></div>
+          <div><dt>Fat</dt><dd id="af-edit-f"></dd></div>
+        </dl>
+      </section>
+      <fieldset class="af-edit-field">
+        <legend>Amount</legend>
+        <div class="af-edit-amount-row">
+          <div class="af-edit-stepper">
+            <button type="button" data-step="-1" aria-label="Less">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+            </button>
+            <input id="af-edit-amount" type="number" inputmode="decimal" min="0.5" step="any" aria-describedby="af-edit-hint" aria-label="Amount">
+            <button type="button" data-step="1" aria-label="More">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <span id="af-edit-unit" class="af-edit-unit"></span>
+          <div class="af-edit-seg af-edit-units" role="group" aria-label="Unit">
+            <button type="button" data-unit="g" aria-pressed="false">Grams</button>
+            <button type="button" data-unit="srv" aria-pressed="false">Servings</button>
+          </div>
+        </div>
+        <p id="af-edit-hint" class="af-edit-hint"></p>
+      </fieldset>
+      <fieldset class="af-edit-field">
+        <legend>Meal</legend>
+        <div class="af-edit-seg af-edit-meals">${seg('data-meal', ['Meal 1','Meal 2','Meal 3','Meal 4','Meal 5'], m => m.replace('Meal ', ''))}</div>
+      </fieldset>
+      <fieldset class="af-edit-field">
+        <legend>Day</legend>
+        <div class="af-edit-seg">${seg('data-day', ['', 'Training Day', 'Rest Day'], dayTypeLabel)}</div>
+      </fieldset>
+      <footer class="af-edit-foot">
+        <button type="button" class="af-edit-remove" data-remove>Remove</button>
+        <button type="button" class="af-edit-cancel" data-close>Cancel</button>
+        <button type="submit" class="af-edit-save" id="af-edit-save">Save changes</button>
+      </footer>
+    </form>
+  </dialog>`);
+  dlg = document.getElementById('af-edit-dialog');
+  const input = dlg.querySelector('#af-edit-amount');
+  input.addEventListener('input', _afRender);
+  dlg.querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); saveAssignedFoodEditor(); });
+  dlg.addEventListener('click', ev => {
+    if (ev.target === dlg) return dlg.close(); // tap on the backdrop
+    const b = ev.target.closest('button');
+    if (!b || !_afEdit) return;
+    if (b.hasAttribute('data-close')) dlg.close();
+    else if (b.hasAttribute('data-remove')) { dlg.close(); coachDeleteAssignedFood(_afEdit.clientUid, _afEdit.logId); }
+    else if (b.dataset.step) {
+      const step = _afEdit.unit === 'srv' ? 0.5 : 10;
+      const min = _afEdit.unit === 'srv' ? 0.5 : 1;
+      input.value = Math.max(min, Math.round(((Number(input.value) || 0) + Number(b.dataset.step) * step) * 10) / 10);
+      _afRender();
+    } else if (b.dataset.unit && b.dataset.unit !== _afEdit.unit) {
+      const { grams } = _afGrams();
+      _afEdit.unit = b.dataset.unit;
+      input.value = _afEdit.unit === 'srv' ? Math.max(0.5, Math.round(grams / _afEdit.gPerSrv * 10) / 10) : Math.round(grams) || 1;
+      _afRender();
+    } else if (b.dataset.meal) { _afEdit.meal = b.dataset.meal; _afRender(); }
+    else if (b.dataset.day !== undefined) { _afEdit.day = b.dataset.day; _afRender(); }
+  });
+  return dlg;
+}
+
+function openAssignedFoodEditor(clientUid, logId) {
+  const item = _afItems[logId];
+  if (!item) return;
+  const isSrv = item.unitMode === 'srv' && !!item.srvQty;
+  const grams = item.servingG || item.serving_size_g || 100;
+  _afEdit = {
+    clientUid, logId, item,
+    unit: isSrv ? 'srv' : 'g',
+    gPerSrv: isSrv ? grams / item.srvQty : (item.serving_size_g || 100),
+    // Stored macros are already scaled to the stored grams, so derive per-gram values from them.
+    perG: { cal: (item.calories||0) / grams, p: (item.protein_g||0) / grams, c: (item.carbs_g||0) / grams, f: (item.fat_g||0) / grams },
+    meal: item._meal || 'Meal 1',
+    day: item.dayType || '',
+  };
+  const dlg = _afDialog();
+  dlg.querySelector('#af-edit-title').textContent = item.food_name || 'Food';
+  dlg.querySelector('#af-edit-sub').textContent = [item.category, document.querySelector('#nutr-assign-client option:checked')?.textContent?.trim()].filter(Boolean).join(' · ');
+  dlg.querySelector('#af-edit-amount').value = isSrv ? item.srvQty : grams;
+  _afRender();
+  dlg.showModal(); // focus lands on Close, so phones do not pop the keyboard up
+}
+
+async function saveAssignedFoodEditor() {
+  const e = _afEdit, dlg = document.getElementById('af-edit-dialog');
+  if (!e || !dlg) return;
+  const { amount, grams } = _afGrams();
+  if (!Number.isFinite(amount) || amount <= 0) { dlg.querySelector('#af-edit-amount').focus(); return; }
+  const update = {
+    ..._afNutrition(grams),
+    servingG:     Math.round(grams),
+    unitMode:     e.unit,
+    srvQty:       e.unit === 'srv' ? amount : null,
+    srvUnitLabel: e.unit === 'srv' ? (e.item.srvUnitLabel || 'serving') : null,
+    mealSlot:     e.meal,
+    dayType:      e.day,
+  };
+  const btn = dlg.querySelector('#af-edit-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    await db.collection('members').doc(e.clientUid).collection('mealLogs').doc(e.logId).update(update);
+    if (window._foodLogsCache) delete window._foodLogsCache[e.clientUid];
+    if (window._checkinMlCache) delete window._checkinMlCache[e.clientUid];
+    window._planTotals = { cal: 0, p: 0, c: 0, f: 0, loaded: false };
+    dlg.close();
+    showToast('✓ ' + (e.item.food_name || 'Food') + ' saved');
+    if (document.getElementById('nutr-assign-client')?.value === e.clientUid) loadAssignedFoodsPanel();
+  } catch(err) {
+    showToast('Error: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save changes';
   }
 }
 
@@ -20525,6 +20708,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=16">
+  <link rel="stylesheet" href="coach-ui.css?v=17">
   </body>
   </html>

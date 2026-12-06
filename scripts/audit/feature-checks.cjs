@@ -1355,6 +1355,37 @@ const cases = [
     await page.locator('select.afr-meal').selectOption('Meal 3');
     await page.waitForFunction(() => __writes.some(w => w.data?.mealSlot === 'Meal 3'));
   } },
+  { id: 'coach-assigned-food-editor', file: 'coach.html', run: async page => {
+    // Tapping a food opens one editor for amount, unit, meal and day; Save writes them together.
+    const egg = { food_name: 'Whole Egg, Medium', assignedByCoach: true, mealSlot: 'Meal 1', dayType: '', unitMode: 'srv', srvQty: 2, srvUnitLabel: 'medium', servingG: 88, serving_size_g: 44, calories: 126, protein_g: 11, carbs_g: 0.8, fat_g: 8.8 };
+    await page.evaluate(async egg => {
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      showPage('nutrition'); openNutritionTools();
+      const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
+      window.__get = async () => ({ empty: false, size: 1, docs: [{ id: 'egg', data: () => egg }], forEach() {} });
+      await loadAssignedFoodsPanel();
+    }, egg);
+    await page.getByRole('button', { name: 'Edit Whole Egg, Medium' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Whole Egg, Medium' });
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#af-edit-kcal').textContent(), '126');
+    const amount = dialog.locator('#af-edit-amount');
+    await amount.fill('3');
+    assert.equal(await dialog.locator('#af-edit-kcal').textContent(), '189', 'nutrition follows the amount');
+    await dialog.getByRole('button', { name: 'Grams' }).click();
+    assert.equal(await amount.inputValue(), '132', 'switching unit keeps the same food amount');
+    await dialog.getByRole('button', { name: 'Servings' }).click();
+    assert.equal(await amount.inputValue(), '3');
+    await dialog.getByRole('button', { name: '3', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Rest Day' }).click();
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await page.waitForFunction(() => __writes.some(w => w.path === '/members/qa-client/mealLogs/egg'));
+    const saved = await page.evaluate(() => __writes.find(w => w.path === '/members/qa-client/mealLogs/egg').data);
+    assert.deepEqual(saved, { calories: 189, protein_g: 16.5, carbs_g: 1.2, fat_g: 13.2, servingG: 132, unitMode: 'srv', srvQty: 3, srvUnitLabel: 'medium', mealSlot: 'Meal 3', dayType: 'Rest Day' });
+    assert.equal(await dialog.isVisible(), false, 'editor closes after saving');
+  } },
   { id: 'coach-nutrition-facts-editor', file: 'coach.html', run: async page => {
     await coach(page);
     await page.evaluate(() => {

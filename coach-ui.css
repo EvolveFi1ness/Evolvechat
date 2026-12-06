@@ -2107,6 +2107,137 @@ html.evolve-ui body #assigned-foods-list .afr-remove {
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 html.evolve-ui body #assigned-foods-list .afr-remove:hover { color: var(--evolve-error); border-color: var(--evolve-error-dim); background: var(--evolve-error-dim); }
+/* Tapping a food's name opens its editor. */
+html.evolve-ui body #assigned-foods-list .afr-open {
+  display: grid; gap: 6px;
+  width: calc(100% + 16px); margin: -6px -8px 0; padding: 6px 8px;
+  border: 0; border-radius: 8px;
+  background: transparent;
+  color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+html.evolve-ui body #assigned-foods-list .afr-open:hover { background: var(--evolve-bg-sunken); }
+html.evolve-ui body #assigned-foods-list .afr-open:focus-visible { outline: 2px solid var(--evolve-orange); outline-offset: 0; }
+html.evolve-ui body #assigned-foods-list .afr-chevron { flex-shrink: 0; align-self: center; color: var(--evolve-text-tertiary); }
+
+/* Assigned food editor: bottom sheet on phones, centred panel on wider screens. */
+.af-edit {
+  width: min(480px, 100%);
+  max-height: min(92dvh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--evolve-border-strong);
+  border-radius: 16px;
+  background: var(--evolve-bg-raised);
+  color: var(--evolve-text-primary);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+  font-family: var(--font-body);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.af-edit::backdrop { background: rgba(8,10,14,0.6); }
+.af-edit[open] { animation: af-edit-in 220ms cubic-bezier(.2,.8,.2,1); }
+@keyframes af-edit-in { from { opacity: 0; transform: translateY(16px); } }
+@media (max-width: 600px) {
+  .af-edit { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .af-edit[open] { animation: none; } }
+.af-edit-form { display: grid; gap: 18px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+.af-edit-head { display: flex; align-items: flex-start; gap: 12px; }
+.af-edit-head > div { flex: 1; min-width: 0; }
+.af-edit-head h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.af-edit-head p { margin: 4px 0 0; color: var(--evolve-text-secondary); font-size: 13px; }
+.af-edit-head p:empty { display: none; }
+.af-edit-close {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; margin: -6px -8px 0 0;
+  border: 0; border-radius: 10px; background: transparent;
+  color: var(--evolve-text-secondary); cursor: pointer;
+}
+.af-edit-close:hover { background: var(--evolve-bg-sunken); color: var(--evolve-text-primary); }
+
+.af-edit-nutrition {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--evolve-bg-sunken);
+}
+.af-edit-kcal { display: grid; padding-right: 16px; border-right: 1px solid var(--evolve-border-strong); }
+.af-edit-kcal strong { font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.af-edit-kcal span { margin-top: 4px; color: var(--evolve-text-secondary); font-size: 12px; font-weight: 600; }
+.af-edit-macros { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.af-edit-macros div { display: grid; gap: 2px; }
+.af-edit-macros dt { color: var(--evolve-text-secondary); font-size: 12px; font-weight: 600; }
+.af-edit-macros dd { margin: 0; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.af-edit-macros div:nth-child(1) dd { color: var(--evolve-info); }
+.af-edit-macros div:nth-child(2) dd { color: var(--evolve-warning); }
+.af-edit-macros div:nth-child(3) dd { color: var(--evolve-error); }
+html[data-theme="dark"] .af-edit-macros div:nth-child(1) dd { color: #60A5FA; }
+html[data-theme="dark"] .af-edit-macros div:nth-child(2) dd { color: #FBBF24; }
+html[data-theme="dark"] .af-edit-macros div:nth-child(3) dd { color: #F87171; }
+
+.af-edit-field { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.af-edit-field legend { margin-bottom: 8px; padding: 0; color: var(--evolve-text-secondary); font-size: 13px; font-weight: 700; }
+.af-edit-amount-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.af-edit-stepper {
+  display: inline-flex;
+  border: 1px solid var(--evolve-border-strong); border-radius: 12px;
+  background: var(--evolve-bg-sunken); overflow: hidden;
+}
+.af-edit-stepper button {
+  display: grid; place-items: center;
+  width: 48px; min-height: 48px;
+  border: 0; background: transparent; color: var(--evolve-text-primary); cursor: pointer;
+}
+.af-edit-stepper button:hover { background: var(--evolve-orange-dim); color: var(--evolve-orange); }
+html.evolve-ui body .af-edit #af-edit-amount {
+  width: 76px; min-height: 48px; padding: 0 4px;
+  border: 0; border-inline: 1px solid var(--evolve-border-strong); border-radius: 0;
+  background: var(--evolve-bg-raised); color: var(--evolve-text-primary);
+  font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
+  appearance: textfield; -moz-appearance: textfield;
+}
+.af-edit #af-edit-amount::-webkit-inner-spin-button,
+.af-edit #af-edit-amount::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.af-edit-unit { min-width: 0; color: var(--evolve-text-secondary); font-size: 15px; font-weight: 700; }
+.af-edit-units { margin-left: auto; }
+@media (max-width: 600px) { .af-edit-units { width: 100%; margin-left: 0; } }
+.af-edit-hint { margin: 0; color: var(--evolve-text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.af-edit-hint.is-error { color: var(--evolve-error); font-weight: 600; }
+
+.af-edit-seg {
+  display: flex; gap: 4px; padding: 4px;
+  border: 1px solid var(--evolve-border-strong); border-radius: 12px;
+  background: var(--evolve-bg-sunken);
+}
+.af-edit-seg button {
+  flex: 1; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--evolve-text-secondary); font: inherit; font-size: 14px; font-weight: 700;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.af-edit-seg button:hover { color: var(--evolve-text-primary); }
+.af-edit-seg button[aria-pressed="true"] {
+  background: var(--evolve-bg-raised); color: var(--evolve-text-primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+}
+.af-edit-meals button { min-width: 44px; }
+
+.af-edit-foot { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.af-edit-foot button {
+  min-height: 48px; padding: 0 18px;
+  border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.af-edit-remove { margin-right: auto; border: 0; background: transparent; color: var(--evolve-error); padding-inline: 8px !important; }
+.af-edit-remove:hover { background: var(--evolve-error-dim); }
+.af-edit-cancel { border: 1px solid var(--evolve-border-strong); background: transparent; color: var(--evolve-text-primary); }
+.af-edit-save { border: 0; background: var(--evolve-text-primary); color: var(--evolve-bg-raised); }
+html[data-theme="dark"] .af-edit-save { color: #151D27; }
+.af-edit-save:disabled { opacity: .6; cursor: progress; }
+.af-edit :is(button, input):focus-visible { outline: 2px solid var(--evolve-orange); outline-offset: 2px; }
+.af-edit .af-edit-stepper :is(button, input):focus-visible { outline-offset: -2px; }
 /* Narrow rows: meal and day pickers share the full width under the amount. */
 @container (max-width: 430px) {
   html.evolve-ui body #assigned-foods-list .afr-meta { width: 100%; margin-left: 0; }
