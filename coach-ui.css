@@ -2238,6 +2238,69 @@ html[data-theme="dark"] .af-edit-save { color: #151D27; }
 .af-edit-save:disabled { opacity: .6; cursor: progress; }
 .af-edit :is(button, input):focus-visible { outline: 2px solid var(--evolve-orange); outline-offset: 2px; }
 .af-edit .af-edit-stepper :is(button, input):focus-visible { outline-offset: -2px; }
+/* Add-food panel: same parts as the assigned-food editor (.af-edit-*). */
+.fd-backdrop { position: fixed; inset: 0; z-index: 800; background: rgba(8,10,14,0.6); }
+.fd-sheet {
+  position: fixed; z-index: 801;
+  left: 50%; bottom: 0; transform: translateX(-50%);
+  width: min(480px, 100%); max-height: min(92dvh, 760px);
+  box-sizing: border-box;
+  border: 1px solid var(--evolve-border-strong); border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--evolve-bg-raised);
+  color: var(--evolve-text-primary);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+  font-family: var(--font-body);
+  overflow-y: auto; overscroll-behavior: contain;
+  animation: af-edit-in 220ms cubic-bezier(.2,.8,.2,1);
+}
+@media (min-width: 601px) {
+  .fd-sheet { top: 50%; bottom: auto; transform: translate(-50%, -50%); border-bottom: 1px solid var(--evolve-border-strong); border-radius: 16px; animation: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fd-sheet { animation: none; } }
+.fd-sheet .af-edit-head p { overflow-wrap: anywhere; }
+.fd-sheet #fd-context-label { color: var(--evolve-text-primary); font-weight: 700; }
+html.evolve-ui body .fd-sheet #fd-serving {
+  width: 76px; min-height: 48px; padding: 0 4px;
+  border: 0; border-inline: 1px solid var(--evolve-border-strong); border-radius: 0;
+  background: var(--evolve-bg-raised); color: var(--evolve-text-primary);
+  font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
+  outline: none; appearance: textfield; -moz-appearance: textfield;
+}
+.fd-sheet #fd-serving::-webkit-inner-spin-button,
+.fd-sheet #fd-serving::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+html.evolve-ui body .fd-sheet .af-edit-seg .fd-meal-slot-btn {
+  flex: 1; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--evolve-text-secondary);
+  font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: 0;
+  white-space: nowrap; box-shadow: none;
+}
+html.evolve-ui body .fd-sheet .af-edit-seg .fd-meal-slot-btn:hover { color: var(--evolve-text-primary); }
+html.evolve-ui body .fd-sheet .af-edit-seg .fd-meal-slot-btn.active {
+  background: var(--evolve-bg-raised); color: var(--evolve-text-primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+}
+.fd-sheet :is(button, input):focus-visible { outline: 2px solid var(--evolve-orange); outline-offset: 2px; }
+.fd-sheet .af-edit-stepper :is(button, input):focus-visible { outline-offset: -2px; }
+.fd-sheet .af-edit-hint:empty { display: none; }
+.fd-sheet .af-edit-foot .fd-add { flex: 1; }
+.fd-sheet .af-edit-foot .af-edit-cancel { flex: 0 0 auto; }
+
+.fd-plan-total {
+  padding: 14px 16px;
+  border: 1px solid var(--evolve-border-strong); border-radius: 12px;
+}
+.fd-plan-total-title { margin-bottom: 10px; color: var(--evolve-text-secondary); font-size: 13px; font-weight: 700; }
+.fd-plan-total-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.fd-plan-total-grid div { display: grid; gap: 2px; }
+.fd-plan-total-grid dt { color: var(--evolve-text-secondary); font-size: 12px; font-weight: 600; }
+.fd-plan-total-grid dd { margin: 0; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fd-plan-total-delta {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--evolve-border);
+  color: var(--evolve-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums;
+}
 /* Narrow rows: meal and day pickers share the full width under the amount. */
 @container (max-width: 430px) {
   html.evolve-ui body #assigned-foods-list .afr-meta { width: 100%; margin-left: 0; }

@@ -1275,7 +1275,7 @@ const cases = [
     });
     await page.locator('#fd-add-btn').click();
     await page.waitForFunction(() => !!window.__finishAssignment);
-    await page.locator('#food-detail-panel button[onclick="closeFoodDetail()"]') .click();
+    await page.locator('#food-detail-panel').getByRole('button', { name: 'Close' }).click();
     await page.evaluate(() => window.__finishAssignment());
     await page.waitForFunction(() => document.getElementById('fd-add-btn').disabled === false);
     assert.equal(await page.evaluate(() => window.__writes.filter(w => w.data?.food_name === 'QA assigned oats').length), 1);

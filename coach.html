@@ -6942,82 +6942,73 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 </style>
 
-<!-- ══ FOOD DETAIL PANEL ══ -->
-<div id="food-detail-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:800;" onclick="closeFoodDetail()"></div>
-<div id="food-detail-panel" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg2);border:1px solid var(--border);border-radius:20px 20px 0 0;z-index:801;box-sizing:border-box;">
-  <div style="display:flex;justify-content:center;padding:12px 0 0;"><div style="width:40px;height:4px;background:var(--border2);border-radius:4px;"></div></div>
-  <div style="display:flex;align-items:flex-start;justify-content:space-between;padding:14px 20px 10px;">
-    <div id="fd-name" style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--text);flex:1;min-width:0;"></div>
-    <button onclick="closeFoodDetail()" style="background:var(--bg3);border:1px solid var(--border);color:var(--muted);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:12px;">✕</button>
-  </div>
-  <div id="fd-macros" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 20px 14px;"></div>
-  <div style="padding:0 20px 10px;display:flex;gap:7px;">
-    <button id="fd-unit-g" class="fd-meal-slot-btn active" onclick="toggleFdUnit('g')" type="button">Grams</button>
-    <button id="fd-unit-srv" class="fd-meal-slot-btn" onclick="toggleFdUnit('srv')" type="button">Servings</button>
-  </div>
-  <div style="display:flex;align-items:center;gap:10px;padding:0 20px 6px;">
-    <button onclick="adjServing(-1)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">−</button>
-    <div style="flex:1;display:flex;align-items:center;gap:6px;">
-      <input id="fd-serving" type="number" min="0.5" step="1" oninput="updateFdMacros()" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font-size:15px;font-family:'Inter',sans-serif;outline:none;text-align:center;min-width:0;"/>
-      <span id="fd-unit-label" style="font-size:13px;color:var(--muted);min-width:14px;">g</span>
-    </div>
-    <button onclick="adjServing(1)" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">+</button>
-  </div>
-  <div id="fd-serving-hint" style="padding:0 20px 14px;font-size:11px;color:var(--muted);"></div>
-  <div style="padding:0 20px 10px;">
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Assigning to</div>
-    <div id="fd-context-label" style="font-size:13px;font-weight:600;color:var(--gold);">— select client above —</div>
-  </div>
-  <div style="padding:0 20px 14px;">
-    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;">Meal slot</div>
-    <div id="fd-meal-slots" style="display:flex;gap:7px;flex-wrap:wrap;">
-      <button class="fd-meal-slot-btn active" data-slot="Meal 1" onclick="selectFdMealSlot(this)">Meal 1</button>
-      <button class="fd-meal-slot-btn" data-slot="Meal 2" onclick="selectFdMealSlot(this)">Meal 2</button>
-      <button class="fd-meal-slot-btn" data-slot="Meal 3" onclick="selectFdMealSlot(this)">Meal 3</button>
-      <button class="fd-meal-slot-btn" data-slot="Meal 4" onclick="selectFdMealSlot(this)">Meal 4</button>
-      <button class="fd-meal-slot-btn" data-slot="Meal 5" onclick="selectFdMealSlot(this)">Meal 5</button>
-    </div>
-  </div>
-  <div style="padding:0 20px 14px;">
-    <div style="font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600;">Day type</div>
-    <div id="fd-day-types" style="display:flex;gap:7px;flex-wrap:wrap;">
-      <button class="fd-meal-slot-btn active" data-day="" onclick="selectFdDayType(this)">All Days</button>
-      <button class="fd-meal-slot-btn" data-day="Training Day" onclick="selectFdDayType(this)">Training Day</button>
-      <button class="fd-meal-slot-btn" data-day="Rest Day" onclick="selectFdDayType(this)">Rest Day</button>
-    </div>
-  </div>
-  <!-- ── Plan Total Preview ── -->
-  <div id="fd-plan-total-wrap" style="display:none;padding:0 20px 12px;">
-    <div style="background:rgba(255,90,43,0.06);border:1px solid rgba(255,90,43,0.18);border-radius:12px;padding:11px 14px;">
-      <div style="font-size:10px;font-weight:700;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4"/><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/></svg>
-        Plan total after adding
+<!-- ══ FOOD DETAIL PANEL (add a food from the database; same look as the assigned-food editor) ══ -->
+<div id="food-detail-backdrop" class="fd-backdrop" style="display:none;" onclick="closeFoodDetail()"></div>
+<div id="food-detail-panel" class="fd-sheet" role="dialog" aria-modal="true" aria-labelledby="fd-name" style="display:none;">
+  <div class="af-edit-form">
+    <header class="af-edit-head">
+      <div>
+        <h2 id="fd-name"></h2>
+        <p>Adding for <span id="fd-context-label">— select client above —</span></p>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;">
-        <div style="text-align:center;">
-          <div id="fd-pt-cal" style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--gold);line-height:1;">—</div>
-          <div style="font-size:9px;color:var(--muted);margin-top:2px;">kcal</div>
+      <button type="button" class="af-edit-close" onclick="closeFoodDetail()" aria-label="Close">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <section id="fd-macros" class="af-edit-nutrition" aria-live="polite" aria-label="Nutrition for this amount"></section>
+    <fieldset class="af-edit-field">
+      <legend>Amount</legend>
+      <div class="af-edit-amount-row">
+        <div class="af-edit-stepper">
+          <button type="button" onclick="adjServing(-1)" aria-label="Less">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+          </button>
+          <input id="fd-serving" type="number" inputmode="decimal" min="0.5" step="1" oninput="updateFdMacros()" aria-label="Amount" aria-describedby="fd-serving-hint"/>
+          <button type="button" onclick="adjServing(1)" aria-label="More">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
         </div>
-        <div style="text-align:center;">
-          <div id="fd-pt-p" style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:#60A5FA;line-height:1;">—</div>
-          <div style="font-size:9px;color:var(--muted);margin-top:2px;">Protein</div>
-        </div>
-        <div style="text-align:center;">
-          <div id="fd-pt-c" style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--gold);line-height:1;">—</div>
-          <div style="font-size:9px;color:var(--muted);margin-top:2px;">Carbs</div>
-        </div>
-        <div style="text-align:center;">
-          <div id="fd-pt-f" style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:#F87171;line-height:1;">—</div>
-          <div style="font-size:9px;color:var(--muted);margin-top:2px;">Fats</div>
+        <span id="fd-unit-label" class="af-edit-unit">g</span>
+        <div class="af-edit-seg af-edit-units" role="group" aria-label="Unit">
+          <button id="fd-unit-g" class="fd-meal-slot-btn active" onclick="toggleFdUnit('g')" type="button">Grams</button>
+          <button id="fd-unit-srv" class="fd-meal-slot-btn" onclick="toggleFdUnit('srv')" type="button">Servings</button>
         </div>
       </div>
-      <!-- This food's contribution -->
-      <div id="fd-pt-delta" style="margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,90,43,0.12);font-size:11px;color:var(--muted);text-align:center;"></div>
-    </div>
-  </div>
-
-  <div style="padding:0 20px 36px;">
-    <button id="fd-add-btn" onclick="assignFoodToClient()" style="width:100%;background:var(--gold);border:none;color:#0a0a0a;font-size:14px;font-weight:800;border-radius:12px;padding:14px;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:0.3px;">+ Assign to client</button>
+      <p id="fd-serving-hint" class="af-edit-hint"></p>
+    </fieldset>
+    <fieldset class="af-edit-field">
+      <legend>Meal</legend>
+      <div id="fd-meal-slots" class="af-edit-seg af-edit-meals">
+        <button type="button" class="fd-meal-slot-btn active" data-slot="Meal 1" onclick="selectFdMealSlot(this)" aria-label="Meal 1">1</button>
+        <button type="button" class="fd-meal-slot-btn" data-slot="Meal 2" onclick="selectFdMealSlot(this)" aria-label="Meal 2">2</button>
+        <button type="button" class="fd-meal-slot-btn" data-slot="Meal 3" onclick="selectFdMealSlot(this)" aria-label="Meal 3">3</button>
+        <button type="button" class="fd-meal-slot-btn" data-slot="Meal 4" onclick="selectFdMealSlot(this)" aria-label="Meal 4">4</button>
+        <button type="button" class="fd-meal-slot-btn" data-slot="Meal 5" onclick="selectFdMealSlot(this)" aria-label="Meal 5">5</button>
+      </div>
+    </fieldset>
+    <fieldset class="af-edit-field">
+      <legend>Day</legend>
+      <div id="fd-day-types" class="af-edit-seg">
+        <button type="button" class="fd-meal-slot-btn active" data-day="" onclick="selectFdDayType(this)">All Days</button>
+        <button type="button" class="fd-meal-slot-btn" data-day="Training Day" onclick="selectFdDayType(this)">Training Day</button>
+        <button type="button" class="fd-meal-slot-btn" data-day="Rest Day" onclick="selectFdDayType(this)">Rest Day</button>
+      </div>
+    </fieldset>
+    <!-- Plan total after adding this food -->
+    <section id="fd-plan-total-wrap" class="fd-plan-total" style="display:none;" aria-label="Plan total after adding">
+      <div class="fd-plan-total-title">Plan total after adding</div>
+      <dl class="fd-plan-total-grid">
+        <div><dt>kcal</dt><dd id="fd-pt-cal">—</dd></div>
+        <div><dt>Protein</dt><dd id="fd-pt-p">—</dd></div>
+        <div><dt>Carbs</dt><dd id="fd-pt-c">—</dd></div>
+        <div><dt>Fat</dt><dd id="fd-pt-f">—</dd></div>
+      </dl>
+      <div id="fd-pt-delta" class="fd-plan-total-delta"></div>
+    </section>
+    <footer class="af-edit-foot">
+      <button type="button" class="af-edit-cancel" onclick="closeFoodDetail()">Cancel</button>
+      <button type="button" id="fd-add-btn" class="af-edit-save fd-add" onclick="assignFoodToClient()">Add to plan</button>
+    </footer>
   </div>
 </div>
 
@@ -16923,7 +16914,7 @@ function updateFdUnitToggleUI() {
   const lbl  = document.getElementById('fd-unit-label');
   if (gBtn) gBtn.classList.toggle('active', fdUnitMode === 'g');
   if (sBtn) sBtn.classList.toggle('active', fdUnitMode === 'srv');
-  if (lbl)  lbl.textContent = fdUnitMode === 'g' ? 'g' : '×';
+  if (lbl)  lbl.textContent = fdUnitMode === 'g' ? 'g' : (foodDbSelected ? fdServingUnitName(foodDbSelected) : 'serving');
   const hint = document.getElementById('fd-serving-hint');
   if (hint) {
     if (fdUnitMode === 'srv' && foodDbSelected) {
@@ -16955,14 +16946,16 @@ function renderFdMacros(food, servingG) {
   const macrosEl = document.getElementById('fd-macros');
   if (macrosEl) {
     macrosEl.innerHTML = `
-      <div class="fdm-chip"><div class="fdm-val" style="color:#4ADE80">${cal}</div><div class="fdm-lbl">kcal</div></div>
-      <div class="fdm-chip"><div class="fdm-val" style="color:#60A5FA">${p}g</div><div class="fdm-lbl">Protein</div></div>
-      <div class="fdm-chip"><div class="fdm-val" style="color:var(--gold)">${c}g</div><div class="fdm-lbl">Carbs</div></div>
-      <div class="fdm-chip"><div class="fdm-val" style="color:#F87171">${f}g</div><div class="fdm-lbl">Fats</div></div>
-    `;
+      <div class="af-edit-kcal"><strong>${cal}</strong><span>kcal</span></div>
+      <dl class="af-edit-macros">
+        <div><dt>Protein</dt><dd>${Math.round(p)}g</dd></div>
+        <div><dt>Carbs</dt><dd>${Math.round(c)}g</dd></div>
+        <div><dt>Fat</dt><dd>${Math.round(f)}g</dd></div>
+      </dl>`;
   }
   const addBtn = document.getElementById('fd-add-btn');
-  if (addBtn) addBtn.textContent = `+ Add ${cal}kcal to Meal`;
+  const slot = document.querySelector('#fd-meal-slots .fd-meal-slot-btn.active')?.dataset.slot || 'Meal 1';
+  if (addBtn && !addBtn.disabled) addBtn.textContent = `Add to ${slot} · ${cal} kcal`;
   // Update plan-total preview
   updatePlanTotalPreview(cal, p, c, f);
 }
@@ -16990,6 +16983,7 @@ function adjServing(delta) {
 function selectFdMealSlot(btn) {
   document.querySelectorAll('#fd-meal-slots .fd-meal-slot-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  updateFdMacros(); // the Add button names the meal
 }
 
 // Day Type (Rest Day / Training Day / All Days) for the food currently being assigned.
@@ -17773,7 +17767,7 @@ function updateFdContextLabel() {
   if (!clientSel?.value) {
     lbl.textContent = '— select client above —';
   } else {
-    lbl.textContent = '→ ' + clientName;
+    lbl.textContent = clientName;
   }
 }
 
@@ -17842,7 +17836,7 @@ async function assignFoodToClient() {
   } catch(e) {
     showToast('Error: ' + e.message);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '+ Assign to Client'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Add to plan'; if (foodDbSelected) updateFdMacros(); }
   }
 }
 
@@ -20708,6 +20702,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=17">
+  <link rel="stylesheet" href="coach-ui.css?v=18">
   </body>
   </html>
