@@ -18074,19 +18074,8 @@ async function loadAssignedFoodsPanel() {
                   <button type="button" id="afg-save-${id}" class="afr-save" style="display:none"
                     onclick="coachUpdateAssignedFoodGrams('${clientUid}','${id}',${qty},'${isSrv ? 'srv' : 'g'}')">Save</button>
                 </div>
-                <div class="afr-meta">
-                  <select class="afr-select afr-meal" aria-label="Meal for ${nameAttr}" data-saved-meal="${meal}"
-                    onchange="coachUpdateAssignedFoodMeal('${clientUid}','${id}',this)">
-                    ${MEAL_ORDER.map(m => `<option value="${m}" ${m === meal ? 'selected' : ''}>${m}</option>`).join('')}
-                  </select>
-                  <select class="afr-select afr-day" aria-label="Day type for ${nameAttr}" title="Change day type (saves automatically)"
-                    data-saved-day-type="${escapeAttr(item.dayType || '')}" data-day="${escapeAttr(item.dayType || '')}"
-                    onchange="coachUpdateAssignedFoodDayType('${clientUid}','${id}',this)">
-                    ${['', 'Training Day', 'Rest Day'].map(dt => `<option value="${dt}" ${(item.dayType || '') === dt ? 'selected' : ''}>${dayTypeLabel(dt)}</option>`).join('')}
-                  </select>
-                  <button type="button" class="afr-remove" aria-label="Remove ${nameAttr}" title="Remove food"
-                    onclick="coachDeleteAssignedFood('${clientUid}','${id}')">${ICON('<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>')}</button>
-                </div>
+                <button type="button" class="afr-remove" aria-label="Remove ${nameAttr}" title="Remove food"
+                  onclick="coachDeleteAssignedFood('${clientUid}','${id}')">${ICON('<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>')}</button>
               </div>
             </div>`;
           }).join('')}
@@ -18098,29 +18087,6 @@ async function loadAssignedFoodsPanel() {
   } catch(e) {
     if (token !== _assignedFoodsLoadToken) return;
     if (list) list.innerHTML = `<div style="color:var(--red);font-size:13px;">Error: ${escapeHtml(e.message)}</div>`;
-  }
-}
-
-async function coachUpdateAssignedFoodDayType(clientUid, logId, select) {
-  const dayType = select.value;
-  const previousDayType = select.dataset.savedDayType || '';
-  if (!['', 'Training Day', 'Rest Day'].includes(dayType) || dayType === previousDayType) return;
-  select.disabled = true;
-  try {
-    await db.collection('members').doc(clientUid).collection('mealLogs').doc(logId).update({ dayType });
-    select.dataset.savedDayType = dayType;
-    if (window._foodLogsCache) delete window._foodLogsCache[clientUid];
-    if (window._checkinMlCache) delete window._checkinMlCache[clientUid];
-    window._planTotals = { cal: 0, p: 0, c: 0, f: 0, loaded: false };
-    showToast('Day type updated → ' + dayTypeLabel(dayType));
-    if (document.getElementById('nutr-assign-client')?.value === clientUid) {
-      await loadAssignedFoodsPanel();
-    }
-  } catch(e) {
-    select.value = previousDayType;
-    showToast('Error: ' + e.message);
-  } finally {
-    select.disabled = false;
   }
 }
 
@@ -18389,26 +18355,6 @@ async function saveAssignedFoodEditor() {
     showToast('Error: ' + err.message);
   } finally {
     btn.disabled = false; btn.textContent = 'Save changes';
-  }
-}
-
-async function coachUpdateAssignedFoodMeal(clientUid, logId, select) {
-  const mealSlot = select.value;
-  const previous = select.dataset.savedMeal || 'Meal 1';
-  if (!/^Meal [1-5]$/.test(mealSlot) || mealSlot === previous) return;
-  select.disabled = true;
-  try {
-    await db.collection('members').doc(clientUid).collection('mealLogs').doc(logId).update({ mealSlot });
-    select.dataset.savedMeal = mealSlot;
-    if (window._foodLogsCache) delete window._foodLogsCache[clientUid];
-    if (window._checkinMlCache) delete window._checkinMlCache[clientUid];
-    showToast('Moved to ' + mealSlot);
-    if (document.getElementById('nutr-assign-client')?.value === clientUid) await loadAssignedFoodsPanel();
-  } catch(e) {
-    select.value = previous;
-    showToast('Error: ' + e.message);
-  } finally {
-    select.disabled = false;
   }
 }
 
@@ -20702,6 +20648,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=18">
+  <link rel="stylesheet" href="coach-ui.css?v=20">
   </body>
   </html>

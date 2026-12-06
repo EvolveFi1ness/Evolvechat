@@ -2007,7 +2007,7 @@ html.evolve-ui body #assigned-foods-list .afr-group {
   background: var(--evolve-bg-raised);
   overflow: hidden;
 }
-html.evolve-ui body #assigned-foods-list .afr { display: grid; gap: 6px; padding: 14px 16px; container-type: inline-size; }
+html.evolve-ui body #assigned-foods-list .afr { display: grid; gap: 6px; padding: 14px 16px; }
 html.evolve-ui body #assigned-foods-list .afr + .afr { border-top: 1px solid var(--evolve-border); }
 html.evolve-ui body #assigned-foods-list .afr-top { display: flex; align-items: baseline; gap: 10px; }
 html.evolve-ui body #assigned-foods-list .assigned-food-name {
@@ -2063,7 +2063,7 @@ html.evolve-ui body #assigned-foods-list .afr-qty {
 }
 html.evolve-ui body #assigned-foods-list .afr-qty::-webkit-inner-spin-button,
 html.evolve-ui body #assigned-foods-list .afr-qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-html.evolve-ui body #assigned-foods-list :is(.afr-step,.afr-qty,.afr-select,.afr-save,.afr-remove):focus-visible {
+html.evolve-ui body #assigned-foods-list :is(.afr-step,.afr-qty,.afr-save,.afr-remove):focus-visible {
   outline: 2px solid var(--evolve-orange) !important;
   outline-offset: -2px;
 }
@@ -2079,28 +2079,10 @@ html.evolve-ui body #assigned-foods-list .afr-save {
 }
 html.evolve-ui[data-theme="dark"] body #assigned-foods-list .afr-save { color: #151D27; }
 html.evolve-ui body #assigned-foods-list .afr-save:disabled { opacity: .6; cursor: progress; }
-html.evolve-ui body #assigned-foods-list .afr-meta { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-html.evolve-ui body #assigned-foods-list .afr-select {
-  width: auto !important; max-width: 128px;
-  min-height: 36px !important; height: 36px; padding: 0 8px !important;
-  border: 1px solid var(--evolve-border-strong) !important;
-  border-radius: 8px !important;
-  background: var(--evolve-bg-raised) !important;
-  color: var(--evolve-text-secondary) !important;
-  font-size: 13px !important; font-weight: 600 !important;
-  box-shadow: none !important;
-  cursor: pointer;
-}
-html.evolve-ui body #assigned-foods-list .afr-select option { background: var(--evolve-bg-raised); color: var(--evolve-text-primary); }
-html.evolve-ui body #assigned-foods-list .afr-day[data-day="Training Day"] { color: var(--evolve-success) !important; }
-html.evolve-ui body #assigned-foods-list .afr-day[data-day="Rest Day"] { color: var(--evolve-info) !important; }
-html.evolve-ui[data-theme="dark"] body #assigned-foods-list .afr-day[data-day="Training Day"] { color: #4ADE80 !important; }
-html.evolve-ui[data-theme="dark"] body #assigned-foods-list .afr-day[data-day="Rest Day"] { color: #60A5FA !important; }
-html.evolve-ui body #assigned-foods-list .afr-select:disabled { opacity: .6; cursor: progress; }
 html.evolve-ui body #assigned-foods-list .afr-remove {
-  display: grid; place-items: center;
-  width: 36px; height: 36px; padding: 0;
-  border: 1px solid transparent; border-radius: 8px;
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 40px; height: 40px; padding: 0;
+  border: 1px solid transparent; border-radius: 10px;
   background: transparent;
   color: var(--evolve-text-tertiary);
   cursor: pointer;
@@ -2300,11 +2282,6 @@ html.evolve-ui body .fd-sheet .af-edit-seg .fd-meal-slot-btn.active {
   margin-top: 10px; padding-top: 10px;
   border-top: 1px solid var(--evolve-border);
   color: var(--evolve-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums;
-}
-/* Narrow rows: meal and day pickers share the full width under the amount. */
-@container (max-width: 430px) {
-  html.evolve-ui body #assigned-foods-list .afr-meta { width: 100%; margin-left: 0; }
-  html.evolve-ui body #assigned-foods-list .afr-select { flex: 1; max-width: none; }
 }
 html.evolve-ui body #assigned-foods-list .afr.is-logged { background: var(--evolve-bg-sunken); }
 html.evolve-ui body #assigned-foods-list .afr.is-logged .assigned-food-name { color: var(--evolve-text-secondary); }

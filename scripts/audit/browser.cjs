@@ -209,9 +209,12 @@ async function main() {
             ] });
             await loadAssignedFoodsPanel();
           });
-          const select = page.locator('#assigned-foods-list select.afr-day');
-          assert.equal(await select.count(), 1, 'only pending food is editable');
-          await select.selectOption('Rest Day');
+          const edit = page.locator('#assigned-foods-list .afr-open');
+          assert.equal(await edit.count(), 1, 'only pending food is editable');
+          await edit.click();
+          const editor = page.locator('#af-edit-dialog');
+          await editor.getByRole('button', { name: 'Rest Day' }).click();
+          await editor.getByRole('button', { name: 'Save changes' }).click();
           await page.waitForFunction(() => window.__writes.some(write => write.data?.dayType === 'Rest Day'));
           assert.equal(await page.evaluate(() => document.querySelector('#assigned-foods-list oats')), null, 'food names are escaped');
           const a = await page.locator('#assigned-foods-list').boundingBox();

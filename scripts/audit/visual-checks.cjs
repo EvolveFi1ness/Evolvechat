@@ -216,8 +216,8 @@ async function main() {
     await page.screenshot({ path: path.join(output, `${phase}-coach-${width}-${theme}.png`), animations: 'disabled' });
     if (phase !== 'before') {
      const name = await page.locator('.assigned-food-name').first().boundingBox();
-     const day = await page.locator('#assigned-foods-list select').first().boundingBox();
-     assert.ok(name.y + name.height <= day.y + 1, 'day control does not squeeze the food name');
+     const amount = await page.locator('#assigned-foods-list .afr-stepper').first().boundingBox();
+     assert.ok(name.y + name.height <= amount.y + 1, 'amount control does not squeeze the food name');
     }
    }
    await page.locator('#fd-collapse-btn').click();

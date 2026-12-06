@@ -1349,11 +1349,11 @@ const cases = [
     await page.waitForFunction(() => __writes.some(w => w.path === '/members/qa-client/mealLogs/egg'));
     const saved = await page.evaluate(() => __writes.find(w => w.path === '/members/qa-client/mealLogs/egg').data);
     assert.deepEqual(saved, { srvQty: 3, servingG: 132, calories: 189, protein_g: 16.5, carbs_g: 1.2, fat_g: 13.2 });
-    // Stepper and moving to another meal, without deleting and re-adding.
+    // The row keeps a quick stepper and remove; meal and day live in the tap-to-edit popup.
     await page.getByRole('button', { name: 'More Whole Egg, Medium' }).click();
     assert.equal(await box.inputValue(), '2.5', 'one tap adds half a serving');
-    await page.locator('select.afr-meal').selectOption('Meal 3');
-    await page.waitForFunction(() => __writes.some(w => w.data?.mealSlot === 'Meal 3'));
+    assert.equal(await page.locator('#assigned-foods-list select').count(), 0, 'no pickers on the row');
+    assert.equal(await page.getByRole('button', { name: 'Remove Whole Egg, Medium' }).count(), 1, 'quick remove stays on the row');
   } },
   { id: 'coach-assigned-food-editor', file: 'coach.html', run: async page => {
     // Tapping a food opens one editor for amount, unit, meal and day; Save writes them together.

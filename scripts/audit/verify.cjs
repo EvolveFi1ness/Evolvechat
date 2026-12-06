@@ -243,30 +243,6 @@ test('nutrition reads deduplicate by account and date without dropping a new day
   assert.equal(ctx.nutrFoodLogs['2026-10-27'], undefined);
 });
 
-test('assigned-food updates change only day type and roll back failed saves', async () => {
-  let fail = false; const writes = [];
-  const ctx = context({
-    db: { collection() { return this; }, doc() { return this; }, async update(data) {
-      if (fail) throw Error('Denied'); writes.push(JSON.parse(JSON.stringify(data)));
-    } }, document: { getElementById: () => ({ value: 'client' }) },
-    showToast() {}, async loadAssignedFoodsPanel() {},
-    window: { _foodLogsCache: { client: 1 }, _checkinMlCache: { client: 1 } }
-  });
-  load(ctx, 'coach.html', 'dayTypeLabel', 'coachUpdateAssignedFoodDayType');
-  for (const [from, to] of [['', 'Rest Day'], ['Rest Day', 'Training Day'], ['Training Day', '']]) {
-    const select = { value: to, dataset: { savedDayType: from } };
-    await ctx.coachUpdateAssignedFoodDayType('client', 'food', select);
-    assert.deepEqual(writes.at(-1), { dayType: to });
-    assert.equal(select.disabled, false);
-  }
-  assert.equal(ctx.window._foodLogsCache.client, undefined);
-  fail = true;
-  const select = { value: 'Rest Day', dataset: { savedDayType: '' } };
-  await ctx.coachUpdateAssignedFoodDayType('client', 'food', select);
-  assert.equal(select.value, '');
-  assert.equal(select.disabled, false);
-});
-
 test('assigned foods respect the selected day even when it has no specific foods', () => {
   const nodes = { 'nutr-assigned-plan': {}, 'nutr-macro-chips': {} };
   const training = { dayType: 'Training Day', planName: 'Training target', calories: 2300 };
