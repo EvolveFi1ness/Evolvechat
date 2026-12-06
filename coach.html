@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=13"></script>
+  <script src="shared.js?v=14"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -8104,7 +8104,8 @@ function loadAllClients() {
   // have a 'status' field set, and Firestore excludes docs where the filtered
   // field is missing. Filtering is done in JS below instead.
   clientsUnsub = db.collection('members').onSnapshot(snap => {
-    const all = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    // The record ID wins: a client can edit the stored uid field, so never let it redirect coach actions.
+    const all = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
     // Rejected signups and permanently-deleted clients are hidden everywhere —
     // the coach already declined/deleted them. They live on in Firestore so they
     // can still be recovered later from recovery.html, just not in this dashboard.
@@ -8409,16 +8410,16 @@ function _clientCardHTML(c, online, lastSeen, lastLogin) {
         </div>
       </div>
       <div class="client-stats" role="group" aria-label="Client stats">
-        <div class="cs-item" role="status"><div class="cs-val">${c.attendanceCount||0}</div><div class="cs-lbl">Sessions</div></div>
-        <div class="cs-item" role="status"><div class="cs-val">${c.age||'—'}</div><div class="cs-lbl">Age</div></div>
-        <div class="cs-item" role="status"><div class="cs-val">${c.weightKg||'—'}</div><div class="cs-lbl before">Before</div></div>
+        <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(String(c.attendanceCount||0))}</div><div class="cs-lbl">Sessions</div></div>
+        <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(c.age||'—')}</div><div class="cs-lbl">Age</div></div>
+        <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(c.weightKg||'—')}</div><div class="cs-lbl before">Before</div></div>
         <div class="cs-item" role="status"><div class="cs-val ${(() => {
           const cur = c.currentWeightKg;
           const orig = c.weightKg;
           if (cur && orig && cur < orig) return 'current-weight';
           if (cur && orig && cur > orig) return 'current-weight up';
           return 'current-weight';
-        })()}">${c.currentWeightKg || c.weightKg || '—'}</div><div class="cs-lbl current ${(() => {
+        })()}">${escapeHtml(c.currentWeightKg || c.weightKg || '—')}</div><div class="cs-lbl current ${(() => {
           const cur = c.currentWeightKg;
           const orig = c.weightKg;
           if (cur && orig && cur > orig) return 'up';
@@ -8577,23 +8578,27 @@ function timeAgo(date) {
 }
 
 // ── DASHBOARD STATS ───────────────────────────────────────────
-// FIX (perf): This used to loop over every client and run 2 subcollection
-// queries each (workoutLogs limit 30 + progressPhotos limit 50), re-fired
-// every 15s by the presence watchdog. For N clients that was 2N full
-// document-downloading queries every 15 seconds, forever — the main cause
-// of slow/heavy loads. Now it uses collectionGroup() + count() aggregation
-// queries, which return just a number without downloading any documents,
-// so this is now ~3 cheap queries total regardless of client count. It's
-// also throttled so it only actually hits the network once per
-// STATS_REFRESH_MS instead of every watchdog tick.
+// Four exact counts across every client, one request each, throttled to once
+// per STATS_REFRESH_MS. Date-range counts need the collection-group index on
+// workoutLogs.completedAt (firestore.indexes.json).
 //
-// NOTE: collectionGroup() queries need "Collection Group" scope enabled for
-// each subcollection ID in the Firestore console (Indexes tab). The first
-// time this runs, if you see a "failed-precondition" error in the console,
-// Firestore's error message includes a direct link to auto-create the
-// needed index — just click it once per collection ("workoutLogs",
-// "progressPhotos"). Falls back to the old per-client scan automatically
-// if collection-group queries aren't available yet.
+// shortcut: the compat SDK has no count(), so this calls Firestore's REST
+// aggregation endpoint with the coach's sign-in token (rules still apply).
+// Move to getCountFromServer() if the app ever switches to the modular SDK.
+async function firestoreCount(collectionId, filters = []) {
+  const token = await auth.currentUser.getIdToken();
+  const parts = filters.map(([field, op, date]) => ({ fieldFilter: { field: { fieldPath: field }, op, value: { timestampValue: date.toISOString() } } }));
+  const where = parts.length > 1 ? { compositeFilter: { op: 'AND', filters: parts } } : parts[0];
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runAggregationQuery`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId, allDescendants: true }], where }, aggregations: [{ alias: 'n', count: {} }] } })
+  });
+  if (!res.ok) throw new Error(`count ${collectionId}: HTTP ${res.status}`);
+  const [row] = await res.json();
+  return Number(row?.result?.aggregateFields?.n?.integerValue) || 0;
+}
+
 const STATS_REFRESH_MS = 60000; // only refetch from network at most once a minute
 let _lastStatsFetch = 0;
 let _statsFetchInFlight = false;
@@ -8658,28 +8663,25 @@ async function updateDashboardStats(force) {
   _lastStatsFetch = now;
 
   const today = new Date(); today.setHours(0,0,0,0);
-  const todayTs = firebase.firestore.Timestamp.fromDate(today);
   const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayTs = firebase.firestore.Timestamp.fromDate(yesterday);
 
   const timeoutMs = 10000;
   try {
     try {
-      const [totalLogsSnap, todayLogsSnap, yesterdayLogsSnap, totalPhotosSnap] = await withTimeout(Promise.all([
-        db.collectionGroup('workoutLogs').count().get(),
-        db.collectionGroup('workoutLogs').where('completedAt', '>=', todayTs).count().get(),
-        db.collectionGroup('workoutLogs').where('completedAt', '>=', yesterdayTs).where('completedAt', '<', todayTs).count().get(),
-        db.collectionGroup('progressPhotos').count().get(),
+      const [totalLogs, todayLogs, yesterdayLogs, totalPhotos] = await withTimeout(Promise.all([
+        firestoreCount('workoutLogs'),
+        firestoreCount('workoutLogs', [['completedAt', 'GREATER_THAN_OR_EQUAL', today]]),
+        firestoreCount('workoutLogs', [['completedAt', 'GREATER_THAN_OR_EQUAL', yesterday], ['completedAt', 'LESS_THAN', today]]),
+        firestoreCount('progressPhotos'),
       ]), timeoutMs, 'stats count batch');
-      animateStatValue('stat-active-today', todayLogsSnap.data().count);
-      animateStatValue('stat-workouts-logged', totalLogsSnap.data().count);
-      animateStatValue('stat-photos', totalPhotosSnap.data().count);
-      _dashYesterdayLogs = yesterdayLogsSnap.data().count;
-      window._statsFallbackCache = { totalLogs: totalLogsSnap.data().count, todayLogs: todayLogsSnap.data().count, yesterdayLogs: yesterdayLogsSnap.data().count, totalPhotos: totalPhotosSnap.data().count, ts: Date.now() };
-      try { localStorage.setItem('coach_stats_cache', JSON.stringify(window._statsFallbackCache)); } catch(_) {}
+      animateStatValue('stat-active-today', todayLogs);
+      animateStatValue('stat-workouts-logged', totalLogs);
+      animateStatValue('stat-photos', totalPhotos);
+      _dashYesterdayLogs = yesterdayLogs;
+      try { localStorage.setItem('coach_stats_cache', JSON.stringify({ totalLogs, todayLogs, yesterdayLogs, totalPhotos })); } catch(_) {}
     } catch (e) {
-      console.warn('[COACH] collectionGroup count() unavailable/timed out, falling back to per-client scan:', e.code || '', e.message || e);
-      await _updateDashboardStatsFallback(today, yesterday);
+      // Keep the cached numbers on screen; the next refresh tries again.
+      console.warn('[COACH] dashboard counts unavailable:', e.message || e);
     }
   } finally {
     // Always un-wedge the throttle — a hung primary batch must not disable
@@ -8707,10 +8709,9 @@ async function updateDashboardStats(force) {
   let _feedRendered = false;
   const _safeRenderFeed = (acts) => { if (!_feedRendered) { _feedRendered = true; _renderActivityFeed(feed, acts); } };
   setTimeout(() => { if (!_feedRendered) { _feedRendered = true; _renderActivityFeed(feed, []); } }, 12000);
-  // Use limit() without orderBy to avoid needing a composite index.
-  // Sort client-side by completedAt descending.
+  // Newest first across all clients (collection-group index on completedAt, see firestore.indexes.json).
   withTimeout(
-    db.collectionGroup('workoutLogs').limit(20).get(),
+    db.collectionGroup('workoutLogs').orderBy('completedAt', 'desc').limit(6).get(),
     timeoutMs, 'activity feed'
   ).then(recent => {
     const activities = recent.docs.map(doc => {
@@ -8718,11 +8719,7 @@ async function updateDashboardStats(force) {
       const c = allClients.find(cl => cl.uid === uid) || {};
       const d = doc.data();
       return { name: `${c.firstName||''} ${c.lastName||''}`.trim() || 'A client', action: 'logged '+d.workoutName, ts: d.completedAt };
-    }).sort((a,b) => {
-      const ta = a.ts?.seconds || a.ts?._seconds || 0;
-      const tb = b.ts?.seconds || b.ts?._seconds || 0;
-      return tb - ta;
-    }).slice(0, 6);
+    });
     _safeRenderFeed(activities);
   }).catch(async (e) => {
     console.warn('[COACH] collectionGroup activity feed failed, falling back:', e.code || '', e.message || '');
@@ -8744,55 +8741,6 @@ function _renderActivityFeed(feed, activities) {
         <div class="ract-time">${fmtDate(a.ts)}</div>
       </div>`).join('');
   }
-}
-
-// Fallbacks preserve old behavior exactly, only used if collection-group
-// indexes haven't been enabled yet in the Firebase console.
-async function _updateDashboardStatsFallback(today, yesterday) {
-  // Use cached result if available (avoids re-running 2N queries every watchdog tick)
-  if (window._statsFallbackCache && Date.now() - window._statsFallbackCache.ts < 60000) {
-    const c = window._statsFallbackCache;
-    animateStatValue('stat-active-today', c.todayLogs);
-    animateStatValue('stat-workouts-logged', c.totalLogs);
-    animateStatValue('stat-photos', c.totalPhotos);
-    _dashYesterdayLogs = c.yesterdayLogs;
-    return;
-  }
-  let totalLogs=0, todayLogs=0, yesterdayLogs=0, totalPhotos=0;
-  // Batch in groups of 5 to avoid saturating Firestore connections.
-  // The whole batch is deadline-wrapped: a wedged channel yields partial
-  // counts (rendered immediately) instead of hanging the cards forever.
-  // Cap the scan: fallback counts are estimates anyway, and an unbounded
-  // per-client fan-out bills 2 reads per client on every dashboard load.
-  const _scanClients = allClients.slice(0, 40);
-  try {
-    await withTimeout((async () => {
-      for (let i = 0; i < _scanClients.length; i += 5) {
-        const batch = _scanClients.slice(i, i + 5);
-        await Promise.all(batch.map(async c => {
-          try {
-            const logs = await withTimeout(db.collection('members').doc(c.uid).collection('workoutLogs').limit(30).get(), 8000, 'fallback logs '+c.uid);
-            logs.forEach(l => {
-              totalLogs++;
-              const d = l.data().completedAt?.toDate?.();
-              if (d && d >= today) todayLogs++;
-              else if (d && yesterday && d >= yesterday && d < today) yesterdayLogs++;
-            });
-            const photos = await withTimeout(db.collection('members').doc(c.uid).collection('progressPhotos').limit(50).get(), 8000, 'fallback photos '+c.uid);
-            totalPhotos += photos.size;
-          } catch(_) {}
-        }));
-      }
-    })(), 20000, 'stats fallback loop');
-  } catch (e) {
-    console.warn('[COACH] stats per-client fallback timed out; using partial counts:', e.message);
-  }
-  window._statsFallbackCache = { totalLogs, todayLogs, yesterdayLogs, totalPhotos, ts: Date.now() };
-  try { localStorage.setItem('coach_stats_cache', JSON.stringify(window._statsFallbackCache)); } catch(_) {}
-  animateStatValue('stat-active-today', todayLogs);
-  animateStatValue('stat-workouts-logged', totalLogs);
-  animateStatValue('stat-photos', totalPhotos);
-  _dashYesterdayLogs = yesterdayLogs;
 }
 
 // ── Dashboard hero summary sentence ("N workouts logged yesterday. N signups
@@ -8891,13 +8839,13 @@ function renderClientProfileDetails(client) {
   document.getElementById('m-info-grid').innerHTML = [
     ['Name', `${escapeHtml(client.firstName||'')} ${escapeHtml(client.lastName||'')}`],
     ['Email', escapeHtml(client.email||'—')],
-    ['Age', client.age ? client.age+' years' : '—'],
+    ['Age', client.age ? escapeHtml(client.age+' years') : '—'],
     ['Plan', escapeHtml((client.plan||'free').toUpperCase())],
-    ['Height', client.heightCm ? client.heightCm+' cm' : '—'],
+    ['Height', client.heightCm ? escapeHtml(client.heightCm+' cm') : '—'],
     ['Weight (Start)', escapeHtml(client.weightDisplay||'—')],
-    ['Weight (Current)', client.currentWeightKg ? client.currentWeightKg + ' kg' + (client.currentWeightDate ? ' · ' + client.currentWeightDate : '') : '—'],
+    ['Weight (Current)', client.currentWeightKg ? escapeHtml(client.currentWeightKg + ' kg' + (client.currentWeightDate ? ' · ' + client.currentWeightDate : '')) : '—'],
     ['BMI', bmi],
-    ['Sessions', client.attendanceCount||0],
+    ['Sessions', escapeHtml(String(client.attendanceCount||0))],
     ['Goal', client.goal ? escapeHtml(client.goal.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())) : '—'],
     ['Member Since', fmtDate(client.memberSince)]
   ].map(([l,v])=>`<div class="info-box"><div class="info-lbl">${l}</div><div class="info-val">${v}</div></div>`).join('');
@@ -9153,9 +9101,9 @@ async function loadClientLogs(uid) {
         timeStr:   timeStr,
         shortDate: dayKey, // will be updated below after dedup check
         name:      l.workoutName || '—',
-        volume:    l.totalVolume || 0,
-        reps:      l.totalReps   || 0,
-        sets:      l.totalSets   || 0,
+        volume:    Number(l.totalVolume) || 0, // client-written: numbers only, never markup
+        reps:      Number(l.totalReps)   || 0,
+        sets:      Number(l.totalSets)   || 0,
         isoDate:   l.completedAt?.toDate ? localDateKey(l.completedAt.toDate()) : (l.date||''),
       });
 
@@ -10007,7 +9955,7 @@ async function loadClientCheckins(uid) {
     const wellnessContent = (lEn||lSl||lNu||lWo)
       ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Energy</div>${stars(lEn?.val)}</div>
-          <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Sleep</div>${lSl?`<span style="font-size:15px;font-weight:700;color:var(--text)">${lSl.val}h</span>`:'<span style="color:rgba(var(--line-r),var(--line-g),var(--line-b),0.2)">Not recorded</span>'}</div>
+          <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Sleep</div>${lSl?`<span style="font-size:15px;font-weight:700;color:var(--text)">${escapeHtml(lSl.val)}h</span>`:'<span style="color:rgba(var(--line-r),var(--line-g),var(--line-b),0.2)">Not recorded</span>'}</div>
           <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Nutrition</div>${stars(lNu?.val)}</div>
           <div><div style="font-size:10px;color:var(--muted);margin-bottom:4px">Workout feel</div>${stars(lWo?.val)}</div>
          </div>
@@ -10044,9 +9992,9 @@ async function loadClientCheckins(uid) {
         const dayKey  = ts ? ts.toLocaleDateString('en-PH',{timeZone:'Asia/Manila',month:'short',day:'numeric'}) : (d.date||'');
         const timeStr = ts ? ts.toLocaleTimeString('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',hour12:true}) : '';
         return {
-          volume:   d.totalVolume||0,
-          reps:     d.totalReps||0,
-          sets:     d.totalSets||0,
+          volume:   Number(d.totalVolume)||0, // client-written: numbers only, never markup
+          reps:     Number(d.totalReps)||0,
+          sets:     Number(d.totalSets)||0,
           name:     d.workoutName||'Workout',
           isoDate,  dayKey, timeStr,
           shortDate: dayKey, // may be updated below
@@ -10154,11 +10102,11 @@ async function loadClientCheckins(uid) {
               <div style="font-size:13px;width:22px;text-align:center">${i+1}</div>
               <div style="flex:1;min-width:0">
                 <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(name)}</div>
-                <div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.35);margin-top:1px">${rec.date}</div>
+                <div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.35);margin-top:1px">${escapeHtml(rec.date)}</div>
               </div>
               <div style="text-align:right;flex-shrink:0">
-                <div style="font-size:15px;font-weight:800;color:${i===0?'#FF5A2B':'var(--text)'};font-family:'Syne',sans-serif;line-height:1">${rec.weight} kg</div>
-                <div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.35)">${rec.reps} reps</div>
+                <div style="font-size:15px;font-weight:800;color:${i===0?'#FF5A2B':'var(--text)'};font-family:'Syne',sans-serif;line-height:1">${escapeHtml(String(rec.weight))} kg</div>
+                <div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.35)">${escapeHtml(String(rec.reps))} reps</div>
               </div>
             </div>`).join('')}
         </div>` : '<div class="sum-empty-sm">No weight data recorded yet</div>';
@@ -10559,7 +10507,7 @@ function drawSumWLChart(chartUid) {
     data.forEach((_,i)=>{const dist=Math.abs(toX(i)-mx);if(dist<bestDist){bestDist=dist;best=i;}});
     if(bestDist>cW/data.length+10){tooltip.style.display='none';return;}
     const d=data[best];
-    tooltip.innerHTML=`<div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.45);margin-bottom:3px">${d.shortDate}${d.count>1?' ('+d.count+' sessions)':' · '+escapeHtml(d.name)}</div><div style="color:#FF5A2B;font-weight:700;font-size:13px">${metric.charAt(0).toUpperCase()+metric.slice(1)}: ${vals[best].toLocaleString()}${unit}</div>`+(metric==='volume'?`<div style="font-size:11px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4)">${d.sets} sets · ${d.reps} reps</div>`:'');
+    tooltip.innerHTML=`<div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.45);margin-bottom:3px">${escapeHtml(d.shortDate)}${d.count>1?' ('+d.count+' sessions)':' · '+escapeHtml(d.name)}</div><div style="color:#FF5A2B;font-weight:700;font-size:13px">${metric.charAt(0).toUpperCase()+metric.slice(1)}: ${vals[best].toLocaleString()}${unit}</div>`+(metric==='volume'?`<div style="font-size:11px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4)">${d.sets} sets · ${d.reps} reps</div>`:'');
     tooltip.style.display='block';
     let tx2=toX(best)+12; if(tx2+180>W) tx2=toX(best)-184;
     tooltip.style.left=tx2+'px'; tooltip.style.top=(toY(vals[best])-10)+'px';
@@ -10712,7 +10660,7 @@ window.showExProgress = function(uid, idx) {
     if (bestDist > cW/pts.length + 12) { tooltip.style.display='none'; return; }
     const p = pts[best], isPR = vals[best]===prVal;
     tooltip.innerHTML =
-      `<div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4);margin-bottom:2px">${p.dateLabel}</div>`+
+      `<div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4);margin-bottom:2px">${escapeHtml(p.dateLabel)}</div>`+
       `<div style="font-size:13px;font-weight:700;color:${isPR?'#FF5A2B':lineCol}">${p.weight} kg${isPR?' · PR':''}</div>`;
     tooltip.style.display = 'block';
     let tx = toX(best) + 10; if (tx + 130 > W) tx = toX(best) - 140;
@@ -11011,9 +10959,9 @@ window.setWLView = function(chartUid, view) {
         <tr onclick="wlSumToggleDetail('${detailId}','${arrowId}')" style="border-bottom:1px solid rgba(var(--line-r),var(--line-g),var(--line-b),0.05);cursor:pointer;transition:background .15s" onmouseenter="this.style.background='rgba(var(--line-r),var(--line-g),var(--line-b),0.03)'" onmouseleave="this.style.background='transparent'">
           <td style="padding:9px 10px;font-size:12px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.55)">${d}</td>
           <td style="padding:9px 10px;font-size:12px;font-weight:600;color:var(--text)">${escapeHtml(w.workoutName||'Workout')}</td>
-          <td style="padding:9px 10px;font-size:12px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.7);text-align:right">${w.totalSets||0}</td>
-          <td style="padding:9px 10px;font-size:12px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.7);text-align:right">${w.totalReps||0}</td>
-          <td style="padding:9px 10px;font-size:12px;font-weight:700;color:#FF5A2B;text-align:right">${(w.totalVolumeDisplay !== undefined ? w.totalVolumeDisplay : (w.totalVolume||0)).toLocaleString()} ${w.weightUnit||'kg'}</td>
+          <td style="padding:9px 10px;font-size:12px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.7);text-align:right">${escapeHtml(String(w.totalSets||0))}</td>
+          <td style="padding:9px 10px;font-size:12px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.7);text-align:right">${escapeHtml(String(w.totalReps||0))}</td>
+          <td style="padding:9px 10px;font-size:12px;font-weight:700;color:#FF5A2B;text-align:right">${escapeHtml((w.totalVolumeDisplay !== undefined ? w.totalVolumeDisplay : (w.totalVolume||0)).toLocaleString())} ${escapeHtml(w.weightUnit||'kg')}</td>
           <td style="padding:9px 10px;text-align:right">
             <span id="${arrowId}" style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.3);transition:transform .2s;display:inline-block">${hasEx?'▼':''}</span>
           </td>
@@ -12607,7 +12555,7 @@ function coachPopulateBaSelects() {
   const buildOpts = (selectedIdx, otherDate) => sorted.map((s, idx) => {
     const w  = s.photos[0]?.d?.weight;
     const wu = s.photos[0]?.d?.weightUnit || 'kg';
-    const label = s.dateLabel + (w ? ` — ${w} ${wu}` : '');
+    const label = escapeHtml(s.dateLabel + (w ? ` — ${w} ${wu}` : ''));
     const clash = otherDate && s.dateLabel === otherDate && idx !== selectedIdx;
     return `<option value="${idx}"${idx===selectedIdx?' selected':''}${clash?' disabled':''}>${label}${clash?' (already picked)':''}</option>`;
   }).join('');
@@ -13048,7 +12996,7 @@ async function loadDashboardPhotos() {
   }
   try {
     const snap = await withTimeout(
-      db.collectionGroup('progressPhotos').limit(20).get(),
+      db.collectionGroup('progressPhotos').orderBy('uploadedAt', 'desc').limit(8).get(),
       timeoutMs, 'dashboard photos feed'
     );
     const results = snap.docs.map(d => {
@@ -14449,7 +14397,7 @@ function sortChatList() {
 // list (page visits, filter keystrokes, members snapshots) never stack up
 // duplicate onSnapshot subscriptions. Each client gets at most one pair of
 // listeners, and they are torn down when the coach leaves the Chat page.
-let _chatPreviewUnsubs = {}; // clientUid -> { unread: fn, preview: fn }
+let _chatPreviewUnsubs = {}; // clientUid -> { chat: unsubscribe fn }
 // Last known preview per client, so a list re-render (search, page visit)
 // repaints at once instead of waiting for a listener that won't fire again.
 let _chatPreviewState = {}; // clientUid -> { text, time, unread }
@@ -14519,32 +14467,34 @@ async function loadLastMessage(clientUid) {
   if (_chatPreviewUnsubs[clientUid]) return; // already listening — never double-subscribe
   const entry = {};
   try {
-    // Listen to chat doc for unread count
-    entry.unread = db.collection('chats').doc(chatId).onSnapshot(chatDoc => {
+    // One listener per client: both apps save the last message, its time and
+    // its sender on the chat record itself, so no message query is needed.
+    entry.chat = db.collection('chats').doc(chatId).onSnapshot(chatDoc => {
       if (!chatDoc.exists) return;
       const data = chatDoc.data();
+      const state = (_chatPreviewState[clientUid] || (_chatPreviewState[clientUid] = {}));
       const lastMsg = data.lastAt?.toMillis ? data.lastAt.toMillis() : 0;
       const lastRead = data.coachLastReadAt?.toMillis ? data.coachLastReadAt.toMillis() : 0;
-      (_chatPreviewState[clientUid] || (_chatPreviewState[clientUid] = {})).unread = data.lastSenderRole === 'client' && lastMsg > lastRead;
-      _paintChatPreview(clientUid);
-    }, () => { /* silent — previews are non-critical */ });
-
-    entry.preview = db.collection('chats').doc(chatId).collection('messages')
-      .orderBy('createdAt','desc').limit(1)
-      .onSnapshot(snap => {
-        if (!snap.empty) {
+      state.unread = data.lastSenderRole === 'client' && lastMsg > lastRead;
+      if (typeof data.lastMessage === 'string') {
+        state.text = (data.lastSenderRole === 'coach' ? 'You: ' : '') + data.lastMessage.slice(0,35);
+      } else if (!state.text && !state.olderChecked) {
+        // Chats from before lastMessage existed: read the newest message once.
+        state.olderChecked = true;
+        db.collection('chats').doc(chatId).collection('messages').orderBy('createdAt','desc').limit(1).get().then(snap => {
+          if (snap.empty) return;
           const d = snap.docs[0].data();
-          const state = (_chatPreviewState[clientUid] || (_chatPreviewState[clientUid] = {}));
-          const isCoachMsg = d.senderId===coachUid || d.senderRole==='coach';
-          state.text = (isCoachMsg ? 'You: ' : '') + (d.text||'').slice(0,35);
-          if (d.createdAt) {
-            state.time = fmtTime(d.createdAt);
-            chatLastTimestamps[clientUid] = d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now();
-          }
+          state.text = (d.senderId===coachUid || d.senderRole==='coach' ? 'You: ' : '') + (d.text||'').slice(0,35);
           _paintChatPreview(clientUid);
-          if (d.createdAt) sortChatList();
-        }
-      }, () => { /* silent — previews are non-critical */ });
+        }).catch(() => {});
+      }
+      if (lastMsg) {
+        state.time = fmtTime(data.lastAt);
+        chatLastTimestamps[clientUid] = lastMsg;
+      }
+      _paintChatPreview(clientUid);
+      if (lastMsg) sortChatList();
+    }, () => { /* silent — previews are non-critical */ });
 
     _chatPreviewUnsubs[clientUid] = entry;
   } catch(_) {}
@@ -14895,305 +14845,6 @@ function listenForUnreadMessages() {
       console.warn('[COACH] unread-messages listener failed:', e.code || '', e.message);
     });
 }
-//  PROGRESS TRACKER
-// ─────────────────────────────────────────
-let ptSelectedUid  = null;
-let ptCheckins     = [];
-let ptCheckinUnsub = null;
-let ptChartMetric  = 'weight';
-let ptEnergyRating = 0;
-let ptSleepRating  = 0;
-let ptNutritionRating = 0;
-
-
-
-async function loadPtClientSummary(uid) {
-  try {
-    const snap = await db.collection('members').doc(uid).collection('checkIns').orderBy('date','desc').limit(1).get();
-    const el = document.getElementById('pt-ci-sub-'+uid);
-    if (!el) return;
-    if (snap.empty) { el.textContent = 'No check-ins yet'; return; }
-    const d = snap.docs[0].data();
-    el.textContent = `Last: ${d.date||'—'}${d.weight ? ' · '+d.weight+'kg' : ''}`;
-  } catch(_) {
-    const el = document.getElementById('pt-ci-sub-'+uid);
-    if (el) el.textContent = 'No data';
-  }
-}
-
-function selectPtClient(uid) {
-  ptSelectedUid = uid;
-  // Highlight
-  document.querySelectorAll('.pt-client-item').forEach(el => el.classList.remove('active'));
-  const el = document.getElementById('pt-ci-'+uid);
-  if (el) el.classList.add('active');
-  // Unsubscribe previous listener
-  if (ptCheckinUnsub) { ptCheckinUnsub(); ptCheckinUnsub = null; }
-  // Render main area
-  renderPtMain(uid);
-  // Subscribe to check-ins
-  ptCheckinUnsub = db.collection('members').doc(uid).collection('checkIns')
-    .orderBy('date','desc').limit(50)
-    .onSnapshot(snap => {
-      ptCheckins = snap.docs.map(d => ({ id:d.id, ...d.data() }));
-      renderCheckinTable();
-      renderPtChart();
-      loadPtClientSummary(uid);
-    }, () => {
-      db.collection('members').doc(uid).collection('checkIns').orderBy('date','desc').limit(50).get().then(snap => {
-        ptCheckins = snap.docs.map(d => ({ id:d.id, ...d.data() })).sort((a,b)=>b.date.localeCompare(a.date));
-        renderCheckinTable();
-        renderPtChart();
-      }).catch(e => {
-        console.warn('[COACH] progress fallback fetch failed:', e.code || '', e.message);
-      });
-    });
-}
-
-function renderPtMain(uid) {
-  const client = allClients.find(c=>c.uid===uid)||{};
-  const name   = `${client.firstName||''} ${client.lastName||''}`.trim();
-  const area   = document.getElementById('pt-main-area');
-  area.innerHTML = `
-    <!-- Three Trend Charts -->
-    <div class="pt-charts-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <div style="font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.3px;">Progress trends — ${escapeHtml(name)}</div>
-        <button class="pt-export-btn" onclick="exportCheckinsCsv()">Export CSV</button>
-      </div>
-      <div class="pt-charts-grid">
-
-        <!-- Weight Chart -->
-        <div class="pt-trend-card">
-          <div class="pt-trend-header">
-            <div>
-              <div class="pt-trend-label">Body weight</div>
-              <div class="pt-trend-sub" id="pt-weight-trend-sub">—</div>
-            </div>
-            <div class="pt-trend-badge" id="pt-weight-trend-badge"></div>
-          </div>
-          <div class="pt-chart-body">
-            <svg class="pt-chart-svg" id="pt-chart-weight" viewBox="0 0 400 140" preserveAspectRatio="none"></svg>
-          </div>
-          <div class="pt-chart-axis-labels" id="pt-weight-axis"></div>
-        </div>
-
-        <!-- Workout Adherence Chart -->
-        <div class="pt-trend-card">
-          <div class="pt-trend-header">
-            <div>
-              <div class="pt-trend-label">Workout adherence</div>
-              <div class="pt-trend-sub" id="pt-workout-trend-sub">—</div>
-            </div>
-            <div class="pt-trend-badge" id="pt-workout-trend-badge"></div>
-          </div>
-          <div class="pt-chart-body">
-            <svg class="pt-chart-svg" id="pt-chart-workout" viewBox="0 0 400 140" preserveAspectRatio="none"></svg>
-          </div>
-          <div class="pt-chart-axis-labels" id="pt-workout-axis"></div>
-        </div>
-
-        <!-- Nutrition Chart -->
-        <div class="pt-trend-card">
-          <div class="pt-trend-header">
-            <div>
-              <div class="pt-trend-label">Nutrition adherence</div>
-              <div class="pt-trend-sub" id="pt-nutrition-trend-sub">—</div>
-            </div>
-            <div class="pt-trend-badge" id="pt-nutrition-trend-badge"></div>
-          </div>
-          <div class="pt-chart-body">
-            <svg class="pt-chart-svg" id="pt-chart-nutrition" viewBox="0 0 400 140" preserveAspectRatio="none"></svg>
-          </div>
-          <div class="pt-chart-axis-labels" id="pt-nutrition-axis"></div>
-        </div>
-
-      </div>
-
-      <!-- Legacy single chart (hidden, kept for compat) -->
-      <svg class="hidden"  id="pt-chart-svg" viewBox="0 0 700 180"></svg>
-    </div>
-
-    <!-- History Table -->
-    <div class="pt-history-card">
-      <div class="pt-history-header">
-        <div style="font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;color:var(--text)">Check-in History</div>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <div style="font-size:12px;color:var(--muted)" id="pt-checkin-count">Loading…</div>
-          <button onclick="exportCheckinDoc()" id="export-doc-btn" style="display:flex;align-items:center;gap:6px;background:rgba(255,90,43,0.1);border:1px solid rgba(255,90,43,0.25);color:var(--gold-2);border-radius:8px;padding:6px 12px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;letter-spacing:0.5px;cursor:pointer;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;" onmouseover="this.style.background='rgba(255,90,43,0.18)'" onmouseout="this.style.background='rgba(255,90,43,0.1)'">
-            <span style="font-size:14px;"></span> Export .docx
-          </button>
-        </div>
-      </div>
-      <div style="overflow-x:auto">
-        <table class="checkin-table">
-          <thead><tr>
-            <th>Date</th><th>Weight</th><th>BF%</th><th>Waist</th><th>Chest</th><th>Hips</th><th>Arm</th><th>Thigh</th><th>Energy</th><th>Sleep</th><th>Nutrition</th><th>Workout</th><th>Source</th><th>Notes</th>
-          </tr></thead>
-          <tbody id="pt-checkin-tbody"><tr><td colspan="14" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr></tbody>
-        </table>
-      </div>
-    </div>`;
-  // Reset ratings state
-  ptEnergyRating=0; ptSleepRating=0; ptNutritionRating=0;
-}
-
-function renderPtChart() {
-  // Render all three trend charts simultaneously
-  renderTrendChart({
-    svgId: 'pt-chart-weight',
-    subId: 'pt-weight-trend-sub',
-    badgeId: 'pt-weight-trend-badge',
-    axisId: 'pt-weight-axis',
-    metricKey: 'weight',
-    label: 'kg',
-    color: '#ff5a2b',
-    gradId: 'ptGradW',
-    // For weight: going DOWN is good (green), going UP is bad (red)
-    downIsGood: true
-  });
-  renderTrendChart({
-    svgId: 'pt-chart-workout',
-    subId: 'pt-workout-trend-sub',
-    badgeId: 'pt-workout-trend-badge',
-    axisId: 'pt-workout-axis',
-    metricKey: 'workout',
-    label: '/5',
-    color: '#60A5FA',
-    gradId: 'ptGradWk',
-    downIsGood: false
-  });
-  renderTrendChart({
-    svgId: 'pt-chart-nutrition',
-    subId: 'pt-nutrition-trend-sub',
-    badgeId: 'pt-nutrition-trend-badge',
-    axisId: 'pt-nutrition-axis',
-    metricKey: 'nutrition',
-    label: '/5',
-    color: '#4ADE80',
-    gradId: 'ptGradN',
-    downIsGood: false
-  });
-}
-
-function renderTrendChart({ svgId, subId, badgeId, axisId, metricKey, label, color, gradId, downIsGood }) {
-  const svg = document.getElementById(svgId);
-  if (!svg) return;
-
-  const getVal = (c) => {
-    // workout adherence is stored as ptSleepRating (bug in original) — handle both keys
-    if (metricKey === 'workout') {
-      const v = parseFloat(c.workoutAdherence ?? c.workout ?? 'NaN');
-      return v;
-    }
-    return parseFloat(c[metricKey]);
-  };
-
-  // Deduplicate by date
-  const seenDates = new Set();
-  const deduped = ptCheckins.filter(c => {
-    if (!c.date || seenDates.has(c.date)) return false;
-    seenDates.add(c.date);
-    return true;
-  });
-
-  const data = deduped
-    .filter(c => { const v = getVal(c); return !isNaN(v) && v !== null; })
-    .sort((a, b) => (a.date||'').localeCompare(b.date||''));
-
-  // Update sub-label and badge
-  const subEl   = document.getElementById(subId);
-  const badgeEl = document.getElementById(badgeId);
-  const axisEl  = document.getElementById(axisId);
-
-  if (data.length === 0) {
-    svg.innerHTML = `<text x="200" y="70" text-anchor="middle" font-size="12" fill="#444" font-family="Inter">No data yet — log a check-in</text>`;
-    if (subEl) subEl.textContent = 'No data';
-    if (badgeEl) { badgeEl.textContent = ''; badgeEl.className = 'pt-trend-badge'; }
-    if (axisEl) axisEl.textContent = '';
-    return;
-  }
-
-  const vals = data.map(c => getVal(c));
-  const latest = vals[vals.length - 1];
-  const first  = vals[0];
-  const diff   = latest - first;
-  const pct    = first !== 0 ? ((diff / first) * 100).toFixed(1) : 0;
-  const sign   = diff > 0 ? '+' : '';
-
-  if (subEl) subEl.textContent = `Latest: ${latest.toFixed(1)}${label} · ${data.length} entries`;
-
-  if (badgeEl) {
-    if (Math.abs(diff) < 0.05) {
-      badgeEl.textContent = '→ Stable';
-      badgeEl.className = 'pt-trend-badge flat';
-    } else {
-      const isGood = downIsGood ? diff < 0 : diff > 0;
-      badgeEl.textContent = `${diff > 0 ? '↑' : '↓'} ${sign}${diff.toFixed(1)}${label}`;
-      badgeEl.className = `pt-trend-badge ${isGood ? 'up' : 'down'}`;
-    }
-  }
-
-  if (axisEl) {
-    const dates = data.map(c => c.date ? c.date.slice(5) : '');
-    axisEl.innerHTML = dates.map((d, i) => {
-      if (i === 0 || i === dates.length - 1 || (dates.length <= 6)) return `<span>${d}</span>`;
-      if (dates.length > 6 && (i === Math.floor(dates.length / 2))) return `<span>${d}</span>`;
-      return `<span></span>`;
-    }).join('');
-  }
-
-  const W = 400, H = 140, padX = 28, padY = 18;
-  const minV = Math.min(...vals), maxV = Math.max(...vals);
-  const range = maxV - minV || 1;
-
-  if (data.length === 1) {
-    const cx = W / 2, cy = H / 2;
-    svg.innerHTML = `
-      <circle cx="${cx}" cy="${cy}" r="6" fill="${color}"/>
-      <text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" fill="${color}" font-family="Inter" font-weight="600">${latest.toFixed(1)}${label}</text>
-      <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="10" fill="#555" font-family="Inter">${data[0].date||''}</text>`;
-    return;
-  }
-
-  const px = (i) => padX + (i / (data.length - 1)) * (W - 2 * padX);
-  const py = (v) => H - padY - ((v - minV) / range) * (H - 2 * padY);
-  const pts = data.map((c, i) => `${px(i)},${py(getVal(c))}`).join(' ');
-  const fillPts = `${px(0)},${H - padY} ` + pts + ` ${px(data.length - 1)},${H - padY}`;
-
-  // Y-axis guide lines
-  const yLines = [0, 0.25, 0.5, 0.75, 1].map(t => {
-    const yy = H - padY - t * (H - 2 * padY);
-    const val = (minV + t * range).toFixed(1);
-    return `<line x1="${padX - 4}" y1="${yy}" x2="${W - padX + 4}" y2="${yy}" stroke="rgba(var(--line-r),var(--line-g),var(--line-b),0.04)" stroke-width="1"/>
-            <text x="${padX - 6}" y="${yy + 3}" text-anchor="end" font-size="9" fill="#444" font-family="Inter">${val}</text>`;
-  }).join('');
-
-  let html = `
-    <defs>
-      <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${color}" stop-opacity="0.28"/>
-        <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
-      </linearGradient>
-    </defs>
-    ${yLines}
-    <polygon points="${fillPts}" fill="url(#${gradId})"/>
-    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-
-  data.forEach((c, i) => {
-    const x = px(i), y = py(getVal(c));
-    const isFirst = i === 0, isLast = i === data.length - 1;
-    html += `<circle cx="${x}" cy="${y}" r="${isLast ? 5 : 3.5}" fill="${color}" opacity="${isFirst || isLast ? 1 : 0.7}"/>`;
-    if (isFirst || isLast || data.length <= 5) {
-      const v = getVal(c).toFixed(1);
-      const yOff = y < padY + 16 ? 14 : -9;
-      html += `<text x="${x}" y="${y + yOff}" text-anchor="middle" font-size="10" fill="${color}" font-family="Inter" font-weight="600">${v}</text>`;
-    }
-  });
-
-  svg.innerHTML = html;
-}
-
 // ─────────────────────────────────────────
 //  EXERCISE LIBRARY
 // ─────────────────────────────────────────
@@ -15736,358 +15387,6 @@ function confirmLibraryAdd() {
   cancelLibraryAdd();
 }
 
-function renderCheckinTable() {
-  const tbody = document.getElementById('pt-checkin-tbody');
-  const countEl = document.getElementById('pt-checkin-count');
-  if (!tbody) return;
-
-  // Mark duplicate same-date entries (ptCheckins is desc; first per date = latest/primary)
-  const seenDates = new Set();
-  const checkinsMapped = ptCheckins.map(c => {
-    const isDup = c.date && seenDates.has(c.date);
-    if (c.date) seenDates.add(c.date);
-    return { ...c, _isDuplicate: isDup };
-  });
-
-  if (countEl) countEl.textContent = ptCheckins.length + ' entries';
-  if (!ptCheckins.length) {
-    tbody.innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:20px">No check-ins yet — log one above</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = checkinsMapped.map(c => {
-    const srcCls = c.source==='client' ? 'src-client' : 'src-coach';
-    const srcLbl = c.source==='client' ? 'Client' : 'Coach';
-    const stars = (n) => n ? ''.repeat(Math.round(n)) + '<span style="color:var(--border2)"></span>'.repeat(5-Math.round(n)) : '—';
-    const cm  = (v) => v ? v+'cm' : '—';
-    const kg  = (v) => v ? v+'kg' : '—';
-    const pct = (v) => v ? v+'%'  : '—';
-    // notes: client saves as "notes", coach saves as "coachNotes"
-    const noteText = c.notes || c.coachNotes || '—';
-    const dupClass = c._isDuplicate ? ' is-duplicate' : '';
-    const dupBadge = c._isDuplicate ? '<span class="dup-badge">dup</span>' : '';
-    return `<tr class="checkin-row${dupClass}">
-      <td style="font-weight:500">${c.date||'—'} ${dupBadge}</td>
-      <td>${kg(c.weight)}</td>
-      <td>${pct(c.bodyFat)}</td>
-      <td>${cm(c.waist)}</td>
-      <td>${cm(c.chest)}</td>
-      <td>${cm(c.hips)}</td>
-      <td>${cm(c.armLeft ?? c.arm)}</td>
-      <td>${cm(c.thigh)}</td>
-      <td class="rating-star">${stars(c.energy)}</td>
-      <td>${c.sleep ? c.sleep+'h' : '—'}</td>
-      <td class="rating-star">${stars(c.nutrition)}</td>
-      <td class="rating-star">${stars(c.workout)}</td>
-      <td><span class="checkin-source ${srcCls}">${srcLbl}</span></td>
-      <td class="checkin-notes" title="${escapeAttr(noteText)}">${escapeHtml(noteText)}</td>
-    </tr>`;
-  }).join('');
-}
-
-async function exportCheckinDoc() {
-  if (!ptCheckins || !ptCheckins.length) { showToast('No check-in data to export'); return; }
-
-  const btn = document.getElementById('export-doc-btn');
-  btn.innerHTML = 'Exporting…'; btn.disabled = true;
-
-  try {
-    await ensureLibsLoaded('docx');
-    const lib = window.docx;
-    if (!lib) { showToast("Export library not loaded — please refresh and try again."); btn.innerHTML = ' Export .docx'; btn.disabled = false; return; }
-    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-            AlignmentType, WidthType, BorderStyle, ShadingType, VerticalAlign } = lib;
-
-    // ── Client info ──
-    const client = allClients.find(c => c.uid === ptSelectedUid) || {};
-    const clientName = ((client.firstName||'') + ' ' + (client.lastName||'')).trim() || client.email || 'Client';
-    const exportDate = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
-
-    // ── Deduplicate (same logic as table) ──
-    const seenDates = new Set();
-    const rows = ptCheckins.map(c => {
-      const isDup = c.date && seenDates.has(c.date);
-      if (c.date) seenDates.add(c.date);
-      return { ...c, _isDuplicate: isDup };
-    });
-    const primaryRows = rows.filter(r => !r._isDuplicate);
-    const totalEntries = rows.length;
-
-    // ── Helpers ──
-    const starsText = n => {
-      if (!n) return '—';
-      const full = Math.round(n);
-      return ''.repeat(full) + ''.repeat(5 - full) + `  (${full}/5)`;
-    };
-    const val = (v, unit) => (v != null && v !== '') ? `${v}${unit}` : '—';
-
-    const C = {
-      GOLD:       'B8963E',
-      GOLD_LIGHT: 'FDF3DC',
-      GOLD_MID:   'F5E6B8',
-      DARK:       '1C1C1C',
-      DARK2:      '2E2E2E',
-      MID:        '555555',
-      MUTED:      '888888',
-      WHITE:      'FFFFFF',
-      ROW_ALT:    'F8F8F8',
-      ROW_DUP:    'FAFAFA',
-      BORDER:     'E0D6C0',
-      SECTION_BG: 'F2ECD8',
-      BLUE:       '2563EB',
-      GREEN:      '16A34A',
-    };
-
-    const bord = (color) => ({ style: BorderStyle.SINGLE, size: 4, color: color || C.BORDER });
-    const allBorders = (color) => ({ top: bord(color), bottom: bord(color), left: bord(color), right: bord(color) });
-    const btmOnly = (color) => ({
-      top: { style: BorderStyle.NIL, size: 0, color: 'FFFFFF' },
-      left: { style: BorderStyle.NIL, size: 0, color: 'FFFFFF' },
-      right: { style: BorderStyle.NIL, size: 0, color: 'FFFFFF' },
-      bottom: bord(color)
-    });
-
-    const mkCell = (text, { w=800, fill=C.WHITE, color=C.DARK, bold=false, size=18, center=false, vAlign, italic=false, borders: cb } = {}) =>
-      new TableCell({
-        borders: cb || allBorders(C.BORDER),
-        width: { size: w, type: WidthType.DXA },
-        shading: { fill, type: ShadingType.CLEAR },
-        verticalAlign: vAlign || VerticalAlign.CENTER,
-        margins: { top: 100, bottom: 100, left: 160, right: 160 },
-        children: [new Paragraph({
-          alignment: center ? AlignmentType.CENTER : AlignmentType.LEFT,
-          children: [new TextRun({ text: String(text ?? '—'), bold, size, color, font: 'Calibri', italics: italic })]
-        })]
-      });
-
-    // ── Section divider row ──
-    const sectionHeader = (label, colCount, totalW) => new TableRow({
-      children: [new TableCell({
-        columnSpan: colCount,
-        borders: allBorders(C.GOLD),
-        width: { size: totalW, type: WidthType.DXA },
-        shading: { fill: C.DARK2, type: ShadingType.CLEAR },
-        margins: { top: 80, bottom: 80, left: 160, right: 160 },
-        children: [new Paragraph({
-          children: [new TextRun({ text: label.toUpperCase(), bold: true, size: 18, color: C.GOLD, font: 'Calibri', allCaps: true })]
-        })]
-      })]
-    });
-
-    // ══════════════════════════════════════
-    //  TABLE 1 — BODY MEASUREMENTS
-    // ══════════════════════════════════════
-    const MEAS_COLS = [
-      { h: 'DATE',    w: 1080, fn: r => r.date || '—' },
-      { h: 'WEIGHT',  w: 720,  fn: r => val(r.weight,  ' kg') },
-      { h: 'BODY FAT',w: 720,  fn: r => val(r.bodyFat, '%')   },
-      { h: 'WAIST',   w: 720,  fn: r => val(r.waist,   ' cm') },
-      { h: 'CHEST',   w: 720,  fn: r => val(r.chest,   ' cm') },
-      { h: 'HIPS',    w: 720,  fn: r => val(r.hips,    ' cm') },
-      { h: 'ARM',     w: 720,  fn: r => val(r.armLeft, ' cm') },
-      { h: 'THIGH',   w: 720,  fn: r => val(r.thigh,   ' cm') },
-      { h: 'SOURCE',  w: 720,  fn: r => r.source === 'client' ? 'Client' : 'Coach' },
-    ];
-    const MEAS_W = MEAS_COLS.reduce((a, c) => a + c.w, 0);
-
-    const measHeaderRow = new TableRow({
-      tableHeader: true,
-      children: MEAS_COLS.map(col => mkCell(col.h, {
-        w: col.w, fill: C.DARK, color: C.GOLD, bold: true, size: 17, center: true,
-        borders: allBorders(C.GOLD)
-      }))
-    });
-
-    const measDataRows = rows.map((r, i) => {
-      const isDup = r._isDuplicate;
-      const rowFill = isDup ? C.ROW_DUP : (i % 2 === 0 ? C.WHITE : C.ROW_ALT);
-      return new TableRow({
-        children: MEAS_COLS.map((col, ci) => {
-          const text = col.fn(r);
-          const isDate = ci === 0;
-          const isSource = col.h === 'SOURCE';
-          const color = isDup ? C.MUTED : isSource
-            ? (r.source === 'client' ? C.BLUE : C.GOLD)
-            : isDate ? C.DARK : C.MID;
-          return mkCell(isDup && isDate ? text + ' (dup)' : text, {
-            w: col.w, fill: rowFill, color, bold: isDate && !isDup, size: 19,
-            center: !isDate && !isSource, italic: isDup
-          });
-        })
-      });
-    });
-
-    const measTable = new Table({
-      width: { size: MEAS_W, type: WidthType.DXA },
-      columnWidths: MEAS_COLS.map(c => c.w),
-      rows: [measHeaderRow, ...measDataRows],
-    });
-
-    // ══════════════════════════════════════
-    //  TABLE 2 — WELLNESS & NOTES
-    // ══════════════════════════════════════
-    const WELL_COLS = [
-      { h: 'DATE',      w: 1080, fn: r => r.date || '—' },
-      { h: 'ENERGY',    w: 1080, fn: r => starsText(r.energy) },
-      { h: 'NUTRITION', w: 1080, fn: r => starsText(r.nutrition) },
-      { h: 'WORKOUT',   w: 1080, fn: r => starsText(r.workout) },
-      { h: 'SLEEP',     w: 720,  fn: r => val(r.sleep, 'h') },
-      { h: 'NOTES',     w: 2880, fn: r => r.notes || r.coachNotes || '—' },
-    ];
-    const WELL_W = WELL_COLS.reduce((a, c) => a + c.w, 0);
-
-    const wellHeaderRow = new TableRow({
-      tableHeader: true,
-      children: WELL_COLS.map(col => mkCell(col.h, {
-        w: col.w, fill: C.DARK, color: C.GOLD, bold: true, size: 17, center: true,
-        borders: allBorders(C.GOLD)
-      }))
-    });
-
-    const wellDataRows = rows.map((r, i) => {
-      const isDup = r._isDuplicate;
-      const rowFill = isDup ? C.ROW_DUP : (i % 2 === 0 ? C.WHITE : C.ROW_ALT);
-      return new TableRow({
-        children: WELL_COLS.map((col, ci) => {
-          const text = col.fn(r);
-          const isDate = ci === 0;
-          const isNotes = col.h === 'NOTES';
-          const color = isDup ? C.MUTED : isDate ? C.DARK : isNotes ? C.MID : C.DARK;
-          return mkCell(isDup && isDate ? text + ' (dup)' : text, {
-            w: col.w, fill: rowFill, color, bold: isDate && !isDup, size: 19,
-            italic: isDup || isNotes
-          });
-        })
-      });
-    });
-
-    const wellTable = new Table({
-      width: { size: WELL_W, type: WidthType.DXA },
-      columnWidths: WELL_COLS.map(c => c.w),
-      rows: [wellHeaderRow, ...wellDataRows],
-    });
-
-    // ══════════════════════════════════════
-    //  SUMMARY STATS (primary entries only)
-    // ══════════════════════════════════════
-    const withWeight = primaryRows.filter(r => r.weight);
-    const avgWeight  = withWeight.length ? (withWeight.reduce((s,r)=>s+parseFloat(r.weight),0)/withWeight.length).toFixed(1) : null;
-    const minWeight  = withWeight.length ? Math.min(...withWeight.map(r=>parseFloat(r.weight))).toFixed(1) : null;
-    const maxWeight  = withWeight.length ? Math.max(...withWeight.map(r=>parseFloat(r.weight))).toFixed(1) : null;
-    const withEnergy = primaryRows.filter(r => r.energy);
-    const avgEnergy  = withEnergy.length ? (withEnergy.reduce((s,r)=>s+r.energy,0)/withEnergy.length).toFixed(1) : null;
-
-    const STAT_COLS = [
-      { h: 'TOTAL ENTRIES', v: String(totalEntries) },
-      { h: 'PRIMARY ENTRIES', v: String(primaryRows.length) },
-      { h: 'AVG WEIGHT', v: avgWeight ? avgWeight+' kg' : '—' },
-      { h: 'MIN WEIGHT', v: minWeight ? minWeight+' kg' : '—' },
-      { h: 'MAX WEIGHT', v: maxWeight ? maxWeight+' kg' : '—' },
-      { h: 'AVG ENERGY', v: avgEnergy ? avgEnergy+'/5' : '—' },
-    ];
-    const STAT_W = 1320 * STAT_COLS.length;
-    const statTable = new Table({
-      width: { size: STAT_W, type: WidthType.DXA },
-      columnWidths: STAT_COLS.map(() => 1320),
-      rows: [
-        new TableRow({ children: STAT_COLS.map(s => mkCell(s.h, { w:1320, fill:C.SECTION_BG, color:C.GOLD, bold:true, size:16, center:true, borders:allBorders(C.GOLD) })) }),
-        new TableRow({ children: STAT_COLS.map(s => mkCell(s.v, { w:1320, fill:C.WHITE, color:C.DARK, bold:true, size:22, center:true, borders:allBorders(C.BORDER) })) }),
-      ]
-    });
-
-    // ══════════════════════════════════════
-    //  DOCUMENT
-    // ══════════════════════════════════════
-    const sp = (before=0, after=0) => ({ spacing: { before, after } });
-
-    const doc = new Document({
-      styles: { default: { document: { run: { font: 'Calibri', size: 20 } } } },
-      sections: [{
-        properties: {
-          page: {
-            size: { width: 15840, height: 12240 }, // 11x8.5 landscape
-            margin: { top: 720, right: 720, bottom: 720, left: 720 }
-          }
-        },
-        children: [
-          // ── Cover header ──
-          new Paragraph({ ...sp(0, 0), children: [
-            new TextRun({ text: 'EVOLVE FITNESS', bold: true, size: 44, color: C.GOLD, font: 'Calibri', allCaps: true }),
-          ]}),
-          new Paragraph({ ...sp(0, 60), border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: C.GOLD, space: 1 } }, children: [
-            new TextRun({ text: 'Check-in Progress Report', size: 26, color: C.MID, font: 'Calibri' }),
-          ]}),
-          new Paragraph({ ...sp(160, 40), children: [
-            new TextRun({ text: 'CLIENT  ', bold: true, size: 22, color: C.MUTED, font: 'Calibri', allCaps: true }),
-            new TextRun({ text: clientName, bold: true, size: 22, color: C.DARK, font: 'Calibri' }),
-            new TextRun({ text: '     EXPORTED  ', bold: true, size: 22, color: C.MUTED, font: 'Calibri', allCaps: true }),
-            new TextRun({ text: exportDate, size: 22, color: C.DARK, font: 'Calibri' }),
-          ]}),
-          new Paragraph({ ...sp(0, 240), children: [
-            new TextRun({ text: `${totalEntries} total entries  ·  ${primaryRows.length} primary  ·  ${rows.length - primaryRows.length} duplicate`, size: 18, color: C.MUTED, font: 'Calibri', italics: true }),
-          ]}),
-
-          // ── Summary stats ──
-          new Paragraph({ ...sp(0, 120), children: [
-            new TextRun({ text: 'SUMMARY', bold: true, size: 20, color: C.GOLD, font: 'Calibri', allCaps: true }),
-          ]}),
-          statTable,
-
-          // ── Body Measurements ──
-          new Paragraph({ ...sp(360, 120), children: [
-            new TextRun({ text: 'BODY MEASUREMENTS', bold: true, size: 20, color: C.GOLD, font: 'Calibri', allCaps: true }),
-          ]}),
-          measTable,
-
-          // ── Wellness & Notes ──
-          new Paragraph({ ...sp(360, 120), children: [
-            new TextRun({ text: 'WELLNESS & NOTES', bold: true, size: 20, color: C.GOLD, font: 'Calibri', allCaps: true }),
-          ]}),
-          wellTable,
-
-          // ── Footer note ──
-          new Paragraph({ ...sp(280, 0), children: [
-            new TextRun({ text: ' = 1 pt  ·   = 0 pt  ·  (dup) = duplicate same-day entry — most recent is primary  ·  Generated by Evolve Fitness Coach Dashboard', size: 16, color: C.MUTED, font: 'Calibri', italics: true }),
-          ]}),
-        ]
-      }]
-    });
-
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${clientName.replace(/\s+/g,'_')}_checkins_${new Date().toISOString().split('T')[0]}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    showToast('Exported', 'success');
-  } catch(e) {
-    console.error(e);
-    showToast('Export failed: ' + e.message);
-  } finally {
-    btn.innerHTML = ' Export .docx'; btn.disabled = false;
-  }
-}
-
-function exportCheckinsCsv() {
-  if (!ptCheckins.length) { showToast('No data to export'); return; }
-  const client = allClients.find(c=>c.uid===ptSelectedUid)||{};
-  const headers = ['Date','Weight(kg)','BodyFat(%)','Waist(cm)','Chest(cm)','Hips(cm)','Arm(cm)','Thigh(cm)','Energy(1-5)','Sleep(h)','Nutrition(1-5)','Workout(1-5)','Source','Notes'];
-  const rows = ptCheckins.map(c=>[
-    c.date||'', c.weight||'', c.bodyFat||'', c.waist||'', c.chest||'', c.hips||'',
-    c.armLeft??c.arm??'', c.thigh||'',
-    c.energy||'', c.sleep||'', c.nutrition||'', c.workout||'',
-    c.source||'coach', (c.coachNotes||c.notes||'').replace(/,/g,';')
-  ]);
-  const csv = [headers, ...rows].map(r=>r.join(',')).join('\n');
-  const blob = new Blob([csv], {type:'text/csv'});
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href=url; a.download=`${(client.firstName||'client')}-checkins-${new Date().toISOString().split('T')[0]}.csv`;
-  a.click(); URL.revokeObjectURL(url);
-  showToast('CSV exported', 'success');
-}
 </script>
 
 <!-- ═══ EXERCISE LIBRARY PANEL ═══ -->
@@ -16684,7 +15983,7 @@ let _builtinFoodsPromise = null;
 async function getBuiltinFoods() {
   if (_builtinFoodsCache?.length) return _builtinFoodsCache;
   if (!_builtinFoodsPromise) {
-    _builtinFoodsPromise = loadFoodDatabase('data/foods.json', '_FOODS_EMBEDDED')
+    _builtinFoodsPromise = loadFoodDatabase('data/foods.json')
       .then(d => { _builtinFoodsCache = d || []; return _builtinFoodsCache; })
       .finally(() => { _builtinFoodsPromise = null; });
   }
@@ -17011,7 +16310,6 @@ function onAssignClientChange() {
   updateFdContextLabel();
   loadAssignedFoodsPanel();
   loadClientMacroTargetCard();
-  loadClientStepGoal();
   openTdeeCalculator();
   // Reset plan totals cache for new client
   window._planTotals = { cal: 0, p: 0, c: 0, f: 0, loaded: false };
@@ -18034,7 +17332,8 @@ async function loadAssignedFoodsPanel() {
             const nameAttr = escapeAttr(item.food_name || 'Food');
             // Foods assigned in servings ("2 mediums") edit in servings; the rest in grams.
             const isSrv = item.unitMode === 'srv' && !!item.srvQty;
-            const qty = isSrv ? item.srvQty : (item.servingG||item.serving_size_g||100);
+            const qty = Number(isSrv ? item.srvQty : (item.servingG||item.serving_size_g||100)) || 0;
+            const kcal = Number(item.calories) || 0;
             const unit = isSrv ? escapeHtml(item.srvUnitLabel||'serving') + (qty!=1?'s':'') : 'g';
             const macros = `P ${Math.round(item.protein_g||0)}g · C ${Math.round(item.carbs_g||0)}g · F ${Math.round(item.fat_g||0)}g`;
             const id = item.logId;
@@ -18044,7 +17343,7 @@ async function loadAssignedFoodsPanel() {
               <div class="afr-top">
                 <span class="assigned-food-name">${name}</span>
                 <span class="afr-logged">Logged</span>
-                <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
+                <span id="afg-kcal-${id}" class="afr-kcal">${kcal} kcal</span>
               </div>
               <div class="afr-macros">${isSrv ? qty + ' ' + unit : qty + 'g'} · <span id="afg-macro-${id}">${macros}</span> · ${escapeHtml(dayTypeLabel(item.dayType))}</div>
             </div>`;
@@ -18054,7 +17353,7 @@ async function loadAssignedFoodsPanel() {
               <button type="button" class="afr-open" aria-label="Edit ${nameAttr}" onclick="openAssignedFoodEditor('${clientUid}','${id}')">
                 <span class="afr-top">
                   <span class="assigned-food-name">${name}</span>
-                  <span id="afg-kcal-${id}" class="afr-kcal">${item.calories||0} kcal</span>
+                  <span id="afg-kcal-${id}" class="afr-kcal">${kcal} kcal</span>
                   ${ICON('<path d="m9 18 6-6-6-6"/>').replace('<svg', '<svg class="afr-chevron"')}
                 </span>
                 <span id="afg-macro-${id}" class="afr-macros">${macros}</span>
@@ -18066,7 +17365,7 @@ async function loadAssignedFoodsPanel() {
                     <input id="afg-${id}" class="afr-qty" type="number" inputmode="decimal"
                       min="${isSrv ? 0.5 : 1}" step="${isSrv ? 0.5 : 1}" data-step="${isSrv ? 0.5 : 10}" data-saved="${qty}"
                       aria-label="${isSrv ? 'Servings' : 'Grams'} of ${nameAttr}" value="${qty}"
-                      oninput="previewAssignedGrams('${clientUid}','${id}',${qty},${item.calories||0},${item.protein_g||0},${item.carbs_g||0},${item.fat_g||0},${qty})"
+                      oninput="previewAssignedGrams('${clientUid}','${id}',${qty},${kcal},${Number(item.protein_g)||0},${Number(item.carbs_g)||0},${Number(item.fat_g)||0},${qty})"
                       onkeydown="assignedAmountKey(event,'${id}')">
                     <button type="button" class="afr-step" aria-label="More ${nameAttr}" onclick="stepAssignedAmount('${id}',1)">${ICON('<path d="M12 5v14M5 12h14"/>')}</button>
                   </div>
@@ -18873,7 +18172,7 @@ async function loadClientMealLogs() {
             <div style="flex:1;min-width:0;">
               <div class="meal-log-name">${escapeHtml(foodName)} ${statusBadge}</div>
               <div class="meal-log-time">
-                ${timeDisplay ? timeDisplay : ''}${serving ? ' · ' + serving : ''}
+                ${timeDisplay ? timeDisplay : ''}${serving ? ' · ' + escapeHtml(serving) : ''}
               </div>
             </div>
             ${d.photoUrl ? `<img src="${escapeAttr(d.photoUrl)}" class="meal-log-photo" loading="lazy" decoding="async" onclick="openNutrLightbox(this.src)" alt="Meal photo" />` : ''}
@@ -18944,7 +18243,7 @@ async function openMonitorClient(el) {
       fetchMealLogsRange(uid, today, today, 300),
       db.collection('members').doc(uid).collection('mealLogs').where('assignedByCoach','==',true).limit(300).get()
     ]);
-    const todayLogs   = snap.docs.map(d => ({id: d.id, ...d.data()}))
+    const todayLogs   = snap.docs.map(d => ({...d.data(), id: d.id}))
       .sort((a,b) => (b.loggedAt?.toMillis?.() || 0) - (a.loggedAt?.toMillis?.() || 0));
     const coachFoods  = coachSnap.docs.map(d => ({id: d.id, ...d.data()})).filter(f => f.persistent === true);
     // Merge: coach-assigned persistent foods show alongside today's logs,
@@ -19021,7 +18320,7 @@ async function openMonitorClient(el) {
               <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;">${escapeHtml(name)}</div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 ${badge}
-                ${serving ? `<span style="font-size:11px;color:var(--muted);">${serving}</span>` : ''}
+                ${serving ? `<span style="font-size:11px;color:var(--muted);">${escapeHtml(serving)}</span>` : ''}
                 ${time ? `<span style="font-size:11px;color:var(--muted);">${time}</span>` : ''}
               </div>
             </div>
@@ -19088,82 +18387,6 @@ function closeMonitorDetail() {
 
 // Step goal is now part of Macro Targets (mt-step-goal field, saved into nutritionPlans doc)
 
-async function loadClientStepGoal() {
-  const clientUid = document.getElementById('nutr-assign-client')?.value;
-  const display = document.getElementById('sg-assigned-display');
-  const note = document.getElementById('sg-current-note');
-  if (!display) return;
-
-  if (!clientUid) {
-    display.style.display = 'none';
-    display.innerHTML = '';
-    if (note) note.innerHTML = '';
-    return;
-  }
-
-  if (note) note.innerHTML = '<div class="loading-dots" style="padding:0.25rem 0;justify-content:flex-start;"><span></span><span></span><span></span></div>';
-  try {
-    const doc = await db.collection('members').doc(clientUid).collection('goals').doc('steps').get();
-    if (!doc.exists || !doc.data()?.steps) {
-      display.style.display = 'none';
-      display.innerHTML = '';
-      if (note) note.innerHTML = 'No step goal assigned yet.';
-      return;
-    }
-    const d = doc.data();
-    if (note) note.innerHTML = '';
-    renderStepGoalCard(d);
-  } catch(e) {
-    if (note) note.innerHTML = '';
-    console.error('loadClientStepGoal:', e);
-  }
-}
-
-function renderStepGoalCard(d) {
-  const display = document.getElementById('sg-assigned-display');
-  if (!display) return;
-  display.style.display = 'block';
-  const assignedDate = d.assignedAt?.toDate ? d.assignedAt.toDate().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
-  display.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid rgba(59,130,246,0.2);border-radius:12px;padding:10px 14px;flex-wrap:wrap;">
-      <div style="width:32px;height:32px;background:rgba(59,130,246,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-      </div>
-      <div style="flex:1;min-width:0;">
-        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <span style="font-size:13px;font-weight:700;color:#60A5FA;">${(d.steps||0).toLocaleString()} steps/day</span>
-          ${d.label ? `<span style="font-size:10px;font-weight:700;background:rgba(96,165,250,0.1);color:#60A5FA;border:1px solid rgba(96,165,250,0.25);border-radius:100px;padding:2px 8px;">${d.label}</span>` : ''}
-        </div>
-        ${d.notes ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${d.notes}</div>` : ''}
-        ${assignedDate ? `<div style="font-size:10px;color:var(--muted);margin-top:2px;">Set ${assignedDate}</div>` : ''}
-      </div>
-      <button onclick="removeStepGoal()" title="Remove step goal"
-        style="background:transparent;border:1px solid var(--border);border-radius:8px;width:28px;height:28px;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;flex-shrink:0;"
-        onmouseover="this.style.borderColor='rgba(248,113,113,0.4)';this.style.color='#F87171'"
-        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-        </svg>
-      </button>
-    </div>
-  `;
-}
-
-async function removeStepGoal() {
-  const clientUid = document.getElementById('nutr-assign-client')?.value;
-  if (!clientUid) return;
-  if (!(await showConfirmDialog({ title: 'Confirm remove', message: "Remove this client's step goal? They will no longer see a daily step target.", confirmText: 'Remove', danger: true }))) return;
-  try {
-    await db.collection('members').doc(clientUid).collection('goals').doc('steps').delete();
-    showToast('Step goal removed');
-    const display = document.getElementById('sg-assigned-display');
-    if (display) { display.style.display = 'none'; display.innerHTML = ''; }
-    const note = document.getElementById('sg-current-note');
-    if (note) note.innerHTML = 'No step goal assigned yet.';
-  } catch(e) {
-    showToast('Error: ' + e.message);
-  }
-}
 
 </script>
 

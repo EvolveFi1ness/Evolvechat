@@ -11,12 +11,12 @@ function getExerciseId(ex) {
 }
 
 function escapeHtml(s) {
-  // Quotes too: callers put this inside attributes (aria-label="…").
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
+  // Quotes too: callers put this inside attributes (aria-label="…"). Zero stays "0".
+  return String(s === 0 ? 0 : s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
 }
 
 function escapeAttr(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(s === 0 ? 0 : s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // Both apps use the embedded exercise map only if JSON cannot be loaded.
@@ -280,10 +280,9 @@ const _foodDbLoader = {
 /**
  * Load the food database. Returns a promise that resolves to the food array.
  * @param {string} url - The URL to fetch the food database from
- * @param {string} [embeddedKey] - Key on window for embedded fallback data
  * @returns {Promise<Array>}
  */
-function loadFoodDatabase(url, embeddedKey) {
+function loadFoodDatabase(url) {
  _foodDbLoader._lastUrl = url;
  let entry = _foodDbLoader._entries.get(url);
  if (!entry) {
@@ -313,9 +312,8 @@ function loadFoodDatabase(url, embeddedKey) {
     clearTimeout(timeout);
    }
   }
-  const fallback = embeddedKey && window[embeddedKey];
   // Do not cache a failed load: reopening search should retry after reconnection.
-  return Array.isArray(fallback) ? fallback.filter(f => f && typeof f.food_name === 'string') : [];
+  return [];
  })().finally(() => { entry.promise = null; });
  return entry.promise;
 }

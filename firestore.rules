@@ -74,6 +74,8 @@ service cloud.firestore {
                   'isOnline','lastSeenAt','lastLoginAt',
                   'photoUpdateDay','photoUpdateStartDate','nextPhotoDue','lastPhotoSubmitted'])
         && validPhotoScheduleUpdate()
+        // The coach dashboard keys every action on uid; a client may never point it elsewhere.
+        && request.resource.data.get('uid', userId) == userId
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['goal'])
             || validGoal(request.resource.data.get('goal', null))));
    allow delete: if isCoach();
@@ -86,7 +88,10 @@ service cloud.firestore {
     allow write: if isCoach()
      || (isSelf(userId) && isActiveMember() && sub in ['workoutLogs','mealLogs','checkIns',
                                     'progressPhotos','goals','customFoods',
-                                    'workoutTemplates','weightLogs']);
+                                    'workoutTemplates','weightLogs']
+         // The coach page puts these IDs inside onclick handlers: plain IDs only
+         // (Firestore auto-IDs always match).
+         && doc.matches('^[A-Za-z0-9_-]{1,64}$'));
    }
   }
 
@@ -138,27 +143,6 @@ service cloud.firestore {
   match /foodDatabase/{foodId} {
    allow read: if isSignedIn();
    allow write: if isCoach();
-  }
-
-  // ── Photo requests ───────────────────────────────────────
-  // Coach creates; client may only fulfill their own (or an 'all' broadcast).
-  match /photoRequests/{reqId} {
-   allow read: if isSignedIn()
-    && (resource.data.clientId == request.auth.uid
-        || resource.data.clientId == 'all'
-        || resource.data.assignTo == 'all');
-   allow create: if isCoach();
-   allow update: if isCoach()
-    || (resource.data.clientId == request.auth.uid
-        && request.resource.data.fulfilled == true
-        && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['fulfilled','url','submittedNote','fulfilledAt','fulfilledBy']))
-    // Broadcast requests stay open for everyone; a client may only add own uid.
-    || ((resource.data.clientId == 'all' || resource.data.get('assignTo', '') == 'all')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fulfilledUids'])
-        && request.resource.data.fulfilledUids.toSet()
-            == resource.data.get('fulfilledUids', []).toSet().union([request.auth.uid].toSet()));
-   allow delete: if isCoach();
   }
 
   // ── Presence ─────────────────────────────────────────────

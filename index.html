@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=13"></script>
+ <script src="shared.js?v=14"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -6668,7 +6668,6 @@ img, video, iframe { max-width: 100%; }
 
 
     <!-- Photo request banner from coach -->
-    <div class="hidden" id="photo-req-banner" ></div>
 
     <!-- 4-angle upload grid -->
     <div class="angle-upload-grid" id="angle-upload-grid" role="group" aria-label="Photo upload angles">
@@ -8470,11 +8469,8 @@ async function loadHomeScreen(data, keepTab) {
   // Already listening — sync the latest plan data so the diff tracker stays accurate.
   window._lastAssignedPlanJSON = _stableStringify(data.assignedWorkoutPlan || {});
  }
- // Start listening for coach photo requests
- listenClientPhotoRequests();
  // Start listening for client's own events
  listenMyEvents();
- setTimeout(checkHomePhotoRequestAlert, 500);
  setTimeout(initPhotoSchedule, 300);
 }
 
@@ -10950,7 +10946,6 @@ function updateAngleUploadStatus(session) {
 
 function cancelAngleUpload() {
  _angleFiles = {}; _anglePreviews = {};
- activeReqId = null;
  ['front','back','left','right'].forEach(a => {
   const slot = document.getElementById('angle-slot-' + a);
   if (slot) {
@@ -11036,14 +11031,9 @@ async function submitAnglePhotos() {
  const _beforeUnloadHandler = e => { e.preventDefault(); e.returnValue = 'Your photo upload is in progress. Are you sure you want to leave?'; return e.returnValue; };
  window.addEventListener('beforeunload', _beforeUnloadHandler);
 
-  const reqId = activeReqId;
-  activeReqId = null;
   // Prefetch the member doc NOW — it runs concurrent with compress+upload
   // below instead of costing a sequential round trip afterwards.
   const _memberGet = db.collection('members').doc(uid).get().catch(() => null);
-  // Keep each angle's uploaded URL so request fulfillment can reuse it
-  // instead of compressing + uploading the same photo a second time.
-  const _uploadedUrls = {};
   try {
   // Step 1: Compress all photos first (CPU-only, fast)
   _setProgress(0, 'Compressing photos…');
@@ -11099,7 +11089,6 @@ async function submitAnglePhotos() {
     uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
    };
     await db.collection('members').doc(uid).collection('progressPhotos').add(docData);
-    if (photoUrl) _uploadedUrls[angle] = photoUrl;
     _stepDone(`Saving…`);
   }));
    try {
@@ -11111,30 +11100,7 @@ async function submitAnglePhotos() {
     lastPhotoSubmitted: phIsoDate()
    });
   } catch(e) { console.warn('Photo schedule update failed:', e); }
-   if (reqId) {
-    // Reuse the already-uploaded front photo URL — the legacy path below
-    // re-compresses + re-uploads the same bytes (a full extra PUT).
-    const reqUrl = _uploadedUrls['front'] || Object.values(_uploadedUrls).find(Boolean) || await (async () => {
-     const reqBase64raw = _anglePreviews['front'] || Object.values(_anglePreviews)[0];
-     const reqCompressed = await compressImageBase64(reqBase64raw, 900, 0.72);
-     return uploadPhotoToStorage(uid, reqCompressed, 'req_front');
-    })();
-    const req = pendingPhotoReqs.find(r => r.id === reqId);
-    // A broadcast doc is shared by all clients — closing it would hide it for everyone.
-    const isBroadcast = req && (req.clientId === 'all' || req.assignTo === 'all');
-    await db.collection('photoRequests').doc(reqId).update(isBroadcast ? {
-    fulfilledUids: firebase.firestore.FieldValue.arrayUnion(uid)
-   } : {
-    fulfilled: true,
-    url: reqUrl,
-    submittedNote: note,
-    fulfilledAt: firebase.firestore.FieldValue.serverTimestamp(),
-    fulfilledBy: uid
-   });
-   showToast('Photos submitted to coach', 'success');
-  } else {
-   showToast(angles.length + ' photo' + (angles.length > 1 ? 's' : '') + ' uploaded', 'success');
-  }
+  showToast(angles.length + ' photo' + (angles.length > 1 ? 's' : '') + ' uploaded', 'success');
    // Also log weight to weightLogs collection for tracker, and update the
    // member's current weight — independent writes, fired together.
    const _wv = parseFloat(document.getElementById('upload-weight-input')?.value);
@@ -11745,7 +11711,7 @@ function setTab(tab, _fromPopState) {
  }
 
  if (tab==='chat')     initClientChat();
- if (tab==='home')     { setTimeout(checkHomePhotoRequestAlert, 300); loadHomePhotoStrip(); }
+ if (tab==='home')     { loadHomePhotoStrip(); }
  if (tab==='progress') { loadProgressPhotos(); maybeAutoShowPoseGuide(); }
  if (tab==='nutrition') initClientNutrition();
  if (tab==='profile')  { _refreshProfileTab(); }
@@ -12036,7 +12002,7 @@ const logout = () => handleLogout();
 function clearClientSessionState() {
  stopPresenceHeartbeat();
  // Tear down all per-session Firestore listeners. Several of these
- // (cliCalUnsub, cliMyEvUnsub, clientPhotoReqUnsub) guard against duplicate
+ // (cliCalUnsub, cliMyEvUnsub) guard against duplicate
  // subscriptions by checking "if already set, skip" — leaving them set after
  // logout would make the next login's listener silently fail to (re)attach,
  // showing stale or missing data for whoever logs in next.
@@ -12045,7 +12011,6 @@ function clearClientSessionState() {
  if (coachPresenceUnsub) { coachPresenceUnsub(); coachPresenceUnsub = null; }
  if (cliCalUnsub) { cliCalUnsub(); cliCalUnsub = null; }
  if (cliMyEvUnsub) { cliMyEvUnsub(); cliMyEvUnsub = null; }
- if (clientPhotoReqUnsub) { clientPhotoReqUnsub(); clientPhotoReqUnsub = null; }
  if (window._nutrAssignedFoodsUnsub) { window._nutrAssignedFoodsUnsub(); window._nutrAssignedFoodsUnsub = null; }
  if (window._nutrMacroPlanUnsub) { window._nutrMacroPlanUnsub(); window._nutrMacroPlanUnsub = null; }
  if (window._accessWatcher) { window._accessWatcher(); window._accessWatcher = null; }
@@ -12513,106 +12478,6 @@ function listenMyEvents() {
   });
 }
 
-// ─────────────────────────────────────────
-// CLIENT PHOTO REQUESTS (from coach)
-// ─────────────────────────────────────────
-let clientPhotoReqUnsub = null;
-let pendingPhotoReqs  = [];
-let activeReqId     = null; // which request the next upload should fulfill
-
-function listenClientPhotoRequests() {
- const uid = currentUid || auth?.currentUser?.uid;
- if (!uid || clientPhotoReqUnsub) return;
- const COACH_UID = 'evolve_coach_001';
-clientPhotoReqUnsub = db.collection('photoRequests')
-   .where('coachId', '==', COACH_UID)
-   .where('clientId', 'in', [uid, 'all'])
-   .onSnapshot(snap => {
-    const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    // Show requests assigned to 'all' or this client, not yet fulfilled
-    pendingPhotoReqs = all.filter(r =>
-     (r.assignTo === 'all' || r.clientId === uid || r.clientId === 'all') && !r.fulfilled
-      && !(r.fulfilledUids || []).includes(uid)
-    );
-   pendingPhotoReqs.sort((a,b) => (a.dueDate||'').localeCompare(b.dueDate||''));
-   renderClientPhotoReqBanner();
-   checkHomePhotoRequestAlert(); // Fix: update home screen alert immediately on each change
-  }, (err) => { console.error('[EVOLVE] photo request listener error:', err); });
-}
-
-function renderClientPhotoReqBanner() {
- const banner = document.getElementById('photo-req-banner');
- if (!banner) return;
- if (!pendingPhotoReqs.length) { banner.style.display = 'none'; banner.innerHTML = ''; return; }
- const todayStr = phIsoDate();
- const cards = pendingPhotoReqs.map(req => {
-  const poses = (req.poses||['Front']).join(' · ');
-  const isOverdue = req.dueDate < todayStr;
-  const dueLabel = isOverdue
-   ? `<span class="prb-req-overdue"> Overdue — was due ${req.dueDate}</span>`
-   : `<div class="prb-req-due">Due by ${req.dueDate}</div>`;
-  return `<div class="prb-req">
-   ${dueLabel}
-   <div class="prb-req-poses">Required: ${poses}</div>
-   ${req.instructions ? `<div class="prb-req-note">"${req.instructions}"</div>` : ''}
-   <button class="prb-upload-btn" id="prb-btn-${req.id}" onclick="triggerReqPhotoUpload('${req.id}')">
-    <span></span> Upload photo for this request
-   </button>
-  </div>`;
- }).join('');
-
- banner.style.display = 'block';
- banner.innerHTML = `<div class="photo-req-banner">
-  <div class="prb-header">
-   <span class="prb-icon"></span>
-   <span class="prb-title">Coach photo requests</span>
-   <span class="prb-count">${pendingPhotoReqs.length}</span>
-  </div>
-  <div class="prb-body">${cards}</div>
- </div>`;
-}
-
-function triggerReqPhotoUpload(reqId) {
- activeReqId = reqId;
- // Reuse the existing file input
- const input = document.getElementById('photo-file-input');
- if (input) { input.click(); }
-}
-
-
-// Photo request fulfillment is handled inside submitAnglePhotos() (see above),
-// which captures activeReqId before clearing it and fulfills the request after
-// upload completes. The old submitPhotoAndFulfill wrapper was dead code that
-// referenced an unset selectedPhotoFile and used a naive setTimeout.
-
-// Also show photo request banner on the home screen as a notification
-function checkHomePhotoRequestAlert() {
- const uid = currentUid || auth?.currentUser?.uid;
- if (!uid) return;
- const todayStr = phIsoDate();
- const overdue = pendingPhotoReqs.filter(r => r.dueDate <= todayStr);
- const upcoming = pendingPhotoReqs.filter(r => r.dueDate > todayStr);
- const feedEl = document.getElementById('activity-feed');
- if (!feedEl) return;
- // Remove old req rows
- feedEl.querySelectorAll('.req-alert-row').forEach(el => el.remove());
- if (overdue.length) {
-  const row = document.createElement('div');
-  row.className = 'activity-row req-alert-row';
-  row.style.cursor = 'pointer';
-  row.onclick = () => setTab('progress');
-  row.innerHTML = `<div class="activity-dot" style="background:#f09595"></div><div class="activity-text"><strong>Photo overdue</strong> — ${overdue.length} request${overdue.length>1?'s':''} from your coach</div><div class="activity-time" style="color:#f09595">Tap</div>`;
-  feedEl.prepend(row);
- } else if (upcoming.length) {
-  const next = upcoming[0];
-  const row = document.createElement('div');
-  row.className = 'activity-row req-alert-row';
-  row.style.cursor = 'pointer';
-  row.onclick = () => setTab('progress');
-  row.innerHTML = `<div class="activity-dot dot-gold"></div><div class="activity-text"><strong>Photo requested</strong> — due ${next.dueDate}</div><div class="activity-time" style="color:#C1440E">Tap</div>`;
-  feedEl.prepend(row);
- }
-}
 
 
 
@@ -13325,7 +13190,7 @@ async function _ensureNutrFoodsLoaded() {
  if (loadingEl) loadingEl.style.display = 'flex';
  _nutrFoodLoadPromise = (async () => {
   try {
-   const foods = await loadFoodDatabase('data/nutr-foods.json', '_NUTR_FOODS_EMBEDDED');
+   const foods = await loadFoodDatabase('data/nutr-foods.json');
    _nutrBuiltinsLoaded = foods.length > 0;
    // Custom foods may have loaded while the built-in request was in flight.
    const custom = (NUTR_FOODS || []).filter(nutrIsMyCustomFood);

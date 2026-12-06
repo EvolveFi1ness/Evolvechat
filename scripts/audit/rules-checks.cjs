@@ -23,14 +23,18 @@ const coachChat = () => req(COACH, 'POST', ':commit', { writes: [
  { update: { name: `${DB}/chats/${['ok', 'evolve_coach_001'].sort().join('_')}/messages/c1`, fields: { text: S('hi'), senderId: S('evolve_coach_001'), senderRole: S('coach') } } }] });
 // Same fields as the signup form's members/{uid} write.
 const signup = (uid, extra = {}) => req(tok(uid), 'PATCH', `/members/${uid}`, { fields: { uid: S(uid), firstName: S('New'), lastName: S('Member'), email: S(uid + '@example.test'), plan: S('free'), attendanceCount: { integerValue: '0' }, profileComplete: { booleanValue: false }, approvalStatus: S('pending'), ...extra } });
+// Same request the coach dashboard's firestoreCount() sends: workouts logged since a time.
+const countLogsSince = (t, iso) => fetch(B + ':runAggregationQuery', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'workoutLogs', allDescendants: true }], where: { compositeFilter: { op: 'AND', filters: [{ fieldFilter: { field: { fieldPath: 'completedAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: iso } } }, { fieldFilter: { field: { fieldPath: 'completedAt' }, op: 'LESS_THAN', value: { timestampValue: '2100-01-01T00:00:00Z' } } }] } } }, aggregations: [{ alias: 'n', count: {} }] } }) })
+ .then(async r => r.ok ? Number((await r.json())[0].result.aggregateFields.n.integerValue) : r.status);
 const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, { fields: { note: S('x') } });
 
 (async () => {
  const members = { ok: {}, okExplicit: { approvalStatus: S('approved') }, pend: { approvalStatus: S('pending') }, rej: { approvalStatus: S('rejected') }, arch: { status: S('archived') }, del: { status: S('deleted') }, other: {} };
  for (const [uid, f] of Object.entries(members)) await seed(`members/${uid}`, { uid: S(uid), ...f });
- await seed('photoRequests/bc', { clientId: S('all'), fulfilledUids: A([]) });
  await seed('monitors/site', { name: S('site') });
  await seed('coachConfig/auth', { hash: S('legacy') });
+ await seed('members/ok/workoutLogs/recent', { completedAt: { timestampValue: '2026-11-16T02:00:00Z' } });
+ await seed('members/other/workoutLogs/old', { completedAt: { timestampValue: '2020-01-01T00:00:00Z' } });
 
  const checks = [
   // Approval gate (same states the client app blocks)
@@ -56,6 +60,9 @@ const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, 
   ['client cannot change own plan', await patch('ok', 'members/ok', { plan: S('premium') }), 403],
   ['client can pick a profile goal', await patch('ok', 'members/ok', { goal: S('build_muscle') }), 200],
   ['client goal must be a known goal', await patch('ok', 'members/ok', { goal: S('<b>x</b>') }), 403],
+  ['client cannot point own uid at another member', await patch('ok', 'members/ok', { uid: S('other') }), 403],
+  ['client may resave own uid', await patch('ok', 'members/ok', { uid: S('ok') }), 200],
+  ['client log IDs cannot carry script', await req(tok('ok'), 'PATCH', '/members/ok/mealLogs/' + encodeURIComponent("x');alert(1);('"), { fields: { note: S('x') } }), 403],
   // Chat identity
   ['coach can message', await coachChat(), 200],
   ['client cannot post in another client\'s chat', await chatSend('other', { chatWith: 'ok' }), 403],
@@ -65,12 +72,11 @@ const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, 
   ['client can save weight logs', await sub('ok', 'weightLogs'), 200],
   ['client cannot write own nutrition plan', await sub('ok', 'nutritionPlans'), 403],
   ['client cannot write another member\'s logs', await req(tok('other'), 'PATCH', '/members/ok/workoutLogs/x', { fields: { note: S('x') } }), 403],
-  // Broadcast photo requests
-  ['client marks broadcast done with own uid', await patch('ok', 'photoRequests/bc', { fulfilledUids: A(['ok']) }), 200],
-  ['client cannot add someone else\'s uid', await patch('other', 'photoRequests/bc', { fulfilledUids: A(['ok', 'other', 'pend']) }), 403],
   // Coach-only data
   ['client cannot read monitors', await req(tok('ok'), 'GET', '/monitors/site'), 403],
   ['coach can read monitors', await req(COACH, 'GET', '/monitors/site'), 200],
+  ['coach dashboard counts recent workouts across clients', await countLogsSince(COACH, '2026-11-01T00:00:00Z'), 1],
+  ['client cannot count all clients\' workouts', await countLogsSince(tok('ok'), '2026-11-01T00:00:00Z'), 403],
   ['legacy coachConfig closed to clients', await req(tok('ok'), 'GET', '/coachConfig/auth'), 403],
   ['legacy coachConfig closed to coach', await req(COACH, 'GET', '/coachConfig/auth'), 403],
  ];

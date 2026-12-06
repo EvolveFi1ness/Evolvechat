@@ -11,7 +11,7 @@ const FILES = [
   'index.html', 'coach.html', 'shared.js', 'sw.js',
   'design-tokens.css', 'app-ui.css', 'coach-ui.css',
   'manifest-client.json', 'manifest-coach.json',
-  'data/foods.json', 'data/nutr-foods.js', 'data/nutr-foods.json', 'data/workouts.js', 'data/workouts.json',
+  'data/foods.json', 'data/nutr-foods.json', 'data/workouts.js', 'data/workouts.json',
   'fonts/barlow-condensed-OFL.txt', 'fonts/barlow-condensed-semibold.ttf', 'fonts/manrope-OFL.txt', 'fonts/manrope.ttf',
   'icons/apple-touch-icon.png', 'icons/coach-apple-touch-icon.png', 'icons/coach-icon-192.png', 'icons/coach-icon-512.png',
   'icons/coach-icon-maskable-512.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',

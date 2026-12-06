@@ -1297,8 +1297,6 @@ const cases = [
       document.body.insertAdjacentHTML('beforeend', _clientCardHTML(c, false, null, null));
       pendingClients = [{ ...c, approvalStatus: 'pending' }]; renderPendingGrid();
       archivedClients = [{ ...c, status: 'archived' }]; renderArchivedGrid();
-      if (!document.getElementById('pt-main-area')) document.body.insertAdjacentHTML('beforeend', '<div id="pt-main-area"></div>');
-      renderPtMain('qa-client');
       const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
       const docs = [{ id: 'm1', data: () => ({ food_name: 'Oats', assignedByCoach: true, completed: true, loggedAt: 1, mealSlot: 'Meal 1', dayType: bad('dayType') }) },
                     { id: 'm2', data: () => ({ food_name: 'Rice', assignedByCoach: true, mealSlot: 'Meal 1', dayType: '' }) }];
@@ -1326,6 +1324,41 @@ const cases = [
       return { picked: document.getElementById('nutr-assign-client').value, writes: __writes.filter(w => w.path === '/members/qa-client/mealLogs' && w.data?.food_name === 'QA late oats').length };
     });
     assert.deepEqual(out, { picked: 'qa-client', writes: 1 });
+  } },
+  { id: 'coach-escapes-client-data', file: 'coach.html', run: async page => {
+    // Clients write these records themselves; markup in any field must stay text on the coach page.
+    await page.evaluate(async () => {
+      const P = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
+      const when = { toDate: () => new Date('2026-11-16T10:00:00+08:00'), toMillis: () => 0, seconds: 1 };
+      const member = { uid: "x');window.__xss=1;('", firstName: P, lastName: P, email: P, age: P, heightCm: P, weightKg: P, currentWeightKg: P, currentWeightDate: P, weightDisplay: P, sex: P, medications: P, attendanceCount: P, goal: P, plan: 'free' };
+      const log = { completedAt: when, date: P, workoutName: P, totalSets: P, totalReps: P, totalVolume: P, totalVolumeDisplay: P, weightUnit: P,
+        exercises: [{ name: P, note: P, sets: [{ done: true, weight: 40, reps: P }] }] };
+      const checkIn = { date: P, weight: P, bodyFat: P, waist: P, chest: P, hips: P, arm: P, thigh: P, energy: 3, sleep: P, nutrition: 3, workout: 3, notes: P };
+      const meal = { assignedByCoach: true, food_name: P, mealSlot: 'Meal 1', dayType: '', calories: P, protein_g: P, carbs_g: P, fat_g: P, servingG: P, serving_label: P, srvUnitLabel: P, notes: P };
+      const goal = { steps: P, label: P, notes: P };
+      const docs = values => ({ empty: !values.length, size: values.length, exists: false, docs: values.map((v, i) => ({ id: 'd' + i, data: () => v })), forEach(fn) { this.docs.forEach(fn); } });
+      window.__get = async path => path.endsWith('/goals/steps') ? { exists: true, data: () => goal }
+        : docs(path.endsWith('/workoutLogs') ? [log] : path.endsWith('/checkIns') ? [checkIn] : path.endsWith('/mealLogs') ? [meal] : []);
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      // The live member list feeds one poisoned record through the real listener.
+      const proto = Object.getPrototypeOf(db.collection('members'));
+      proto.collectionGroup = proto.collection; // dashboard stats run when the list arrives
+      const listen = proto.onSnapshot;
+      proto.onSnapshot = function (cb) { if (this.path === '/members') cb({ docs: [{ id: 'qa-client', data: () => member }], docChanges: () => [] }); return () => {}; };
+      try { loadAllClients(); } finally { proto.onSnapshot = listen; }
+      showPage('clients'); renderClientGrid();
+      await openClientModal('qa-client');
+      for (const tab of ['logs', 'food', 'checkin']) switchModalTab(tab);
+      await new Promise(r => setTimeout(r, 600));
+      showPage('nutrition'); openNutritionTools();
+      const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
+      await loadAssignedFoodsPanel();
+      await new Promise(r => setTimeout(r, 400));
+    });
+    const out = await page.evaluate(() => ({ uid: allClients[0]?.uid, ran: window.__xss || 0, injected: document.querySelectorAll('img[src="x"]').length }));
+    assert.deepEqual(out, { uid: 'qa-client', ran: 0, injected: 0 });
   } },
   { id: 'coach-edit-assigned-servings', file: 'coach.html', run: async page => {
     // A food assigned as "2 mediums" must be editable in servings, not dead text.
