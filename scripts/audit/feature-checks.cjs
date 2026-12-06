@@ -635,6 +635,14 @@ const cases = [
     await page.locator('#wc_qa-client_ptab_week').click();
     assert.equal(await page.evaluate(() => window['__chartData_wc_qa-client'].currentMetric), 'reps');
     assert.equal(await page.evaluate(() => window['__chartData_wc_qa-client'].currentPeriod), 'week');
+    assert.equal(await page.locator('#wc_qa-client_hint').textContent(), "Total reps per week. Each bar is one week's total. Hover for details.");
+    // Alternating upper/lower days must not read as a trend: compare averages, not two single sessions.
+    const trend = await page.evaluate(() => { const st = window['__chartData_wc_qa-client']; const saved = st.sumData;
+      st.sumData = Array.from({ length: 8 }, (_, i) => ({ volume: i % 2 ? 50 : 100, reps: 1, sets: 1, name: 'W', isoDate: '2026-11-0' + (i + 1), shortDate: 'Nov ' + (i + 1), count: 1 }));
+      st.currentMetric = 'volume'; st.currentPeriod = 'day'; drawSumWLChart('wc_qa-client');
+      const text = document.querySelector('#wc_qa-client_stats > div:last-child').textContent.replace(/\s+/g, ' ').trim();
+      st.sumData = saved; st.currentMetric = 'reps'; st.currentPeriod = 'week'; drawSumWLChart('wc_qa-client'); return text; });
+    assert.equal(trend, 'Trend ↑ 0% Last 4 workouts vs first 4 workouts');
     await page.locator('#wc_qa-client_viewtab_table').click();
     await page.locator('#wc_qa-client_body tbody tr').first().click();
     assert.equal(await page.locator('#wc_qa-client_exrow_0 .coach-exercise-card').count(), 3);

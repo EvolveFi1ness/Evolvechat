@@ -10173,7 +10173,7 @@ async function loadClientCheckins(uid) {
             </div>
             <div id="${chartUid}_stats" style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap"></div>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-              <span style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.3)">Hover a dot for details · click to expand</span>
+              <span id="${chartUid}_hint" style="font-size:11px;color:var(--muted)">Each bar is one workout. Hover for details, click to open it.</span>
               <div style="display:flex;gap:3px;background:rgba(var(--line-r),var(--line-g),var(--line-b),0.04);border:1px solid rgba(var(--line-r),var(--line-g),var(--line-b),0.07);border-radius:8px;padding:3px">
                 <button onclick="sumWLPeriod('${chartUid}','day')"   id="${chartUid}_ptab_day"   class="is-active" style="padding:4px 12px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;border:none;background:#FF5A2B;color:#0A0A0A;font-family:'Inter',sans-serif;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s">Day</button>
                 <button onclick="sumWLPeriod('${chartUid}','week')"  id="${chartUid}_ptab_week"  style="padding:4px 12px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;border:none;background:transparent;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4);font-family:'Inter',sans-serif;transition:color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s">Week</button>
@@ -10405,31 +10405,42 @@ function drawSumWLChart(chartUid) {
       const g = groups[k];
       const dt = new Date(k+'T00:00:00');
       const label = period==='month'
-        ? dt.toLocaleDateString('en',{month:'short',year:'2-digit'})
+        ? dt.toLocaleDateString('en',{month:'short',year:'numeric'})
         : dt.toLocaleDateString('en',{month:'short',day:'numeric'});
       return { ...g, shortDate: label };
     });
   }
 
-  const vals = data.map(d => d[metric]);
+  const vals = data.map(d => Number(d[metric]) || 0);
   const unit = metric==='volume' ? ' kg' : '';
+  const per = period==='day' ? 'workout' : period;
+  const what = { volume: 'Total weight lifted (kg)', reps: 'Total reps', sets: 'Total sets' }[metric];
+  const hint = document.getElementById(chartUid+'_hint');
+  if (hint) hint.textContent = `${what} per ${per}. Each bar is one ${per}${period==='day' ? '' : "'s total"}. Hover for details${period==='day' ? ', click to open it' : ''}.`;
 
   // Stat boxes
   const statsEl = document.getElementById(chartUid+'_stats');
   if (statsEl && vals.length) {
     const latest=vals[vals.length-1], peak=Math.max(...vals);
     const avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
-    const diff=latest-vals[0], diffPct=vals[0]>0?Math.round(diff/vals[0]*100):0;
-    const tc=diff>=0?'#16A34A':'#DC2626', tbg=diff>=0?'rgba(22,163,74,0.08)':'rgba(220,38,38,0.08)';
-    const sBox=(lbl,val,vc)=>`<div style="flex:1;min-width:110px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
-      <span style="font-size:9px;color:var(--muted);font-weight:700">${lbl}</span>
+    // Compare the recent average with the earliest one: single sessions swing
+    // with the day's split (upper vs lower), so first-vs-latest misleads.
+    const k=Math.max(1,Math.min(4,Math.floor(vals.length/2)));
+    const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    const early=mean(vals.slice(0,k)), recent=mean(vals.slice(-k));
+    const diffPct=early>0?Math.round((recent-early)/early*100):0;
+    const tc=diffPct>=0?'#16A34A':'#DC2626';
+    const sBox=(lbl,val,vc,sub)=>`<div style="flex:1;min-width:110px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:10px;color:var(--muted);font-weight:700">${lbl}</span>
       <div style="font-family:'Syne',sans-serif;font-size:21px;font-weight:700;line-height:1;color:${vc}">${val}</div>
+      <span style="font-size:10px;color:var(--muted)">${sub}</span>
     </div>`;
+    const pl=n=>n+' '+per+(n===1?'':'s');
     statsEl.innerHTML=
-      sBox('Latest',latest.toLocaleString()+unit,'#FF5A2B')+
-      sBox('Peak',peak.toLocaleString()+unit,'var(--text)')+
-      sBox('Avg',avg.toLocaleString()+unit,'var(--text)')+
-      sBox('Trend',(diff>=0?'↑':'↓')+Math.abs(diffPct)+'%',tc);
+      sBox('Latest',latest.toLocaleString()+unit,'var(--text)','Most recent '+per)+
+      sBox('Best',peak.toLocaleString()+unit,'var(--text)','Highest '+per)+
+      sBox('Average',avg.toLocaleString()+unit,'var(--text)','Across '+pl(vals.length))+
+      sBox('Trend',(diffPct>=0?'↑ ':'↓ ')+Math.abs(diffPct)+'%',tc,vals.length<2?'Needs 2 '+per+'s':'Last '+pl(k)+' vs first '+pl(k));
   }
 
   // Canvas
@@ -10438,87 +10449,86 @@ function drawSumWLChart(chartUid) {
   if (data.length < 2) { canvas.style.display='none'; return; }
   canvas.style.display = 'block';
 
-  const dpr=window.devicePixelRatio||1, W=canvas.parentElement.clientWidth-32;
-  const needsRotation = data.length > 10;
-  const H = needsRotation ? 260 : 200;
+  const dpr=window.devicePixelRatio||1, W=canvas.parentElement.clientWidth-32, H=220;
   canvas.width=W*dpr; canvas.height=H*dpr; canvas.style.width=W+'px'; canvas.style.height=H+'px';
   const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
 
-  const PAD={top:14,right:20,bottom: needsRotation ? 80 : 44,left:54};
+  const PAD={top:12,right:8,bottom:28,left:44};
   const cW=W-PAD.left-PAD.right, cH=H-PAD.top-PAD.bottom;
-  const maxV=Math.max(...vals)*1.08||1, minV=0;
-  const toX=i=>PAD.left+(i/(data.length-1))*cW;
-  const toY=v=>PAD.top+cH-((v-minV)/(maxV-minV))*cH;
+  // Round tick steps (1, 2, 2.5, 5 x 10^n) so the axis reads 0, 5k, 10k, 15k.
+  const rawStep=(Math.max(...vals)||1)/4, mag=10**Math.floor(Math.log10(rawStep));
+  const tick=[1,2,2.5,5,10].map(m=>m*mag).find(t=>t>=rawStep);
+  const ticks=Math.ceil((Math.max(...vals)||1)/tick), maxV=tick*ticks;
+  const band=cW/data.length;
+  const toX=i=>PAD.left+band*(i+0.5);
+  const toY=v=>PAD.top+cH-(v/maxV)*cH;
+  const fmt=v=>v>=1000?(+(v/1000).toFixed(1))+'k':String(Math.round(v));
 
-  // Grid + Y labels
-  ctx.setLineDash([3,4]);
-  for (let i=0; i<=4; i++) {
-    const gv=minV+(maxV-minV)*(i/4), gy=toY(gv);
-     ctx.strokeStyle=canvasLine(0.10); ctx.lineWidth=1;
+  // Grid + Y labels (recessive)
+  ctx.font='10px Inter,sans-serif'; ctx.textAlign='right';
+  for (let i=0; i<=ticks; i++) {
+    const gv=tick*i, gy=Math.round(toY(gv))+0.5;
+    ctx.strokeStyle=canvasLine(i===0?0.22:0.08); ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(PAD.left,gy); ctx.lineTo(PAD.left+cW,gy); ctx.stroke();
-    ctx.fillStyle=canvasInk(0.5); ctx.font='10px Inter,sans-serif'; ctx.textAlign='right';
-    ctx.fillText((metric==='volume'?(gv>=1000?(gv/1000).toFixed(1)+'k':Math.round(gv))+'kg':Math.round(gv)+''), PAD.left-6, gy+3.5);
+    ctx.fillStyle=canvasInk(0.55); ctx.fillText(fmt(gv), PAD.left-8, gy+3.5);
   }
-  ctx.setLineDash([]);
 
-  // Fill
-  const grad=ctx.createLinearGradient(0,PAD.top,0,PAD.top+cH);
-  grad.addColorStop(0,accentFill); grad.addColorStop(1,'transparent');
-  ctx.beginPath(); ctx.moveTo(toX(0),toY(vals[0]));
-  for(let i=1;i<data.length;i++) ctx.lineTo(toX(i),toY(vals[i]));
-  ctx.lineTo(toX(data.length-1),PAD.top+cH); ctx.lineTo(toX(0),PAD.top+cH);
-  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  // Bars: one per workout (or period total), anchored to the baseline.
+  const barW=Math.max(2,Math.min(28,band-Math.max(2,band*0.35)));
+  const drawBars=hover=>{
+    data.forEach((_,i)=>{
+      const x=toX(i)-barW/2, y=toY(vals[i]), h=PAD.top+cH-y;
+      if (h<=0) return;
+      ctx.globalAlpha=hover==null||hover===i?1:0.45;
+      ctx.fillStyle=accent; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x,y,barW,h,[Math.min(4,barW/2),Math.min(4,barW/2),0,0]); else ctx.rect(x,y,barW,h);
+      ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  };
+  drawBars(null);
 
-  // Line
-  ctx.save();
-  ctx.shadowColor=accentFill; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
-  ctx.beginPath(); ctx.moveTo(toX(0),toY(vals[0]));
-  for(let i=1;i<data.length;i++) ctx.lineTo(toX(i),toY(vals[i]));
-  ctx.strokeStyle=accent; ctx.lineWidth=2.4; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
-  ctx.restore();
-
-  // Dots + X labels
-  const step=data.length<=7?1:needsRotation?Math.ceil(data.length/10):Math.ceil(data.length/7);
+  // X labels: horizontal, evenly thinned, newest always labelled.
+  const maxLabels=Math.max(2,Math.floor(cW/64)), step=Math.ceil(data.length/maxLabels);
+  ctx.fillStyle=canvasInk(0.65); ctx.font='10px Inter,sans-serif';
   data.forEach((d,i)=>{
-    const x=toX(i),y=toY(vals[i]);
-    ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fillStyle=accent; ctx.fill();
-    ctx.beginPath(); ctx.arc(x,y,2.4,0,Math.PI*2); ctx.fillStyle=palette.getPropertyValue('--evolve-bg-raised').trim(); ctx.fill();
-    if(i%step===0||i===data.length-1){
-      ctx.fillStyle=canvasInk(0.65); ctx.font='10px Inter,sans-serif';
-      const labelY = PAD.top + (H - PAD.top - PAD.bottom) + (needsRotation ? 14 : 16);
-      if (needsRotation) {
-        ctx.save();
-        ctx.translate(x, labelY);
-        ctx.rotate(-Math.PI / 5);
-        ctx.textAlign='right';
-        ctx.fillText(d.shortDate, 0, 0);
-        ctx.restore();
-      } else {
-        ctx.textAlign='center';
-        ctx.fillText(d.shortDate,x,H-10);
-      }
-    }
+    if ((data.length-1-i)%step) return;
+    const x=toX(i), w=ctx.measureText(d.shortDate).width;
+    ctx.textAlign = x-w/2<PAD.left-4 ? 'left' : x+w/2>W ? 'right' : 'center';
+    ctx.fillText(d.shortDate, ctx.textAlign==='left'?Math.max(0,x-barW/2):ctx.textAlign==='right'?W:x, H-8);
   });
 
-  // Tooltip
+  // Tooltip + hover highlight (the whole column is the hit target)
+  const base=ctx.getImageData(0,0,canvas.width,canvas.height);
   const tooltip=document.getElementById(chartUid+'_tooltip');
+  const hit=e=>{ const i=Math.floor((e.clientX-canvas.getBoundingClientRect().left-PAD.left)/band); return i>=0&&i<data.length?i:-1; };
+  let shown=-1;
+  canvas.style.cursor=period==='day'?'pointer':'default';
   canvas.onmousemove=function(e){
-    const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left;
-    let best=0,bestDist=Infinity;
-    data.forEach((_,i)=>{const dist=Math.abs(toX(i)-mx);if(dist<bestDist){bestDist=dist;best=i;}});
-    if(bestDist>cW/data.length+10){tooltip.style.display='none';return;}
+    const best=hit(e);
+    if(best<0){canvas.onmouseleave();return;}
+    if(best!==shown){
+      shown=best;
+      ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.putImageData(base,0,0); ctx.restore();
+      ctx.clearRect(PAD.left,PAD.top,cW,cH); 
+      for (let i=0; i<=ticks; i++) { const gy=Math.round(toY(tick*i))+0.5; ctx.strokeStyle=canvasLine(i===0?0.22:0.08); ctx.beginPath(); ctx.moveTo(PAD.left,gy); ctx.lineTo(PAD.left+cW,gy); ctx.stroke(); }
+      drawBars(best);
+    }
     const d=data[best];
-    tooltip.innerHTML=`<div style="font-size:10px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.45);margin-bottom:3px">${escapeHtml(d.shortDate)}${d.count>1?' ('+d.count+' sessions)':' · '+escapeHtml(d.name)}</div><div style="color:#FF5A2B;font-weight:700;font-size:13px">${metric.charAt(0).toUpperCase()+metric.slice(1)}: ${vals[best].toLocaleString()}${unit}</div>`+(metric==='volume'?`<div style="font-size:11px;color:rgba(var(--ink-r),var(--ink-g),var(--ink-b),0.4)">${d.sets} sets · ${d.reps} reps</div>`:'');
+    const title=period==='day'?escapeHtml(d.shortDate)+' · '+escapeHtml(d.name||'Workout')
+      :(period==='week'?'Week of ':'')+escapeHtml(d.shortDate)+' · '+d.count+' workout'+(d.count===1?'':'s');
+    tooltip.innerHTML=`<div style="font-size:11px;color:rgba(255,255,255,0.65);margin-bottom:3px">${title}</div><div style="color:#fff;font-weight:700;font-size:13px">${vals[best].toLocaleString()}${unit||' '+metric}</div>`+(metric==='volume'?`<div style="font-size:11px;color:rgba(255,255,255,0.65)">${Number(d.sets)||0} sets · ${Number(d.reps)||0} reps</div>`:'');
     tooltip.style.display='block';
-    let tx2=toX(best)+12; if(tx2+180>W) tx2=toX(best)-184;
-    tooltip.style.left=tx2+'px'; tooltip.style.top=(toY(vals[best])-10)+'px';
+    let tx2=toX(best)+barW/2+8; if(tx2+190>W) tx2=toX(best)-barW/2-198;
+    tooltip.style.left=Math.max(0,tx2)+'px'; tooltip.style.top=Math.max(0,toY(vals[best])-10)+'px';
   };
-  canvas.onmouseleave=()=>{if(tooltip)tooltip.style.display='none';};
+  canvas.onmouseleave=()=>{
+    if(tooltip)tooltip.style.display='none';
+    if(shown>=0){ shown=-1; ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.putImageData(base,0,0); ctx.restore(); }
+  };
   canvas.onclick=function(e){
-    const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left;
-    let best=0,bestDist=Infinity;
-    data.forEach((_,i)=>{const dist=Math.abs(toX(i)-mx);if(dist<bestDist){bestDist=dist;best=i;}});
-    if(bestDist>cW/data.length+10||!data[best].rawDoc)return;
+    const best=hit(e);
+    if(best<0||period!=='day'||!data[best].rawDoc)return;
     if(window.wlSumOpenChartDetail) wlSumOpenChartDetail(chartUid,best,data[best].rawDoc,data[best].shortDate);
   };
 }
