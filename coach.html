@@ -8212,6 +8212,7 @@ function switchClientsTab(tab) {
     tabs[key].style.background  = s.bg;
     tabs[key].style.color       = s.color;
     tabs[key].style.borderColor = s.border;
+    tabs[key].setAttribute('aria-selected', key === tab ? 'true' : 'false');
   });
   if (tab === 'pending')  renderPendingGrid();
   if (tab === 'archived') renderArchivedGrid();
