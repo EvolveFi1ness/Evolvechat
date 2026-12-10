@@ -8111,7 +8111,8 @@ function loadAllClients() {
     // Rejected signups and permanently-deleted clients are hidden everywhere —
     // the coach already declined/deleted them. They live on in Firestore so they
     // can still be recovered later from recovery.html, just not in this dashboard.
-    const visible = all.filter(c => c.approvalStatus !== 'rejected' && c.status !== 'deleted');
+    // The coach's own sign-in is not a client (opening the client app as coach used to create a nameless record).
+    const visible = all.filter(c => c.approvalStatus !== 'rejected' && c.status !== 'deleted' && c.uid !== auth.currentUser?.uid);
     // Active = not archived, not awaiting approval
     allClients = visible.filter(c => c.status !== 'archived' && c.approvalStatus !== 'pending');
     _clientsLoadedOnce = true;
