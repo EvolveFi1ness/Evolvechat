@@ -8394,8 +8394,9 @@ function _clientCardSignature(c, online, lastSeen, lastLogin) {
 function _weightTowardGoal(goal, before, cur) {
   before = Number(before); cur = Number(cur);
   if (!before || !cur || before === cur) return false;
-  if (goal === 'weight_loss') return cur < before;
-  if (goal === 'muscle_gain') return cur > before;
+  // Sign-up saves weight_loss/muscle_gain; Edit Profile saves lose_weight/build_muscle.
+  if (goal === 'weight_loss' || goal === 'lose_weight') return cur < before;
+  if (goal === 'muscle_gain' || goal === 'build_muscle') return cur > before;
   return false;
 }
 
