@@ -27,6 +27,29 @@ const signup = (uid, extra = {}) => req(tok(uid), 'PATCH', `/members/${uid}`, { 
 const countLogsSince = (t, iso) => fetch(B + ':runAggregationQuery', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'workoutLogs', allDescendants: true }], where: { compositeFilter: { op: 'AND', filters: [{ fieldFilter: { field: { fieldPath: 'completedAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: iso } } }, { fieldFilter: { field: { fieldPath: 'completedAt' }, op: 'LESS_THAN', value: { timestampValue: '2100-01-01T00:00:00Z' } } }] } } }, aggregations: [{ alias: 'n', count: {} }] } }) })
  .then(async r => r.ok ? Number((await r.json())[0].result.aggregateFields.n.integerValue) : r.status);
 const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, { fields: { note: S('x') } });
+// Edit Profile: the field list comes from saveProfileEdit() in index.html, so a field
+// added to the app without a rule fails here instead of failing for real clients.
+const profileFields = (() => {
+ const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../index.html'), 'utf8');
+ const start = src.indexOf('async function saveProfileEdit(');
+ assert.ok(start !== -1, 'saveProfileEdit exists');
+ const body = src.slice(start, src.indexOf('\n}', start));
+ const literal = /const updates = \{([^}]*)\}/.exec(body);
+ assert.ok(literal, 'saveProfileEdit builds an updates object');
+ const keys = new Set([...literal[1].matchAll(/(\w+)\s*:/g)].map(m => m[1]));
+ for (const m of body.matchAll(/updates\.(\w+)\s*=/g)) keys.add(m[1]);
+ return [...keys];
+})();
+const NUM = { doubleValue: 24.7 }, LIST = { arrayValue: { values: [S('x')] } };
+const PROFILE_VALUES = { goal: S('build_muscle'), age: { integerValue: '30' }, heightCm: NUM, weightKg: NUM, bmi: NUM, allergies: LIST, medicalConditions: LIST, profilePhotoURL: S('https://firebasestorage.googleapis.com/v0/b/x/o/p.jpg?alt=media') };
+const SERVER_TIME = ['profileUpdatedAt'];
+const profileSave = (uid, overrides = {}, serverTime = SERVER_TIME) => {
+ const fields = {};
+ for (const k of profileFields) if (!serverTime.includes(k)) fields[k] = PROFILE_VALUES[k] || S('x');
+ Object.assign(fields, overrides);
+ return req(tok(uid), 'POST', ':commit', { writes: [{ update: { name: `${DB}/members/${uid}`, fields }, updateMask: { fieldPaths: [...Object.keys(fields), ...serverTime] },
+  updateTransforms: serverTime.map(fieldPath => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) }] });
+};
 
 (async () => {
  const members = { ok: {}, okExplicit: { approvalStatus: S('approved') }, pend: { approvalStatus: S('pending') }, rej: { approvalStatus: S('rejected') }, arch: { status: S('archived') }, del: { status: S('deleted') }, other: {} };
@@ -35,6 +58,7 @@ const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, 
  await seed('coachConfig/auth', { hash: S('legacy') });
  await seed('members/ok/workoutLogs/recent', { completedAt: { timestampValue: '2026-11-16T02:00:00Z' } });
  await seed('members/other/workoutLogs/old', { completedAt: { timestampValue: '2020-01-01T00:00:00Z' } });
+ for (const [uid, id] of [['ok', 'ev1'], ['other', 'ev1'], ['pend', 'ev1']]) await seed(`members/${uid}/myEvents/${id}`, { date: S('2026-12-01') });
 
  const checks = [
   // Approval gate (same states the client app blocks)
@@ -62,6 +86,20 @@ const sub = (uid, coll) => req(tok(uid), 'PATCH', `/members/${uid}/${coll}/d1`, 
   ['client goal must be a known goal', await patch('ok', 'members/ok', { goal: S('<b>x</b>') }), 403],
   ['client cannot point own uid at another member', await patch('ok', 'members/ok', { uid: S('other') }), 403],
   ['client may resave own uid', await patch('ok', 'members/ok', { uid: S('ok') }), 200],
+  // Edit Profile (fields read from saveProfileEdit in index.html)
+  ['client can save Edit Profile as the app sends it', await profileSave('ok'), 200],
+  ['client can save a profile photo kept in the document', await profileSave('ok', { profilePhotoURL: S('data:image/jpeg;base64,/9j/AAAA') }), 200],
+  ['client can remove their profile photo', await profileSave('ok', { profilePhotoURL: { nullValue: null } }), 200],
+  ['profile photo must be a photo, not a script link', await profileSave('ok', { profilePhotoURL: S('javascript:alert(1)') }), 403],
+  ['profile photo cannot point at any website', await profileSave('ok', { profilePhotoURL: S('https://example.com/a.jpg') }), 403],
+  ['BMI must be a number', await profileSave('ok', { bmi: S('<b>x</b>') }), 403],
+  ['profile save time cannot be faked', await profileSave('ok', { profileUpdatedAt: { timestampValue: '2099-01-01T00:00:00Z' } }, []), 403],
+  ['client cannot edit another member\'s profile', await req(tok('other'), 'PATCH', '/members/ok?updateMask.fieldPaths=bmi', { fields: { bmi: NUM } }), 403],
+  // Personal calendar events
+  ['client can delete own calendar event', await req(tok('ok'), 'DELETE', '/members/ok/myEvents/ev1'), 200],
+  ['client cannot delete another member\'s event', await req(tok('ok'), 'DELETE', '/members/other/myEvents/ev1'), 403],
+  ['pending member cannot delete events', await req(tok('pend'), 'DELETE', '/members/pend/myEvents/ev1'), 403],
+  ['client still cannot create calendar events', await sub('ok', 'myEvents'), 403],
   ['client log IDs cannot carry script', await req(tok('ok'), 'PATCH', '/members/ok/mealLogs/' + encodeURIComponent("x');alert(1);('"), { fields: { note: S('x') } }), 403],
   // Chat identity
   ['coach can message', await coachChat(), 200],

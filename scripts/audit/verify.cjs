@@ -52,7 +52,7 @@ test('flat and incline histories remain separate, including missing variant hist
     { data: () => ({ completedAt: { seconds: 3 }, exercises: [{ name: 'Dumbbell Flat Bench Press', sets: [{ weight: 80, reps: 8 }] }] }) },
     { data: () => ({ completedAt: { seconds: 2 }, exercises: [{ name: 'Dumbbell Incline Bench Press', sets: [{ weight: 50, reps: 12 }] }] }) }
   ];
-  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {},
+  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {}, _prefillLastNotes() {},
     window: { _buildLoggerToken: 1 }, db: { collection() { return this; }, doc() { return this; }, orderBy() { return this; }, limit() { return this; }, async get() { return { docs }; } } });
   load(ctx, 'index.html', '_prevSetLookup', '_refreshPrevSetMap');
   await ctx._refreshPrevSetMap({ exercises: [] }, 1);
@@ -66,7 +66,7 @@ test('flat and incline histories remain separate, including missing variant hist
 test('exercise IDs preserve legacy logs and survive renames without crossing IDs', async () => {
   const legacy = { name: 'Flat Bench Press', sets: [{ weight: 60, reps: 8 }] };
   const original = JSON.stringify(legacy);
-  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {}, window: { _buildLoggerToken: 1 },
+  const ctx = context({ currentUid: 'fixture', _patchPrevSetColumns() {}, _prefillLastNotes() {}, window: { _buildLoggerToken: 1 },
     db: { collection() { return this; }, doc() { return this; }, orderBy() { return this; }, limit() { return this; },
       async get() { return { docs: [
         { data: () => ({ completedAt: { seconds: 3 }, exercises: [{ name: 'Incline Bench Press', exerciseId: 'incline-id', sets: [{ weight: 40, reps: 10 }] }] }) },
