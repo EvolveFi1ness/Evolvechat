@@ -1997,9 +1997,9 @@
  .pp-gauge-wrap { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
  .pp-gauge-svg { width: 100%; height: auto; display: block; }
  .pp-gauge-band { fill: none; stroke-width: 22; stroke-linecap: butt; }
- .pp-gauge-needle { stroke: var(--text); stroke-width: 3; stroke-linecap: round; transition: transform 0.5s cubic-bezier(.34,1.56,.64,1); transform-origin: 150px 150px; }
+ .pp-gauge-needle { stroke: var(--text); stroke-width: 4; stroke-linecap: round; transition: transform 0.5s cubic-bezier(.34,1.56,.64,1); transform-origin: 150px 150px; }
  .pp-gauge-pivot { fill: var(--text); }
- .pp-gauge-center { position: absolute; left: 50%; top: 62%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+ .pp-gauge-center { position: absolute; left: 50%; top: 74%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
  .pp-gauge-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 40px; color: var(--text); line-height: 1; }
  .pp-gauge-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-top: -18px; padding: 0 6px; }
  .pp-gauge-category-wrap { text-align: center; margin: 8px 0 4px; }
@@ -5908,7 +5908,7 @@ img, video, iframe { max-width: 100%; }
  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
  <link rel="icon" type="image/png" href="icons/icon-192.png">
  <link rel="manifest" href="manifest-client.json">
- <link rel="stylesheet" href="app-ui.css?v=28">
+ <link rel="stylesheet" href="app-ui.css?v=29">
 </head>
  <body>
 
@@ -6875,8 +6875,7 @@ img, video, iframe { max-width: 100%; }
        <path class="pp-gauge-band" d="M45.95,101.03 A115,115 0 0 1 114.5,40.6" stroke="#5BBF8A"/>
        <path class="pp-gauge-band" d="M114.5,40.6 A115,115 0 0 1 185.5,40.6" stroke="#E8A56B"/>
        <path class="pp-gauge-band" d="M185.5,40.6 A115,115 0 0 1 265,150" stroke="#DE5C4E"/>
-       <line id="pp-gauge-needle" class="pp-gauge-needle" x1="150" y1="150" x2="150" y2="52"/>
-       <circle class="pp-gauge-pivot" cx="150" cy="150" r="7"/>
+       <line id="pp-gauge-needle" class="pp-gauge-needle" x1="150" y1="76" x2="150" y2="50"/>
       </svg>
       <div class="pp-gauge-center">
        <div class="pp-gauge-value" id="pp-bmi-value">—</div>
@@ -9116,7 +9115,7 @@ function _applyLastTimeHint(row) {
  }
  w.dataset.last = lastW;
  r.dataset.last = (m && m[3]) || '';
- w.placeholder = lastW || '—';
+ w.placeholder = lastW || unit; // empty weight box names its unit (kg/lbs)
  r.placeholder = r.dataset.last || r.dataset.target;
 }
 
@@ -11816,6 +11815,8 @@ function subscribeCoachPresence() {
  if (coachPresenceUnsub) { coachPresenceUnsub(); coachPresenceUnsub = null; }
  const el = document.getElementById('client-chat-coach-status');
  if (el) { el.textContent = '● Checking…'; el.style.color = 'var(--text2)'; }
+ // No presence answer after a few seconds (offline, blocked): show Offline instead of Checking forever.
+ setTimeout(() => { const s = document.getElementById('client-chat-coach-status'); if (s && s.textContent === '● Checking…') { s.textContent = '● Offline'; s.style.color = 'var(--text3)'; } }, 5000);
  try {
   coachPresenceUnsub = db.collection('presence').doc(COACH_FIXED_UID).onSnapshot(snap => {
    const el = document.getElementById('client-chat-coach-status');

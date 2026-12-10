@@ -129,7 +129,7 @@ html.evolve-ui body :is(.msg.coach .msg-bubble,.client-message-bubble.outgoing,.
 html.evolve-ui body :is(.msg.client .msg-bubble,.client-message-bubble.incoming) { background: var(--bg2) !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
 html.evolve-ui[data-theme="dark"] body :is(.msg.coach .msg-bubble,.client-message-bubble.outgoing,.chat-send-button) { color: #151D27 !important; }
 html.evolve-ui body .chat-send-button { min-width: 44px; min-height: 44px; }
-html.evolve-ui body #tab-chat-panel > div > div:first-child { background: var(--bg2) !important; }
+html.evolve-ui body #tab-chat-panel > div:not(#chat-title-row) > div:first-child { background: var(--bg2) !important; }
 
 /* Sign-in is part of the product, with one clear form and useful context. */
 html.evolve-ui body #screen-auth .center-wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(32px,6vw,96px); align-items: center; max-width: 1100px; width: 100%; margin: auto; padding: 64px 32px; min-height: 100dvh; }
@@ -329,17 +329,8 @@ html.evolve-ui body .log-note { font-size: 13px; min-height: 44px; }
 html.evolve-ui body .log-note:focus { border-color: var(--gold) !important; }
 html.evolve-ui body .add-set-btn { border-style: solid; background: var(--bg); color: var(--text2); font-size: 13px; }
 
-/* Targets remain visible as a compact reference; the main card owns progress. */
-html.evolve-ui body #nutr-macro-chips > div:first-child {
- background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; gap: 0 !important;
-}
-html.evolve-ui body #nutr-macro-chips > div:first-child > div {
- display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px;
- padding: 8px 4px !important; background: none !important; border: 0 !important; border-radius: 0 !important;
-}
-html.evolve-ui body #nutr-macro-chips > div:first-child > div + div { border-left: 1px solid var(--border) !important; }
-html.evolve-ui body #nutr-macro-chips > div:first-child > div > div:first-child { font-size: 13px !important; color: var(--text) !important; }
-html.evolve-ui body #nutr-macro-chips > div:first-child > div > div:last-child { font-size: 10px !important; margin: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+/* The targets card above already shows kcal, macros and steps; the old chip row repeated them. */
+html.evolve-ui body #nutr-macro-chips { display: none !important; }
 html.evolve-ui body #nutr-meal-sections > div { border-radius: 12px; }
 html.evolve-ui body #nutr-meal-sections > div > div:first-child { background: var(--bg2); }
 html.evolve-ui body .nutr-logged-food { padding-block: 12px !important; }
@@ -387,10 +378,6 @@ html.evolve-ui body #a2hs-dismiss-btn { background: var(--bg); color: var(--text
  html.evolve-ui body :is(.ex-move-btn,.ex-dup-btn,.ex-remove-btn) { width: 36px !important; height: 36px !important; }
 }
 
-@media (max-width: 360px) {
- html.evolve-ui body #nutr-macro-chips > div:first-child > div { display: block; padding: 6px 3px !important; }
- html.evolve-ui body #nutr-macro-chips > div:first-child > div > div { line-height: 1.4; }
-}
 
 /* Desktop uses the same navigation destinations as the phone, centered below. */
 @media (min-width: 769px) {
@@ -547,7 +534,7 @@ html.evolve-ui body .coach-preview{border:1px solid var(--evolve-border-strong)!
  html.evolve-ui body .workout-card .workout-card-header{padding:22px 18px!important}
  html.evolve-ui body .exercise-row-preview{padding:14px 16px!important}
  html.evolve-ui body .quick-action-btn{padding:12px!important;gap:8px!important}
- html.evolve-ui body .quick-action-label{font-size:.75rem!important}
+ html.evolve-ui body .quick-action-label{font-size:.75rem!important;white-space:nowrap}
  html.evolve-ui body .log-ex-header{padding:16px!important}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -557,7 +544,8 @@ html.evolve-ui body .coach-preview{border:1px solid var(--evolve-border-strong)!
 
 html.evolve-ui body .home-photo-view-all{color:var(--evolve-text-primary)!important;text-decoration:underline;text-decoration-color:var(--evolve-orange);text-underline-offset:3px}
 html.evolve-ui body .home-photo-view-all:hover{color:var(--evolve-text-primary)!important;opacity:1!important;text-decoration:underline;text-underline-offset:3px}
-html.evolve-ui body .exercise-row-preview .exrow-vid-btn{color:var(--evolve-orange)!important;background:var(--evolve-bg-sunken)!important;border-color:var(--evolve-border-strong)!important}
+html.evolve-ui body .exercise-row-preview .exrow-vid-btn{color:var(--evolve-text-inverse)!important;background:radial-gradient(circle,var(--evolve-orange) 0 14px,var(--evolve-orange-dim) 15px)!important;border-color:var(--evolve-border)!important;font-size:11px!important;text-indent:2px}
+html.evolve-ui[data-theme="dark"] body .exercise-row-preview .exrow-vid-btn{color:var(--bg)!important}
 
 /* ── Unslop polish, 2026-11-27 ───────────────────────────────
    Quiet chrome: no ambient color washes, controls at control radius.
@@ -567,6 +555,9 @@ html.evolve-ui body::before { content: none !important; animation: none !importa
 html.evolve-ui body .greeting-sub:empty { display: none !important; }
 html.evolve-ui body #nutr-logged-count { font-style: normal !important; }
 html.evolve-ui body :is(.wkt-chip,#log-my-templates-btn,#log-custom-wkt-btn) { border-radius: var(--radius-sm, 8px) !important; }
+/* "+ Add exercise" reads as the primary action: solid accent, inverse text (the inline pale fill had low contrast). */
+html.evolve-ui body #log-custom-wkt-btn { background: var(--gold) !important; border-color: var(--gold) !important; color: var(--evolve-text-inverse) !important; }
+html.evolve-ui[data-theme="dark"] body #log-custom-wkt-btn { color: var(--bg) !important; }
 /* The parked update banner sits above the viewport; its shadow must not leak into view. */
 html.evolve-ui body #sw-update-banner:not(.show) { box-shadow: none !important; }
 html.evolve-ui body .log-ex-color-bar { background: var(--evolve-border-strong) !important; }
@@ -598,7 +589,7 @@ html.evolve-ui body .log-ex-card > .log-ex-coach-note::before { content: 'Your n
 
 /* Sets: one line each — number, weight stepper, reps stepper, tick; last time's numbers underneath. */
 html.evolve-ui body .log-ex-card .log-sets-area { padding: 8px 12px 4px !important; }
-html.evolve-ui body .log-ex-card :is(.set-table-head,.log-set-row) { display: grid !important; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr) 44px !important; align-items: center; column-gap: 6px !important; row-gap: 2px !important; }
+html.evolve-ui body .log-ex-card :is(.set-table-head,.log-set-row) { display: grid !important; grid-template-columns: 22px minmax(0,1fr) minmax(0,1fr) 44px 32px !important; align-items: center; column-gap: 6px !important; row-gap: 2px !important; }
 html.evolve-ui body .log-ex-card .set-table-head { padding: 0 0 6px !important; border: 0 !important; }
 html.evolve-ui body .log-ex-card .set-table-head .set-th:is(:nth-child(2),:nth-child(5)) { display: none; }
 html.evolve-ui body .log-ex-card .set-th { justify-content: center; text-align: center !important; font-size: 11px !important; font-weight: 600; letter-spacing: 0 !important; text-transform: none !important; color: var(--text3); }
@@ -623,7 +614,9 @@ html.evolve-ui body .log-ex-card .set-prev { grid-column: 2 / 4; grid-row: 2; ju
 html.evolve-ui body .log-ex-card .set-prev::before { content: 'Last time'; font-family: var(--font-body); font-size: 11px; font-weight: 700; color: var(--gold); }
 html.evolve-ui body .log-ex-card .set-prev.is-empty { font-size: 0; background: transparent; padding-inline: 4px; }
 html.evolve-ui body .log-ex-card .set-prev.is-empty::before { content: 'First time'; color: var(--text3); font-weight: 600; }
-html.evolve-ui body .log-ex-card .set-remove-btn { grid-column: 4; grid-row: 2; justify-self: center; width: 28px !important; height: 20px !important; color: var(--text3); }
+html.evolve-ui body .log-ex-card .set-remove-btn { grid-column: 5; grid-row: 1; justify-self: center; width: 32px !important; height: 32px !important; color: var(--text3); }
+/* "First time" once per exercise, on the first set only; later empty rows collapse to one line. */
+html.evolve-ui body .log-ex-card .log-set-row:not(:first-child) .set-prev.is-empty { display: none; }
 html.evolve-ui body .log-ex-card .set-remove-btn svg { width: 12px; height: 12px; }
 /* Finished set: the steppers fall away and the numbers settle in green. */
 html.evolve-ui body .log-ex-card .log-set-row[data-done="1"] { background: var(--green-dim); }

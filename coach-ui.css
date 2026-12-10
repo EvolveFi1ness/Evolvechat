@@ -612,7 +612,8 @@ html.evolve-ui body .muc-view-btn:focus-visible { outline: 2px solid var(--evolv
   }
   html.evolve-ui body .dash-hero-btn { width: 100%; }
   html.evolve-ui body .dash-hero-btn.primary { grid-column: 1 / -1; }
-  html.evolve-ui body .stat-card:last-child { grid-column: 1 / -1; }
+  /* Five stats on a phone: the featured Total clients card spans the row, the other four sit in a 2x2 grid. */
+  html.evolve-ui body .stat-card:first-child { grid-column: 1 / -1; }
 }
 
 /* Mobile topbar is part of the shell: restore it below the tablet breakpoint. */
@@ -811,10 +812,11 @@ html.evolve-ui body .cs-lbl {
   text-transform: none !important;
   color: var(--evolve-text-tertiary) !important;
 }
-html.evolve-ui body .cs-val.current-weight { color: #15803D !important; }
-html.evolve-ui body .cs-val.current-weight.up { color: #B91C1C !important; }
-html.evolve-ui body .cs-lbl.current { color: #15803D !important; font-weight: 600 !important; }
-html.evolve-ui body .cs-lbl.current.up { color: #B91C1C !important; }
+/* Current weight is green only when it moved toward the client's goal; otherwise neutral. */
+html.evolve-ui body .cs-val.current-weight { color: var(--evolve-text-primary) !important; }
+html.evolve-ui body .cs-val.current-weight.toward { color: var(--evolve-success) !important; }
+html.evolve-ui body .cs-lbl.current { font-weight: 600 !important; }
+html.evolve-ui body .cs-lbl.current.toward { color: var(--evolve-success) !important; }
 
 html.evolve-ui body .client-actions { gap: 8px !important; margin-top: 16px !important; }
 html.evolve-ui body .client-actions .action-btn {
@@ -845,15 +847,21 @@ html.evolve-ui body .client-actions .action-btn.primary {
   color: var(--evolve-bg-raised) !important;
 }
 html.evolve-ui body .client-actions .action-btn.primary:hover { filter: brightness(.94); }
+/* Remove sits on its own line, away from Assign plan, so it is hard to tap by mistake (it still asks to confirm). */
+html.evolve-ui body .client-actions { display: grid !important; grid-template-columns: 1fr 1fr; }
 html.evolve-ui body .client-actions .remove-client-btn {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 32px !important;
   border-color: transparent !important;
   background: transparent !important;
-  color: #B91C1C !important;
+  color: var(--evolve-error) !important;
+  font-weight: 500 !important;
 }
 html.evolve-ui body .client-actions .remove-client-btn:hover {
-  border-color: #B91C1C !important;
-  background: transparent !important;
-  color: #B91C1C !important;
+  border-color: var(--evolve-error) !important;
+  background: var(--evolve-error-dim) !important;
+  color: var(--evolve-error) !important;
 }
 
 /* Photo strip inside a card */

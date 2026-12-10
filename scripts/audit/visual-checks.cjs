@@ -78,7 +78,7 @@ async function main() {
     }
    }
    if (phase.startsWith('ui-')) {
-    assert.ok((await page.locator('#nutr-macro-chips > div').first().boundingBox()).height <= 50, 'macro reference stays compact');
+    assert.equal(await page.locator('#nutr-macro-chips').isVisible(), false, 'targets are not repeated below the targets card');
     await page.evaluate(() => document.getElementById('a2hs-banner').classList.add('show'));
     if (width <= 768) assert.ok((await page.locator('#a2hs-banner').boundingBox()).height <= 80, 'install prompt stays compact on phones');
     assert.equal(await page.getByRole('button', { name: 'Dismiss install prompt' }).count(), 1);
