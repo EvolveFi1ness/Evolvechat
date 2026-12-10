@@ -427,11 +427,10 @@
   .cs-item { text-align: center; }
   .cs-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
   .cs-lbl { font-size: 10px; color: var(--muted);   font-weight: 600; }
-  .cs-val.current-weight { color: #16A34A; }
-  .cs-val.current-weight.up { color: #EF4444; }
+  .cs-val.current-weight.toward { color: var(--evolve-success); }
   .cs-lbl.before { color: var(--muted2); }
-  .cs-lbl.current { color: #16A34A; font-weight: 700; }
-  .cs-lbl.current.up { color: #EF4444; }
+  .cs-lbl.current { font-weight: 700; }
+  .cs-lbl.current.toward { color: var(--evolve-success); }
   .client-actions { display: flex; gap: 8px; margin-top: 14px; }
   .action-btn {
     flex: 1; padding: 9px; border-radius: 8px; font-family: 'Inter', sans-serif;
@@ -4364,7 +4363,7 @@ html.dark-mode .wk-modal-pill.active {
   color: #EDE9E1 !important;
 }
 </style>
- <link rel="stylesheet" href="app-ui.css?v=28">
+ <link rel="stylesheet" href="app-ui.css?v=29">
 </head>
 <body>
 
@@ -4837,6 +4836,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="card">
           <div class="card-header"><div class="card-title">Recent client activity</div></div>
           <div class="card-body" id="recent-activity-list" role="feed" aria-label="Recent client activity">
+            <div style="text-align:center;color:var(--muted);padding:1.5rem;font-size:13px">Loading…</div>
           </div>
         </div>
         <div class="card">
@@ -7239,6 +7239,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const COACH_FIXED_UID = 'evolve_coach_001';
 let coachUid   = COACH_FIXED_UID;
 let allClients = [];
+let _clientsLoadedOnce = false; // true after the first members snapshot (an empty list is then real, not loading)
 let activeChatUid = null;
 let chatUnsub  = null;
 let unreadMsgsUnsub = null;
@@ -7510,7 +7511,7 @@ function wkRenderProgramsList() {
   list.innerHTML = cards.length ? cards.join('') : `
     <div class="wk-empty">
       <div class="wk-empty-title">No programs assigned yet</div>
-      <div class="wk-empty-sub">Click "+ New Program" to assign a workout to a client.</div>
+      <div class="wk-empty-sub">Tap "+ New program" to assign a workout to a client.</div>
     </div>`;
 }
 
@@ -8113,6 +8114,7 @@ function loadAllClients() {
     const visible = all.filter(c => c.approvalStatus !== 'rejected' && c.status !== 'deleted');
     // Active = not archived, not awaiting approval
     allClients = visible.filter(c => c.status !== 'archived' && c.approvalStatus !== 'pending');
+    _clientsLoadedOnce = true;
     archivedClients = visible.filter(c => c.status === 'archived');
     // Pending = signed up but not yet confirmed as a real client by the coach
     const newPending = visible.filter(c => c.approvalStatus === 'pending' && c.status !== 'archived');
@@ -8383,9 +8385,19 @@ function _clientCardSignature(c, online, lastSeen, lastLogin) {
   return JSON.stringify([
     online, lastSeen, lastLogin,
     c.firstName, c.lastName, c.email, c.plan,
-    c.attendanceCount, c.age, c.weightKg, c.currentWeightKg, c.currentWeightDate,
+    c.attendanceCount, c.age, c.weightKg, c.currentWeightKg, c.currentWeightDate, c.goal,
     c.avatarUrl || c.photoURL || null
   ]);
+}
+
+// Green "Current" weight only when it moved toward the client's goal; anything else stays neutral.
+function _weightTowardGoal(goal, before, cur) {
+  before = Number(before); cur = Number(cur);
+  if (!before || !cur || before === cur) return false;
+  // Sign-up saves weight_loss/muscle_gain; Edit Profile saves lose_weight/build_muscle.
+  if (goal === 'weight_loss' || goal === 'lose_weight') return cur < before;
+  if (goal === 'muscle_gain' || goal === 'build_muscle') return cur > before;
+  return false;
 }
 
 function _clientCardHTML(c, online, lastSeen, lastLogin) {
@@ -8414,18 +8426,7 @@ function _clientCardHTML(c, online, lastSeen, lastLogin) {
         <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(String(c.attendanceCount||0))}</div><div class="cs-lbl">Sessions</div></div>
         <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(c.age||'—')}</div><div class="cs-lbl">Age</div></div>
         <div class="cs-item" role="status"><div class="cs-val">${escapeHtml(c.weightKg||'—')}</div><div class="cs-lbl before">Before</div></div>
-        <div class="cs-item" role="status"><div class="cs-val ${(() => {
-          const cur = c.currentWeightKg;
-          const orig = c.weightKg;
-          if (cur && orig && cur < orig) return 'current-weight';
-          if (cur && orig && cur > orig) return 'current-weight up';
-          return 'current-weight';
-        })()}">${escapeHtml(c.currentWeightKg || c.weightKg || '—')}</div><div class="cs-lbl current ${(() => {
-          const cur = c.currentWeightKg;
-          const orig = c.weightKg;
-          if (cur && orig && cur > orig) return 'up';
-          return '';
-        })()}">Current</div></div>
+        <div class="cs-item" role="status"><div class="cs-val current-weight${_weightTowardGoal(c.goal, c.weightKg, c.currentWeightKg) ? ' toward' : ''}">${escapeHtml(c.currentWeightKg || c.weightKg || '—')}</div><div class="cs-lbl current${_weightTowardGoal(c.goal, c.weightKg, c.currentWeightKg) ? ' toward' : ''}">Current</div></div>
       </div>
       <div class="client-actions" role="group" aria-label="Client actions">
         <button class="action-btn" onclick="event.stopPropagation();openChatWith('${c.uid}')" aria-label="Chat with ${escapeHtml(c.firstName||'client')}">Chat</button>
@@ -12983,11 +12984,9 @@ async function loadCardPhotoStrip(uid, firstName) {
             const curLbl = stats[3]?.querySelector('.cs-lbl');
             if (curVal) {
               curVal.textContent = cwKg;
-              const wentDown = memberDoc.weightKg && cwKg < memberDoc.weightKg;
-              const wentUp   = memberDoc.weightKg && cwKg > memberDoc.weightKg;
-              curVal.className = 'cs-val ' + (wentDown ? 'current-weight' : wentUp ? 'current-weight up' : 'current-weight');
+              curVal.className = 'cs-val current-weight' + (_weightTowardGoal(memberDoc.goal, memberDoc.weightKg, cwKg) ? ' toward' : '');
             }
-            if (curLbl) curLbl.className = 'cs-lbl current' + (memberDoc.weightKg && cwKg > memberDoc.weightKg ? ' up' : '');
+            if (curLbl) curLbl.className = 'cs-lbl current' + (_weightTowardGoal(memberDoc.goal, memberDoc.weightKg, cwKg) ? ' toward' : '');
           }
         }
       }
@@ -13052,7 +13051,9 @@ async function loadDashboardPhotos() {
   };
   if (cached.length) renderResults(cached);
   if (!allClients.length) {
-    if (!cached.length) feed.innerHTML = `<div class="dash-photo-empty">Loading photos…</div>`;
+    // Clients already loaded and there are none: show the empty state, not "Loading" forever.
+    if (_clientsLoadedOnce) renderResults([]);
+    else if (!cached.length) feed.innerHTML = `<div class="dash-photo-empty">Loading photos…</div>`;
     return;
   }
   try {
@@ -19932,6 +19933,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=21">
+  <link rel="stylesheet" href="coach-ui.css?v=22">
   </body>
   </html>
