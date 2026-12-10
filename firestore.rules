@@ -48,6 +48,19 @@ service cloud.firestore {
     && (!changed.hasAny(['lastPhotoSubmitted']) || (request.resource.data.lastPhotoSubmitted is string && request.resource.data.lastPhotoSubmitted.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
   }
 
+  // Edit Profile also saves these. The photo is a Firebase Storage link or, when
+  // Storage is unreachable, the small compressed image itself (a data: URL).
+  function validProfileExtras() {
+   let changed = request.resource.data.diff(resource.data).affectedKeys();
+   let photo = request.resource.data.get('profilePhotoURL', null);
+   let bmi = request.resource.data.get('bmi', null);
+   return (!changed.hasAny(['profileUpdatedAt']) || request.resource.data.get('profileUpdatedAt', null) == request.time)
+    && (!changed.hasAny(['bmi']) || bmi == null || (bmi is number && bmi >= 0 && bmi < 200))
+    && (!changed.hasAny(['profilePhotoURL']) || photo == null
+        || (photo is string && photo.size() <= 900000
+            && photo.matches('^(https://firebasestorage[.]googleapis[.]com/|data:image/(jpeg|png|webp);base64,).*')));
+  }
+
   // ── Members ──────────────────────────────────────────────
   // Client: own doc + subtree (log subcollections only).
   // Coach: full read + write (plans, approval, nutrition, archive).
@@ -72,8 +85,10 @@ service cloud.firestore {
                   'profileComplete','profileCompletedAt','memberSince',
                   'attendanceCount','personalRecords',
                   'isOnline','lastSeenAt','lastLoginAt',
+                  'profileUpdatedAt','bmi','profilePhotoURL',
                   'photoUpdateDay','photoUpdateStartDate','nextPhotoDue','lastPhotoSubmitted'])
         && validPhotoScheduleUpdate()
+        && validProfileExtras()
         // The coach dashboard keys every action on uid; a client may never point it elsewhere.
         && request.resource.data.get('uid', userId) == userId
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['goal'])
@@ -92,6 +107,8 @@ service cloud.firestore {
          // The coach page puts these IDs inside onclick handlers: plain IDs only
          // (Firestore auto-IDs always match).
          && doc.matches('^[A-Za-z0-9_-]{1,64}$'));
+    // Personal calendar events: the client app lets a member delete their own.
+    allow delete: if isSelf(userId) && isActiveMember() && sub == 'myEvents';
    }
   }
 
