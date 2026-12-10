@@ -6340,6 +6340,20 @@ img, video, iframe { max-width: 100%; }
 </div>
 
 <!-- ══════════════════════════════
+   COACH SIGNED IN SCREEN (coach login opened the client app)
+══════════════════════════════ -->
+<div class="screen" id="screen-coach-signed-in">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:var(--bg);">
+    <div style="width:100%;max-width:380px;text-align:center;">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-1px;color:var(--text);margin-bottom:10px;">You're signed in as the coach</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:28px;">This is the client app. Open the coach dashboard, or sign out to use a client account. Signing out here also signs you out of the coach dashboard.</div>
+      <a class="btn" href="coach.html" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-bottom:10px;">Open coach dashboard</a>
+      <button class="btn-ghost" onclick="handleBlockedSignOut()">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
    AWAITING COACH APPROVAL SCREEN
 ══════════════════════════════ -->
 <div class="screen" id="screen-pending-approval">
@@ -7937,6 +7951,17 @@ function mapAuthError(e) {
 let _loginFailCount = 0;
 let _loginLockUntil = 0;
 
+// The coach dashboard (coach.html) shares this site's sign-in, so the coach login
+// can land here. It is not a client: never treat it as one or write client records for it.
+function isCoachLogin(user) {
+ return !!user && user.email === 'coach@evolvechat-21d6f.app';
+}
+function showCoachSignedInScreen() {
+ stopPresenceHeartbeat();
+ currentUid = null;
+ showScreen('screen-coach-signed-in');
+}
+
 async function handleLogin() {
  const email = document.getElementById('login-email').value.trim();
  const pass = document.getElementById('login-password').value;
@@ -7952,6 +7977,7 @@ async function handleLogin() {
  try {
   const cred = await auth.signInWithEmailAndPassword(email, pass);
   _loginFailCount = 0;
+  if (isCoachLogin(cred.user)) { showCoachSignedInScreen(); return; }
   currentUid = cred.user.uid;
   // Mark client as online — set+merge works whether field exists or not
   try {
@@ -12127,6 +12153,7 @@ function listenPendingApproval(uid) {
 
 if (auth) auth.onAuthStateChanged(async user => {
  if (explicitAuthInProgress) return;
+ if (user && isCoachLogin(user)) { showCoachSignedInScreen(); return; }
  if (user) {
   currentUid = user.uid;
 
@@ -12239,7 +12266,7 @@ if (auth) auth.onAuthStateChanged(async user => {
 window.addEventListener('beforeunload', () => {
  stopPresenceHeartbeat();
  const uid = currentUid || auth?.currentUser?.uid;
- if (uid) {
+ if (uid && !isCoachLogin(auth?.currentUser)) {
   db.collection('members').doc(uid).set({
    isOnline: false,
    lastSeenAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -12288,7 +12315,7 @@ let _heartbeatTimer = null;
 
 function _sendHeartbeat() {
  const uid = currentUid || auth?.currentUser?.uid;
- if (!uid || document.visibilityState !== 'visible') return;
+ if (!uid || document.visibilityState !== 'visible' || isCoachLogin(auth?.currentUser)) return;
  db.collection('members').doc(uid).set({
   isOnline: true,
   lastSeenAt: firebase.firestore.FieldValue.serverTimestamp()
