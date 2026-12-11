@@ -4363,7 +4363,7 @@ html.dark-mode .wk-modal-pill.active {
   color: #EDE9E1 !important;
 }
 </style>
- <link rel="stylesheet" href="app-ui.css?v=29">
+ <link rel="stylesheet" href="app-ui.css?v=30">
 </head>
 <body>
 
@@ -4883,6 +4883,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <button role="tab" id="clients-tab-active" aria-selected="true" aria-controls="clients-active-panel" onclick="switchClientsTab('active')" style="padding:8px 20px;border-radius:100px;border:1px solid var(--gold);background:var(--gold);color:#0a0a0a;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;letter-spacing:0.3px;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Active</button>
         <button role="tab" id="clients-tab-pending" aria-selected="false" aria-controls="clients-pending-panel" onclick="switchClientsTab('pending')" style="padding:8px 20px;border-radius:100px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;letter-spacing:0.3px;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Pending requests <span id="pending-count-badge" style="display:none;background:rgba(255,90,43,0.25);color:var(--gold);border-radius:100px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;" aria-label="pending count">0</span></button>
         <button role="tab" id="clients-tab-archived" aria-selected="false" aria-controls="clients-archived-panel" onclick="switchClientsTab('archived')" style="padding:8px 20px;border-radius:100px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;letter-spacing:0.3px;transition:color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;">Archived <span id="archived-count-badge" style="display:none;background:rgba(248,113,113,0.2);color:var(--red);border-radius:100px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;" aria-label="archived count">0</span></button>
+        <span class="clients-tab-ink" id="clients-tab-ink" aria-hidden="true"></span>
       </div>
       <!-- Active clients -->
       <div id="clients-active-panel" role="tabpanel" aria-label="Active clients">
@@ -8216,6 +8217,23 @@ function switchClientsTab(tab) {
   });
   if (tab === 'pending')  renderPendingGrid();
   if (tab === 'archived') renderArchivedGrid();
+  placeClientsTabInk(true);
+}
+
+// Slide the selected-tab underline under the chosen tab (look only).
+function placeClientsTabInk(animate) {
+  const ink = document.getElementById('clients-tab-ink');
+  const sel = ink && ink.parentElement.querySelector('[role="tab"][aria-selected="true"]');
+  if (!sel || !sel.offsetWidth) return;
+  const first = !ink.parentElement.classList.contains('has-tab-ink');
+  ink.parentElement.classList.add('has-tab-ink');
+  ink.classList.toggle('no-anim', first || !animate);
+  ink.style.transform = `translate(${sel.offsetLeft + 4}px, ${sel.offsetTop + sel.offsetHeight - 3}px) scaleX(${sel.offsetWidth - 8})`;
+}
+if (window.ResizeObserver) {
+  const _tabInkRO = new ResizeObserver(() => placeClientsTabInk(false));
+  const _tabInk = document.getElementById('clients-tab-ink');
+  if (_tabInk) [_tabInk.parentElement, ..._tabInk.parentElement.querySelectorAll('[role="tab"]')].forEach(el => _tabInkRO.observe(el));
 }
 
 function updateArchivedBadge() {
@@ -8344,8 +8362,7 @@ function renderPendingGrid() {
 function updateOnlineStrip() {
   const online = allClients.filter(isClientOnline);
   // Dashboard stat
-  const statEl = document.getElementById('stat-online-now');
-  if (statEl) statEl.textContent = online.length;
+  animateStatValue('stat-online-now', online.length);
   // Clients page strip
   const strip = document.getElementById('online-strip');
   const row   = document.getElementById('online-avatar-row');
@@ -8630,10 +8647,12 @@ function animateStatValue(id, value) {
   const end = Number(value);
   if (!Number.isFinite(end)) { el.textContent = value; return; }
   const start = Number(String(el.textContent).replace(/[^0-9.-]/g, '')) || 0;
-  if (start === end) { el.textContent = end; return; }
-  const duration = 500;
+  const run = el._countRun = {}; // a newer value cancels an older count-up
+  if (start === end || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = end; return; }
+  const duration = 300;
   const t0 = performance.now();
   (function tick(now) {
+    if (el._countRun !== run) return;
     const p = Math.min(1, (now - t0) / duration);
     const eased = 1 - Math.pow(1 - p, 3);
     el.textContent = Math.round(start + (end - start) * eased);
@@ -19935,6 +19954,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=22">
+  <link rel="stylesheet" href="coach-ui.css?v=23">
   </body>
   </html>
