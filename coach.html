@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=14"></script>
+  <script src="shared.js?v=15"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -5417,6 +5417,12 @@ document.addEventListener('DOMContentLoaded', () => {
                  <div class="nt-field"><label>Daily steps <span class="nt-optional">— optional</span></label><input type="number" id="mt-step-goal" placeholder="8,000" min="0" step="500" inputmode="numeric" /></div>
                </div>
 
+               <div class="nt-row3">
+                 <div class="nt-field"><label>Sleep goal <span class="nt-optional">— hours, optional</span></label><input type="number" id="mt-sleep-goal" placeholder="7.5" min="0" max="24" step="0.5" inputmode="decimal" /></div>
+                 <div class="nt-field"><label>Water goal <span class="nt-optional">— liters, optional</span></label><input type="number" id="mt-water-goal" placeholder="3" min="0" max="20" step="0.5" inputmode="decimal" /></div>
+                 <div class="nt-field"><label>Added salt goal <span class="nt-optional">— grams, optional</span></label><input type="number" id="mt-salt-goal" placeholder="2" min="0" max="100" step="0.5" inputmode="decimal" /></div>
+               </div>
+
               <div class="nt-divider thick"></div>
 
               <div class="nt-perday-row">
@@ -5748,6 +5754,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="modal-tab" onclick="switchModalTab('profile')">Profile</div>
       <div class="modal-tab" onclick="switchModalTab('logs')"><span class="tab-full">Workout logs</span><span class="tab-short hidden" >Workouts</span></div>
       <div class="modal-tab" onclick="switchModalTab('food')"><span class="tab-full">Food log</span><span class="tab-short hidden" >Food</span></div>
+      <div class="modal-tab" onclick="switchModalTab('tracker')"><span class="tab-full">Daily Tracker</span><span class="tab-short hidden" >Tracker</span></div>
       <div class="modal-tab" onclick="switchModalTab('checkin')">Summary</div>
       <button id="modal-export-docx-btn" onclick="exportClientDocx()" style="margin-left:auto;background:var(--gold);color:#0A0A0A;border:none;border-radius:8px;padding:7px 14px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.5px;font-family:inherit;transition:opacity 0.2s;flex-shrink:0" title="Export all data to Word document"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg> Export DOCX</button>
     </div>
@@ -5901,6 +5908,13 @@ document.addEventListener('DOMContentLoaded', () => {
       <!-- FOOD LOG PANEL -->
       <div class="modal-panel" id="mp-food">
         <div id="m-food-body">
+          <div class="loading-dots"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <!-- DAILY TRACKER PANEL -->
+      <div class="modal-panel" id="mp-tracker">
+        <div id="m-tracker-body">
           <div class="loading-dots"><span></span><span></span><span></span></div>
         </div>
       </div>
@@ -9006,7 +9020,9 @@ async function openClientModal(uid) {
 
   window._clientLogsLoadedFor = null;
   window._clientFoodLoadedFor = null;
+  window._clientTrackerLoadedFor = null;
   window._clientCheckinLoadedFor = null;
+  window._clientTrackerCache = null;
 }
 
 async function closeModal() {
@@ -9017,12 +9033,13 @@ async function closeModal() {
 }
 
 function switchModalTab(tab) {
-  const tabs = ['photos','profile','logs','food','checkin'];
+  const tabs = ['photos','profile','logs','food','tracker','checkin'];
   document.querySelectorAll('.modal-tab').forEach((t,i)=>{
     t.classList.toggle('active', tabs[i]===tab);
   });
   document.querySelectorAll('.modal-panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('mp-'+tab).classList.add('active');
+  document.querySelector('#client-modal .modal')?.classList.toggle('modal-wide', tab === 'tracker');
   if (tab === 'logs' && currentModalUid) {
     // Loaded once per client per modal session — reopening the tab just
     // shows what's already there instead of re-querying Firestore.
@@ -9037,12 +9054,169 @@ function switchModalTab(tab) {
       loadClientFoodLogs(currentModalUid);
     }
   }
+  if (tab === 'tracker' && currentModalUid) {
+    if (window._clientTrackerLoadedFor !== currentModalUid) {
+      window._clientTrackerLoadedFor = currentModalUid;
+      loadClientTracker(currentModalUid);
+    }
+  }
   if (tab === 'checkin' && currentModalUid) {
     if (window._clientCheckinLoadedFor !== currentModalUid) {
       window._clientCheckinLoadedFor = currentModalUid;
       loadClientCheckins(currentModalUid);
     }
   }
+}
+
+// ── DAILY TRACKER (client modal tab) ─────────────────────────────
+// Targets come from the client's macro plans; daily rows merge their
+// check-ins (members/{uid}/dailyCheckins) with totals from their food log.
+let _clientTrackerRequest = 0;
+async function loadClientTracker(uid) {
+  const request = ++_clientTrackerRequest;
+  const body = document.getElementById('m-tracker-body');
+  if (!body || !uid) return;
+  body.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const cutoff = new Date(Date.parse(todayKey + 'T00:00:00Z') - 59 * 86400000).toISOString().slice(0, 10);
+  try {
+    const memberRef = db.collection('members').doc(uid);
+    const [checkinSnap, planSnap, mealSnap] = await Promise.all([
+      memberRef.collection('dailyCheckins').orderBy('date', 'desc').limit(90).get(),
+      memberRef.collection('nutritionPlans').get(),
+      memberRef.collection('mealLogs').where('date', '>=', cutoff).get()
+    ]);
+    if (currentModalUid !== uid || request !== _clientTrackerRequest) return;
+    const checkins = checkinSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const plans = planSnap.docs.map(d => d.data()).filter(d => { const meals = d.meals; return !meals || meals.length === 0; });
+    const meals = mealSnap.docs.map(d => d.data());
+    window._clientTrackerCache = { uid, todayKey, checkins, plans, meals };
+    renderClientTracker();
+  } catch(e) {
+    if (request !== _clientTrackerRequest) return;
+    window._clientTrackerLoadedFor = null;
+    body.innerHTML = `<div class="coach-empty is-error">
+      <div class="coach-empty-title">Could not load the daily tracker</div>
+      <div class="coach-empty-text">${escapeHtml(e.message || 'Please try again.')}</div>
+      <button type="button" class="coach-empty-btn" onclick="loadClientTracker(currentModalUid)">Try again</button>
+    </div>`;
+  }
+}
+
+function renderClientTracker() {
+  const body = document.getElementById('m-tracker-body');
+  const cache = window._clientTrackerCache;
+  if (!body || !cache || cache.uid !== currentModalUid) return;
+
+  const rows = dailyTrackerRows(cache.checkins, cache.meals, cache.todayKey).slice(0, 60);
+  const avg = dailyWeeklyAverages(rows, cache.todayKey) || {};
+  const training = dailyTargetsFor(cache.plans, 'Training Day');
+  const rest = dailyTargetsFor(cache.plans, 'Rest Day');
+
+  const fmtGoal = (v, unit) => v ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + (unit ? ' ' + unit : '') : '';
+  const targetCard = (label, tone, t) => {
+    const items = [
+      ['Calories', fmtGoal(t.calories, 'kcal')],
+      ['Protein', fmtGoal(t.protein, 'g')],
+      ['Carbs', fmtGoal(t.carbs, 'g')],
+      ['Fat', fmtGoal(t.fats, 'g')],
+      ['Steps', t.stepGoal ? Math.round(t.stepGoal).toLocaleString('en-US') : ''],
+      ['Sleep', fmtGoal(t.sleepGoal, 'h')],
+      ['Water', fmtGoal(t.waterGoal, 'L')],
+      ['Added salt', fmtGoal(t.saltGoal, 'g')]
+    ].filter(([, value]) => value);
+    return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;">
+      <div><span class="trk-badge ${tone}">${label}</span></div>
+      ${items.length
+        ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:10px 12px;margin-top:10px;">${items.map(([name, value]) =>
+            `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${name}</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${value}</div></div>`).join('')}</div>`
+        : `<div style="font-size:12px;color:var(--muted);margin-top:10px;">No ${label.toLowerCase()} targets set.</div>`}
+    </div>`;
+  };
+  const targetsHtml = `<div style="margin-bottom:16px;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Daily targets</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">
+      ${targetCard('Training day', 'train', training)}
+      ${targetCard('Rest day', 'rest', rest)}
+    </div>
+  </div>`;
+
+  if (!rows.length) {
+    body.innerHTML = `<div class="tracker-root">${targetsHtml}
+      <div class="coach-empty">
+        <div class="coach-empty-title">No daily entries yet</div>
+        <div class="coach-empty-text">When this client saves a daily check-in or logs food, each day appears here with calories and macros from their food log.</div>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const dash = '<span style="color:var(--muted);">—</span>';
+  const int = v => (v === null || v === undefined) ? dash : Math.round(Number(v)).toLocaleString('en-US');
+  const dec = (v, unit) => (v === null || v === undefined) ? dash : Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + unit;
+  const weight = r => (r.morningWeight === null || r.morningWeight === undefined) ? dash
+    : Number(r.morningWeight).toLocaleString('en-US', { maximumFractionDigits: 1 }) + (r.weightUnit === 'lb' ? ' lb' : ' kg');
+  const dateLabel = key => {
+    const label = new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    return label + (key === cache.todayKey ? ' (Today)' : '');
+  };
+  const dayBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge train">Training</span>'
+    : r.dayType === 'Rest Day' ? '<span class="trk-badge rest">Rest</span>'
+    : '<span class="trk-badge none">—</span>';
+  const avgItem = (name, value) => `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${name}</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${value}</div></div>`;
+  const weightUnit = avg.weightUnit === 'lb' ? ' lb' : ' kg';
+  const avgWeight = (avg.morningWeight === null || avg.morningWeight === undefined) ? dash : Number(avg.morningWeight).toLocaleString('en-US', { maximumFractionDigits: 1 }) + weightUnit;
+
+  body.innerHTML = `<div class="tracker-root">${targetsHtml}
+    <div class="tracker-layout">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);">Daily entries (${rows.length})</div>
+          <button type="button" onclick="loadClientTracker(currentModalUid)" style="background:transparent;border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit;">Refresh</button>
+        </div>
+        <div class="tracker-table-wrap">
+          <table class="tracker-table">
+            <thead><tr>
+              <th>Date</th><th>Day</th><th class="trk-num">Weight</th><th class="trk-num">Steps</th><th class="trk-num">Cardio</th>
+              <th class="trk-num">Sleep</th><th class="trk-num">Water</th><th class="trk-num">Added salt</th>
+              <th class="trk-num">Calories</th><th class="trk-num">Protein</th><th class="trk-num">Carbs</th><th class="trk-num">Fat</th><th>Notes</th>
+            </tr></thead>
+            <tbody>${rows.map(r => `<tr>
+              <td><div style="font-weight:600;">${escapeHtml(dateLabel(r.date))}</div>${r.checkedIn ? '' : '<div style="font-size:10px;color:var(--muted);margin-top:2px;">Food log only</div>'}</td>
+              <td>${dayBadge(r)}</td>
+              <td class="trk-num">${weight(r)}</td>
+              <td class="trk-num">${int(r.steps)}</td>
+              <td class="trk-num">${r.cardioMinutes === null || r.cardioMinutes === undefined ? dash : int(r.cardioMinutes) + ' min'}</td>
+              <td class="trk-num">${dec(r.sleepHours, ' h')}</td>
+              <td class="trk-num">${dec(r.waterLiters, ' L')}</td>
+              <td class="trk-num">${dec(r.addedSaltG, ' g')}</td>
+              <td class="trk-num">${int(r.calories)}</td>
+              <td class="trk-num">${int(r.protein)}</td>
+              <td class="trk-num">${int(r.carbs)}</td>
+              <td class="trk-num">${int(r.fat)}</td>
+              <td class="trk-notes">${r.notes ? escapeHtml(r.notes) : dash}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+      <aside style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);">7-day average</div>
+        <div style="font-size:11px;color:var(--muted);margin:4px 0 10px;">Today plus the 6 days before it, ${avg.days || 0} ${avg.days === 1 ? 'day' : 'days'} with entries</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;">
+          ${avgItem('Weight', avgWeight)}
+          ${avgItem('Steps', int(avg.steps))}
+          ${avgItem('Cardio', avg.cardioMinutes === null || avg.cardioMinutes === undefined ? dash : int(avg.cardioMinutes) + ' min')}
+          ${avgItem('Sleep', dec(avg.sleepHours, ' h'))}
+          ${avgItem('Water', dec(avg.waterLiters, ' L'))}
+          ${avgItem('Added salt', dec(avg.addedSaltG, ' g'))}
+          ${avgItem('Calories', avg.calories === null || avg.calories === undefined ? dash : int(avg.calories) + ' kcal')}
+          ${avgItem('Protein', avg.protein === null || avg.protein === undefined ? dash : int(avg.protein) + ' g')}
+          ${avgItem('Carbs', avg.carbs === null || avg.carbs === undefined ? dash : int(avg.carbs) + ' g')}
+          ${avgItem('Fat', avg.fat === null || avg.fat === undefined ? dash : int(avg.fat) + ' g')}
+        </div>
+      </aside>
+    </div>
+  </div>`;
 }
 
 let _clientLogsRequest = 0;
@@ -16792,7 +16966,7 @@ function recalcMacroTotal() {
 }
 
 function clearMacroTargetForm() {
-  ['mt-plan-name','mt-protein','mt-carbs','mt-fats','mt-notes','mt-step-goal'].forEach(id => {
+  ['mt-plan-name','mt-protein','mt-carbs','mt-fats','mt-notes','mt-step-goal','mt-sleep-goal','mt-water-goal','mt-salt-goal'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -16953,6 +17127,9 @@ function renderMacroPlanCards() {
           <span style="font-size:11px;color:var(--muted);">C: <strong style="color:var(--text);">${d.carbs||0}g</strong></span>
           <span style="font-size:11px;color:var(--muted);">F: <strong style="color:var(--text);">${d.fats||0}g</strong></span>
           ${d.stepGoal ? `<span style="font-size:11px;color:var(--evolve-text-secondary);font-weight:600;">${d.stepGoal.toLocaleString()} steps</span>` : ''}
+          ${d.sleepGoal ? `<span style="font-size:11px;color:var(--muted);font-weight:600;">${Number(d.sleepGoal)}h sleep</span>` : ''}
+          ${d.waterGoal ? `<span style="font-size:11px;color:var(--muted);font-weight:600;">${Number(d.waterGoal)}L water</span>` : ''}
+          ${d.saltGoal ? `<span style="font-size:11px;color:var(--muted);font-weight:600;">${Number(d.saltGoal)}g added salt</span>` : ''}
         </div>
       </div>
       <button onclick="editMacroPlan('${docId}')" title="Edit this plan"
@@ -17004,6 +17181,9 @@ function editMacroPlan(docId) {
   setVal('mt-plan-name', d.planName || '');
   setVal('mt-day-type', d.dayType || '');
   setVal('mt-step-goal', d.stepGoal || '');
+  setVal('mt-sleep-goal', d.sleepGoal || '');
+  setVal('mt-water-goal', d.waterGoal || '');
+  setVal('mt-salt-goal', d.saltGoal || '');
   setVal('mt-protein', d.protein || '');
   setVal('mt-carbs', d.carbs || '');
   setVal('mt-fats', d.fats || '');
@@ -17041,7 +17221,26 @@ async function assignMacroTargetOnly() {
   const dayType  = document.getElementById('mt-day-type')?.value || '';
   const notes    = document.getElementById('mt-notes')?.value.trim() || '';
   const stepGoal = parseInt(document.getElementById('mt-step-goal')?.value) || 0;
+  const sleepGoal = parseFloat(document.getElementById('mt-sleep-goal')?.value) || 0;
+  const waterGoal = parseFloat(document.getElementById('mt-water-goal')?.value) || 0;
+  const saltGoal  = parseFloat(document.getElementById('mt-salt-goal')?.value) || 0;
+  if (sleepGoal < 0 || sleepGoal > 24) { showToast(' Sleep goal must be between 0 and 24 hours'); return; }
+  if (waterGoal < 0 || waterGoal > 20) { showToast(' Water goal must be between 0 and 20 liters'); return; }
+  if (saltGoal < 0 || saltGoal > 100) { showToast(' Added salt goal must be between 0 and 100 grams'); return; }
   const coachUid = COACH_FIXED_UID; // always the shared coach doc — never the per-device anonymous auth uid
+
+  // Optional goals: a filled value is saved; a blank one is removed from the plan.
+  const goalValues = { stepGoal, sleepGoal, waterGoal, saltGoal };
+  const savedGoals = {};
+  const goalDeletes = {};
+  Object.keys(goalValues).forEach(key => {
+    if (goalValues[key] > 0) savedGoals[key] = goalValues[key];
+    else goalDeletes[key] = firebase.firestore.FieldValue.delete();
+  });
+  const rememberPlan = (docId, existing) => {
+    _macroPlanMap[docId] = { ...existing, planName, protein, carbs, fats, calories, dayType, notes, ...savedGoals };
+    Object.keys(goalValues).forEach(key => { if (!(goalValues[key] > 0)) delete _macroPlanMap[docId][key]; });
+  };
 
   const editingId = _editingMacroPlanId;
   const btn = document.getElementById('mt-assign-btn');
@@ -17053,14 +17252,10 @@ async function assignMacroTargetOnly() {
       const existing = _macroPlanMap[editingId] || {};
       const updates = {
         planName, protein, carbs, fats, calories, dayType, notes,
-        stepGoal: stepGoal > 0 ? stepGoal : firebase.firestore.FieldValue.delete()
+        ...goalDeletes, ...savedGoals
       };
       await db.collection('members').doc(clientUid).collection('nutritionPlans').doc(editingId).update(updates);
-      _macroPlanMap[editingId] = {
-        ...existing, planName, protein, carbs, fats, calories, dayType, notes,
-        ...(stepGoal > 0 ? { stepGoal } : {})
-      };
-      if (!(stepGoal > 0)) delete _macroPlanMap[editingId].stepGoal;
+      rememberPlan(editingId, existing);
 
       const dayLabel = dayTypeLabel(dayType);
       showToast(` Macro target updated → ${dayLabel}`);
@@ -17076,18 +17271,14 @@ async function assignMacroTargetOnly() {
         const existing = existingMatch.data;
         const updates = {
           planName, protein, carbs, fats, calories, notes,
-          stepGoal: stepGoal > 0 ? stepGoal : firebase.firestore.FieldValue.delete()
+          ...goalDeletes, ...savedGoals
         };
         // Only update dayType if it actually changed (shouldn't happen, but be safe)
         if ((existing.dayType || '') !== dayType) {
           updates.dayType = dayType;
         }
         await db.collection('members').doc(clientUid).collection('nutritionPlans').doc(existingMatch.docId).update(updates);
-        _macroPlanMap[existingMatch.docId] = {
-          ...existing, planName, protein, carbs, fats, calories, dayType, notes,
-          ...(stepGoal > 0 ? { stepGoal } : {})
-        };
-        if (!(stepGoal > 0)) delete _macroPlanMap[existingMatch.docId].stepGoal;
+        rememberPlan(existingMatch.docId, existing);
 
         const dayLabel = dayTypeLabel(dayType);
         showToast(` Macro target updated for ${dayLabel} (existing plan)`);
@@ -17099,12 +17290,12 @@ async function assignMacroTargetOnly() {
         // No existing plan for this day type — create a new one
         const ref = await db.collection('members').doc(clientUid).collection('nutritionPlans').add({
           planName, protein, carbs, fats, calories, dayType, notes,
-          ...(stepGoal > 0 ? { stepGoal } : {}),
+          ...savedGoals,
           meals: [], coachUid,
           assignedAt: firebase.firestore.FieldValue.serverTimestamp(),
           active: true
         });
-        _macroPlanMap[ref.id] = { planName, protein, carbs, fats, calories, dayType, notes, ...(stepGoal > 0 ? { stepGoal } : {}), meals: [], coachUid, active: true };
+        _macroPlanMap[ref.id] = { planName, protein, carbs, fats, calories, dayType, notes, ...savedGoals, meals: [], coachUid, active: true };
         const dayLabel = dayTypeLabel(dayType);
         const stepMsg = stepGoal > 0 ? ` + ${stepGoal.toLocaleString()} steps` : '';
         showToast(` Macro target assigned → ${dayLabel}${stepMsg}`);
@@ -19503,6 +19694,23 @@ document.addEventListener('click', function(e) {
   .modal-tabs { padding: 0 30px !important; }
   .modal-body { padding: 24px 30px 30px !important; }
 }
+
+/* Daily Tracker tab */
+.modal.modal-wide, html.evolve-ui body .modal.modal-wide { max-width: 1200px !important; }
+.tracker-root { --muted: #6B6457; }
+.tracker-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .tracker-layout { grid-template-columns: minmax(0, 1fr) 196px; } }
+.tracker-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--bg3); }
+.tracker-table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tracker-table th { text-align: left; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--bg4); }
+.tracker-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; white-space: nowrap; }
+.tracker-table tr:last-child td { border-bottom: none; }
+.tracker-table th.trk-num, .tracker-table td.trk-num { text-align: right; }
+.tracker-table td.trk-notes { white-space: normal; min-width: 130px; max-width: 220px; overflow-wrap: anywhere; }
+.trk-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px; border: 1px solid var(--border2); white-space: nowrap; }
+.trk-badge.train { background: rgba(22,101,52,0.10); color: #166534; border-color: rgba(22,101,52,0.25); }
+.trk-badge.rest { background: rgba(29,78,216,0.08); color: #1D4ED8; border-color: rgba(29,78,216,0.22); }
+.trk-badge.none { color: var(--muted); }
 </style>
 
 <style>

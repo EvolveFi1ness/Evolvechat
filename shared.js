@@ -373,3 +373,175 @@ function photoScheduleStatus(member, latestPhoto, today = photoScheduleDate(new 
  const daysLate = Math.max(0, dayNumber(today) - due);
  return { day, nextDue: new Date(due * 86400000).toISOString().slice(0, 10), daysLate, dueToday: due === dayNumber(today) };
 }
+// ── DAILY TRACKER HELPERS ────────────────────────────────────────
+// Shared by the client's daily check-in (index.html) and the coach's
+// Daily Tracker table (coach.html). Kept pure so verify.cjs can test them.
+
+function dailyCheckinDate(value) {
+ if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+ const date = new Date(value + 'T00:00:00Z');
+ return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}
+
+const DAILY_CHECKIN_FIELDS = [
+ { key: 'morningWeight', label: 'Morning weight', min: 0.1, max: 500, decimals: 1, exclusiveMin: true },
+ { key: 'steps', label: 'Steps', min: 0, max: 200000, decimals: 0 },
+ { key: 'cardioMinutes', label: 'Cardio minutes', min: 0, max: 1440, decimals: 0 },
+ { key: 'sleepHours', label: 'Sleep hours', min: 0, max: 24, decimals: 1 },
+ { key: 'waterLiters', label: 'Water liters', min: 0, max: 20, decimals: 1 },
+ { key: 'addedSaltG', label: 'Added salt grams', min: 0, max: 100, decimals: 1 }
+];
+
+function _dailyNum(value) {
+ if (value === '' || value === null || value === undefined) return null;
+ const n = typeof value === 'number' ? value : Number(String(value).trim());
+ return Number.isFinite(n) ? n : NaN;
+}
+
+// Validate and clean one client check-in. Blank fields are omitted so the
+// coach table can tell "not filled in" apart from a logged zero.
+function buildDailyCheckin(input) {
+ input = input || {};
+ const date = dailyCheckinDate(input.date);
+ if (!date) return { ok: false, error: 'Invalid check-in date.' };
+ const dayType = input.dayType === 'Training Day' || input.dayType === 'Rest Day' ? input.dayType : '';
+ const data = { date, dayType };
+ let filled = 0;
+ for (const field of DAILY_CHECKIN_FIELDS) {
+  const n = _dailyNum(input[field.key]);
+  if (n === null) continue;
+  if (Number.isNaN(n)) return { ok: false, error: field.label + ' must be a number.' };
+  if (n < 0 || (field.exclusiveMin && n < field.min)) {
+   return { ok: false, error: field.label + (field.exclusiveMin ? ' must be greater than 0.' : ' cannot be negative.') };
+  }
+  if (n > field.max) return { ok: false, error: field.label + ' must be ' + field.max.toLocaleString('en-US') + ' or less.' };
+  if (field.key === 'morningWeight') data.weightUnit = input.weightUnit === 'lb' ? 'lb' : 'kg';
+  const factor = Math.pow(10, field.decimals);
+  data[field.key] = Math.round(n * factor) / factor;
+  filled++;
+ }
+ const notes = sanitizeInput(input.notes, 500);
+ if (notes) { data.notes = notes; filled++; }
+ if (!filled) return { ok: false, error: 'Enter at least one check-in value.' };
+ return { ok: true, data };
+}
+
+// Totals for one day's food-log entries. Coach-assigned items the client has
+// not eaten yet are skipped, matching nutrGetDayTotals in index.html.
+function dailyFoodTotals(entries) {
+ let calories = 0, protein = 0, carbs = 0, fat = 0, sodiumMg = 0, count = 0;
+ const pick = (item, keys) => {
+  for (const key of keys) {
+   if (item[key] === undefined || item[key] === null || item[key] === '') continue;
+   const n = Number(item[key]);
+   if (Number.isFinite(n)) return n;
+  }
+  return 0;
+ };
+ (Array.isArray(entries) ? entries : []).forEach(item => {
+  if (!item || item.assignedByCoach === true) return;
+  calories += pick(item, ['calories', 'totalCalories']);
+  protein  += pick(item, ['protein_g', 'protein', 'totalProtein']);
+  carbs    += pick(item, ['carbs_g', 'carbs', 'totalCarbs']);
+  fat      += pick(item, ['fat_g', 'fats', 'totalFat']);
+  sodiumMg += pick(item, ['sodium_mg', 'sodium']);
+  count++;
+ });
+ return { calories: Math.round(calories), protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat), sodiumMg: Math.round(sodiumMg), count };
+}
+
+// Pick the coach's targets for a day type: exact day type, then an all-days
+// plan, then whatever plan exists. Missing goals come back as 0.
+function dailyTargetsFor(plans, dayType) {
+ const list = (Array.isArray(plans) ? plans : []).filter(Boolean);
+ let plan = null;
+ if (dayType === 'Training Day' || dayType === 'Rest Day') {
+  plan = list.find(p => p.dayType === dayType) || list.find(p => !p.dayType) || null;
+ } else {
+  plan = list.find(p => !p.dayType) || list[0] || null;
+ }
+ const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
+ const p = plan || {};
+ return {
+  calories: n(p.calories), protein: n(p.protein), carbs: n(p.carbs), fats: n(p.fats),
+  stepGoal: n(p.stepGoal), sleepGoal: n(p.sleepGoal), waterGoal: n(p.waterGoal), saltGoal: n(p.saltGoal)
+ };
+}
+
+const DAILY_AVERAGE_METRICS = [
+ ['steps', 0], ['cardioMinutes', 0], ['sleepHours', 1],
+ ['waterLiters', 1], ['addedSaltG', 1], ['calories', 0], ['protein', 0], ['carbs', 0], ['fat', 0]
+];
+
+function _dailyShiftDate(dateKey, days) {
+ return new Date(Date.parse(dateKey + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);
+}
+
+// Rolling seven-day averages (today plus the six days before it). Metrics a
+// client did not fill in stay null and are left out of that average.
+function dailyWeeklyAverages(entries, todayKey) {
+ const end = dailyCheckinDate(todayKey);
+ if (!end) return null;
+ const start = _dailyShiftDate(end, -6);
+ const rows = (Array.isArray(entries) ? entries : []).filter(r => r && dailyCheckinDate(r.date) && r.date >= start && r.date <= end);
+ const result = { days: rows.length, startDate: start, endDate: end, morningWeight: null, weightUnit: 'kg' };
+ for (const [key, decimals] of DAILY_AVERAGE_METRICS) {
+  let sum = 0, n = 0;
+  rows.forEach(r => {
+   if (typeof r[key] === 'number' && Number.isFinite(r[key])) { sum += r[key]; n++; }
+  });
+  const factor = Math.pow(10, decimals);
+  result[key] = n ? Math.round(sum / n * factor) / factor : null;
+ }
+ // Weight is averaged only across rows saved in the same unit as the newest
+ // weighed entry, so switching kg/lb never mixes units in one average.
+ const weighed = rows.filter(r => typeof r.morningWeight === 'number' && Number.isFinite(r.morningWeight))
+  .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+ if (weighed.length) {
+  result.weightUnit = weighed[0].weightUnit === 'lb' ? 'lb' : 'kg';
+  const sameUnit = weighed.filter(r => (r.weightUnit === 'lb' ? 'lb' : 'kg') === result.weightUnit);
+  result.morningWeight = Math.round(sameUnit.reduce((sum, r) => sum + r.morningWeight, 0) / sameUnit.length * 10) / 10;
+ }
+ return result;
+}
+
+// Merge check-ins and food-log entries into one row per calendar day,
+// newest first. Food totals always come from the food log.
+function dailyTrackerRows(checkins, mealEntries, todayKey) {
+ const byDate = {};
+ const ensure = date => {
+  if (!byDate[date]) byDate[date] = {
+   date, dayType: '', weightUnit: 'kg', morningWeight: null, steps: null, cardioMinutes: null,
+   sleepHours: null, waterLiters: null, addedSaltG: null, notes: '', checkedIn: false,
+   calories: 0, protein: 0, carbs: 0, fat: 0, sodiumMg: 0
+  };
+  return byDate[date];
+ };
+ (Array.isArray(checkins) ? checkins : []).forEach(entry => {
+  if (!entry) return;
+  const date = dailyCheckinDate(entry.date) || dailyCheckinDate(entry.id);
+  if (!date) return;
+  const row = ensure(date);
+  row.checkedIn = true;
+  row.dayType = entry.dayType === 'Training Day' || entry.dayType === 'Rest Day' ? entry.dayType : '';
+  row.weightUnit = entry.weightUnit === 'lb' ? 'lb' : 'kg';
+  ['morningWeight', 'steps', 'cardioMinutes', 'sleepHours', 'waterLiters', 'addedSaltG'].forEach(key => {
+   const n = _dailyNum(entry[key]);
+   if (n !== null && Number.isFinite(n)) row[key] = n;
+  });
+  if (typeof entry.notes === 'string') row.notes = entry.notes;
+ });
+ const mealsByDate = {};
+ (Array.isArray(mealEntries) ? mealEntries : []).forEach(item => {
+  if (!item || item.assignedByCoach === true) return;
+  const date = dailyCheckinDate(item.date);
+  if (!date) return;
+  (mealsByDate[date] = mealsByDate[date] || []).push(item);
+ });
+ Object.keys(mealsByDate).forEach(date => {
+  const totals = dailyFoodTotals(mealsByDate[date]);
+  const row = ensure(date);
+  row.calories = totals.calories; row.protein = totals.protein; row.carbs = totals.carbs; row.fat = totals.fat; row.sodiumMg = totals.sodiumMg;
+ });
+ return Object.keys(byDate).sort().reverse().map(date => byDate[date]);
+}

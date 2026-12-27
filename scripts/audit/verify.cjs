@@ -417,3 +417,119 @@ test('photo schedule reconciles real uploads without hiding missed cycles', () =
   execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: timezone } });
  }
 });
+
+test('daily check-in keeps only clean in-range values', () => {
+ const ctx = context();
+ const saved = ctx.buildDailyCheckin({
+  date: '2026-12-27', dayType: 'Training Day', weightUnit: 'lb',
+  morningWeight: '160.4', steps: '8450', cardioMinutes: '20', sleepHours: '7.5',
+  waterLiters: '3', addedSaltG: '1.5', notes: '  Legs felt strong <b>today</b>  '
+ });
+ assert.equal(saved.ok, true);
+ assert.deepEqual(JSON.parse(JSON.stringify(saved.data)), {
+  date: '2026-12-27', dayType: 'Training Day', weightUnit: 'lb',
+  morningWeight: 160.4, steps: 8450, cardioMinutes: 20, sleepHours: 7.5,
+  waterLiters: 3, addedSaltG: 1.5, notes: 'Legs felt strong <b>today</b>'
+ });
+ assert.ok(saved.data.notes.includes('<b>'), 'notes are stored as written and escaped when rendered');
+ const partial = ctx.buildDailyCheckin({ date: '2026-12-27', dayType: 'HIGH', morningWeight: '', steps: '0', notes: '' });
+ assert.equal(partial.ok, true);
+ assert.deepEqual(JSON.parse(JSON.stringify(partial.data)), { date: '2026-12-27', dayType: '', steps: 0 });
+ const rounded = ctx.buildDailyCheckin({ date: '2026-12-27', morningWeight: '70', steps: '12.6', sleepHours: '7.25', waterLiters: '2.56', addedSaltG: '0.75', weightUnit: 'stone', notes: 'x'.repeat(700) });
+ assert.equal(rounded.data.steps, 13);
+ assert.equal(rounded.data.sleepHours, 7.3);
+ assert.equal(rounded.data.waterLiters, 2.6);
+ assert.equal(rounded.data.addedSaltG, 0.8);
+ assert.equal(rounded.data.weightUnit, 'kg', 'unknown weight units fall back to kg');
+ assert.equal(rounded.data.notes.length, 500);
+ assert.equal(JSON.parse(JSON.stringify(ctx.buildDailyCheckin({ date: '2026-12-27', notes: '<script>\u0000</script>' }).data)).notes, '<script></script>');
+ for (const [input, error] of [
+  [{ date: '2026-12-27' }, /at least one/i],
+  [{ date: '2026-02-30', steps: '100' }, /date/i],
+  [{ date: '2026-12-27', steps: 'lots' }, /Steps/i],
+  [{ date: '2026-12-27', steps: '-5' }, /Steps/i],
+  [{ date: '2026-12-27', steps: '200001' }, /Steps/i],
+  [{ date: '2026-12-27', sleepHours: '25' }, /Sleep/i],
+  [{ date: '2026-12-27', waterLiters: '21' }, /Water/i],
+  [{ date: '2026-12-27', addedSaltG: '101' }, /salt/i],
+  [{ date: '2026-12-27', morningWeight: '0' }, /weight/i],
+  [{ date: '2026-12-27', cardioMinutes: '1441' }, /Cardio/i]
+ ]) {
+  const result = ctx.buildDailyCheckin(input);
+  assert.equal(result.ok, false, JSON.stringify(input));
+  assert.match(result.error, error);
+ }
+});
+
+test('daily targets follow the selected day type and food totals match the food log', () => {
+ const ctx = context();
+ const plans = [
+  { dayType: '', calories: 2000, protein: 150, carbs: 200, fats: 60, stepGoal: 8000 },
+  { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, stepGoal: 10000, sleepGoal: 7.5, waterGoal: 3.5, saltGoal: 2 },
+  { dayType: 'Rest Day', calories: 1900, protein: 160, carbs: 170, fats: 60, sleepGoal: 8 }
+ ];
+ const train = ctx.dailyTargetsFor(plans, 'Training Day');
+ assert.equal(train.calories, 2300); assert.equal(train.protein, 170); assert.equal(train.stepGoal, 10000);
+ assert.equal(train.sleepGoal, 7.5); assert.equal(train.waterGoal, 3.5); assert.equal(train.saltGoal, 2);
+ const rest = ctx.dailyTargetsFor(plans, 'Rest Day');
+ assert.equal(rest.calories, 1900); assert.equal(rest.sleepGoal, 8);
+ assert.equal(rest.waterGoal, 0); assert.equal(rest.saltGoal, 0); assert.equal(rest.stepGoal, 0);
+ assert.equal(ctx.dailyTargetsFor([{ calories: 2000, protein: 150 }], 'Training Day').calories, 2000, 'a plan with no day type covers both days');
+ assert.equal(ctx.dailyTargetsFor([{ dayType: 'Rest Day', calories: 1800 }, { dayType: 'Training Day', calories: 2200 }], 'Training Day').calories, 2200);
+ assert.deepEqual(JSON.parse(JSON.stringify(ctx.dailyTargetsFor([], 'Training Day'))),
+  { calories: 0, protein: 0, carbs: 0, fats: 0, stepGoal: 0, sleepGoal: 0, waterGoal: 0, saltGoal: 0 });
+ const totals = ctx.dailyFoodTotals([
+  { calories: 500, protein_g: 40, carbs_g: 50, fat_g: 12, sodium_mg: 800 },
+  { calories: 300, protein: 20, carbs: 30, fats: 8 },
+  { assignedByCoach: true, calories: 999, protein_g: 99, carbs_g: 99, fat_g: 99 },
+  { totalCalories: 100, totalProtein: 5, totalCarbs: 10, totalFat: 2, sodium: 200 }
+ ]);
+ assert.deepEqual(JSON.parse(JSON.stringify(totals)), { calories: 900, protein: 65, carbs: 90, fat: 22, sodiumMg: 1000, count: 3 });
+});
+
+test('daily tracker rows merge food totals and average the last seven days', () => {
+ const ctx = context();
+ const checkins = [
+  { id: '2026-12-27', date: '2026-12-27', dayType: 'Training Day', morningWeight: 72, steps: 8000, sleepHours: 7, waterLiters: 3, addedSaltG: 1, cardioMinutes: 20, notes: '<img src=x onerror=alert(1)>' },
+  { id: '2026-12-26', dayType: 'Rest Day', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2 },
+  { id: '2026-12-20', date: '2026-12-20', steps: 99999, sleepHours: 1 },
+  { id: '2026-12-10', date: '2026-12-10', steps: 50000 },
+  { id: 'bad-id', date: 'not-a-date', steps: 1 }
+ ];
+ const meals = [
+  { date: '2026-12-27', calories: 1000, protein_g: 80, carbs_g: 100, fat_g: 30 },
+  { date: '2026-12-27', calories: 900, protein_g: 70, carbs_g: 90, fat_g: 25, sodium_mg: 600 },
+  { date: '2026-12-27', assignedByCoach: true, calories: 5000 },
+  { date: '2026-12-25', calories: 1800, protein: 140, carbs: 180, fats: 55 },
+  { date: 'not-a-date', calories: 5000 }
+ ];
+ const rows = ctx.dailyTrackerRows(checkins, meals, '2026-12-27');
+ assert.deepEqual(Array.from(rows, r => r.date), ['2026-12-27', '2026-12-26', '2026-12-25', '2026-12-20', '2026-12-10']);
+ const today = rows[0];
+ assert.equal(today.checkedIn, true);
+ assert.equal(today.calories, 1900); assert.equal(today.protein, 150); assert.equal(today.carbs, 190); assert.equal(today.fat, 55); assert.equal(today.sodiumMg, 600);
+ assert.equal(today.morningWeight, 72); assert.equal(today.cardioMinutes, 20); assert.equal(today.notes, '<img src=x onerror=alert(1)>');
+ const restDay = rows[1];
+ assert.equal(restDay.dayType, 'Rest Day'); assert.equal(restDay.checkedIn, true);
+ assert.equal(restDay.calories, 0, 'a check-in without meals counts as zero logged food');
+ assert.equal(restDay.cardioMinutes, null, 'unfilled metrics stay empty instead of becoming zero');
+ const foodOnly = rows[2];
+ assert.equal(foodOnly.checkedIn, false); assert.equal(foodOnly.calories, 1800); assert.equal(foodOnly.morningWeight, null); assert.equal(foodOnly.steps, null);
+ const avg = ctx.dailyWeeklyAverages(rows, '2026-12-27');
+ assert.equal(avg.days, 3, 'rolling window is today plus the six days before it');
+ assert.equal(avg.morningWeight, 72.2);
+ assert.equal(avg.steps, 6000);
+ assert.equal(avg.sleepHours, 7.5);
+ assert.equal(avg.waterLiters, 2.5);
+ assert.equal(avg.addedSaltG, 1);
+ assert.equal(avg.cardioMinutes, 20);
+ assert.equal(avg.calories, 1233);
+ assert.equal(avg.protein, 97);
+ assert.equal(avg.carbs, 123);
+ assert.equal(avg.fat, 37);
+ const empty = ctx.dailyWeeklyAverages([], '2026-12-27');
+ assert.equal(empty.days, 0);
+ assert.equal(empty.morningWeight, null);
+ assert.equal(empty.calories, null);
+ assert.equal(ctx.dailyWeeklyAverages(rows, 'invalid'), null);
+});
