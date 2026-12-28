@@ -278,7 +278,7 @@ test('assigned foods respect the selected day even when it has no specific foods
   ctx.nutrAllMacroPlans.push({ planName: 'Everyday target', dayType: '', calories: 2000 });
   assert.equal(ctx.nutrPlanForDayType('Rest Day').planName, 'Everyday target');
   ctx.nutrFoodLogs.today.__assigned__ = [{ food_name: 'Legacy daily food', servingG: 100 }];
-  for (const day of ['Training Day', 'Rest Day']) {
+  for (const day of ['Training Day', 'Rest Day', 'HIGH Day']) {
     ctx.window._nutrDayTypeFilter = day;
     ctx.renderNutrAssignedPlan();
     assert.match(nodes['nutr-assigned-plan'].innerHTML, /Legacy daily food/);
@@ -435,6 +435,11 @@ test('daily check-in keeps only clean in-range values', () => {
  const partial = ctx.buildDailyCheckin({ date: '2026-12-27', dayType: 'HIGH', morningWeight: '', steps: '0', notes: '' });
  assert.equal(partial.ok, true);
  assert.deepEqual(JSON.parse(JSON.stringify(partial.data)), { date: '2026-12-27', dayType: '', steps: 0 });
+ const highDay = ctx.buildDailyCheckin({ date: '2026-12-27', dayType: 'HIGH Day', steps: '12000' });
+ assert.equal(highDay.ok, true);
+ assert.equal(highDay.data.dayType, 'HIGH Day', 'HIGH day is a valid day type');
+ const restDay = ctx.buildDailyCheckin({ date: '2026-12-27', dayType: 'Rest Day', steps: '100' });
+ assert.equal(restDay.data.dayType, 'Rest Day');
  const rounded = ctx.buildDailyCheckin({ date: '2026-12-27', morningWeight: '70', steps: '12.6', sleepHours: '7.25', waterLiters: '2.56', addedSaltG: '0.75', weightUnit: 'stone', notes: 'x'.repeat(700) });
  assert.equal(rounded.data.steps, 13);
  assert.equal(rounded.data.sleepHours, 7.3);
@@ -466,7 +471,8 @@ test('daily targets follow the selected day type and food totals match the food 
  const plans = [
   { dayType: '', calories: 2000, protein: 150, carbs: 200, fats: 60, stepGoal: 8000 },
   { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, stepGoal: 10000, sleepGoal: 7.5, waterGoal: 3.5, saltGoal: 2 },
-  { dayType: 'Rest Day', calories: 1900, protein: 160, carbs: 170, fats: 60, sleepGoal: 8 }
+  { dayType: 'Rest Day', calories: 1900, protein: 160, carbs: 170, fats: 60, sleepGoal: 8 },
+  { dayType: 'HIGH Day', calories: 2700, protein: 190, carbs: 300, fats: 65, stepGoal: 12000 }
  ];
  const train = ctx.dailyTargetsFor(plans, 'Training Day');
  assert.equal(train.calories, 2300); assert.equal(train.protein, 170); assert.equal(train.stepGoal, 10000);
@@ -474,7 +480,14 @@ test('daily targets follow the selected day type and food totals match the food 
  const rest = ctx.dailyTargetsFor(plans, 'Rest Day');
  assert.equal(rest.calories, 1900); assert.equal(rest.sleepGoal, 8);
  assert.equal(rest.waterGoal, 0); assert.equal(rest.saltGoal, 0); assert.equal(rest.stepGoal, 0);
+ const high = ctx.dailyTargetsFor(plans, 'HIGH Day');
+ assert.equal(high.calories, 2700); assert.equal(high.protein, 190); assert.equal(high.stepGoal, 12000);
+ assert.equal(high.sleepGoal, 0);
  assert.equal(ctx.dailyTargetsFor([{ calories: 2000, protein: 150 }], 'Training Day').calories, 2000, 'a plan with no day type covers both days');
+ assert.equal(ctx.dailyTargetsFor([{ calories: 2000, protein: 150 }], 'HIGH Day').calories, 2000, 'an all-days plan also covers HIGH day');
+ assert.equal(ctx.dailyTargetsFor([{ dayType: 'HIGH Day', calories: 2700 }, { calories: 2000 }], 'HIGH Day').calories, 2700, 'exact HIGH day plan wins over all-days');
+ assert.equal(ctx.dailyTargetsFor([{ dayType: 'HIGH Day', calories: 2700 }], 'Cardio').calories, 2700, 'unknown day type falls back to the first plan');
+ assert.equal(ctx.dailyTargetsFor([{ dayType: 'HIGH Day', calories: 2700 }], 'Rest Day').calories, 0, 'a missing exact and all-days plan returns empty targets');
  assert.equal(ctx.dailyTargetsFor([{ dayType: 'Rest Day', calories: 1800 }, { dayType: 'Training Day', calories: 2200 }], 'Training Day').calories, 2200);
  assert.deepEqual(JSON.parse(JSON.stringify(ctx.dailyTargetsFor([], 'Training Day'))),
   { calories: 0, protein: 0, carbs: 0, fats: 0, stepGoal: 0, sleepGoal: 0, waterGoal: 0, saltGoal: 0 });
@@ -511,6 +524,12 @@ test('daily tracker rows merge food totals and average the last seven days', () 
  assert.equal(today.morningWeight, 72); assert.equal(today.cardioMinutes, 20); assert.equal(today.notes, '<img src=x onerror=alert(1)>');
  const restDay = rows[1];
  assert.equal(restDay.dayType, 'Rest Day'); assert.equal(restDay.checkedIn, true);
+ const highRows = ctx.dailyTrackerRows([
+  { date: '2026-12-27', dayType: 'HIGH Day', steps: 12000 },
+  { date: '2026-12-26', dayType: 'HIGH', steps: 100 }
+ ], [], '2026-12-27');
+ assert.equal(highRows[0].dayType, 'HIGH Day', 'tracker rows keep HIGH day');
+ assert.equal(highRows[1].dayType, '', 'unknown day types are cleared');
  assert.equal(restDay.calories, 0, 'a check-in without meals counts as zero logged food');
  assert.equal(restDay.cardioMinutes, null, 'unfilled metrics stay empty instead of becoming zero');
  const foodOnly = rows[2];

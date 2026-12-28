@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=15"></script>
+  <script src="shared.js?v=16"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -5412,6 +5412,7 @@ document.addEventListener('DOMContentLoaded', () => {
                      <option value="">All days</option>
                      <option value="Training Day">Training day</option>
                      <option value="Rest Day">Rest day</option>
+                     <option value="HIGH Day">HIGH day</option>
                    </select>
                  </div>
                  <div class="nt-field"><label>Daily steps <span class="nt-optional">— optional</span></label><input type="number" id="mt-step-goal" placeholder="8,000" min="0" step="500" inputmode="numeric" /></div>
@@ -7003,10 +7004,11 @@ document.addEventListener('DOMContentLoaded', () => {
     </fieldset>
     <fieldset class="af-edit-field">
       <legend>Day</legend>
-      <div id="fd-day-types" class="af-edit-seg">
+      <div id="fd-day-types" class="af-edit-seg af-edit-days">
         <button type="button" class="fd-meal-slot-btn active" data-day="" onclick="selectFdDayType(this)">All Days</button>
         <button type="button" class="fd-meal-slot-btn" data-day="Training Day" onclick="selectFdDayType(this)">Training Day</button>
         <button type="button" class="fd-meal-slot-btn" data-day="Rest Day" onclick="selectFdDayType(this)">Rest Day</button>
+        <button type="button" class="fd-meal-slot-btn" data-day="HIGH Day" onclick="selectFdDayType(this)">HIGH Day</button>
       </div>
     </fieldset>
     <!-- Plan total after adding this food -->
@@ -9112,6 +9114,7 @@ function renderClientTracker() {
   const avg = dailyWeeklyAverages(rows, cache.todayKey) || {};
   const training = dailyTargetsFor(cache.plans, 'Training Day');
   const rest = dailyTargetsFor(cache.plans, 'Rest Day');
+  const high = dailyTargetsFor(cache.plans, 'HIGH Day');
 
   const fmtGoal = (v, unit) => v ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + (unit ? ' ' + unit : '') : '';
   const targetCard = (label, tone, t) => {
@@ -9138,6 +9141,7 @@ function renderClientTracker() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">
       ${targetCard('Training day', 'train', training)}
       ${targetCard('Rest day', 'rest', rest)}
+      ${targetCard('HIGH day', 'high', high)}
     </div>
   </div>`;
 
@@ -9162,6 +9166,7 @@ function renderClientTracker() {
   };
   const dayBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge train">Training</span>'
     : r.dayType === 'Rest Day' ? '<span class="trk-badge rest">Rest</span>'
+    : r.dayType === 'HIGH Day' ? '<span class="trk-badge high">HIGH</span>'
     : '<span class="trk-badge none">—</span>';
   const avgItem = (name, value) => `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${name}</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${value}</div></div>`;
   const weightUnit = avg.weightUnit === 'lb' ? ' lb' : ' kg';
@@ -16523,7 +16528,7 @@ function selectFdMealSlot(btn) {
   updateFdMacros(); // the Add button names the meal
 }
 
-// Day Type (Rest Day / Training Day / All Days) for the food currently being assigned.
+// Day Type (Rest Day / Training Day / HIGH Day / All Days) for the food currently being assigned.
 // The selection is "sticky" on purpose: the buttons live in the modal itself (not
 // rebuilt per-food), so once a coach picks e.g. Training Day for the first food,
 // every subsequent food they assign in this session keeps that same selection —
@@ -17086,11 +17091,12 @@ async function loadClientMacroTargetCard() {
 }
 
 // Global helpers so any renderer (macro plan cards, assigned-food rows, etc.)
-// can label/color a dayType ('' | 'Training Day' | 'Rest Day') consistently.
+// can label/color a dayType ('' | 'Training Day' | 'Rest Day' | 'HIGH Day') consistently.
 function dayTypeLabel(dt) { return dt || 'All Days'; }
 function dayTypeBadgeColor(dt) {
   if (dt === 'Training Day') return 'rgba(74,222,128,0.12);color:#4ADE80;border-color:rgba(74,222,128,0.25)';
   if (dt === 'Rest Day')     return 'rgba(96,165,250,0.12);color:#60A5FA;border-color:rgba(96,165,250,0.25)';
+  if (dt === 'HIGH Day')     return 'var(--high-day-bg);color:var(--high-day-ink);border-color:var(--high-day-border)';
   return 'rgba(255,90,43,0.12);color:var(--gold);border-color:rgba(255,90,43,0.25)';
 }
 
@@ -17337,7 +17343,7 @@ async function assignFoodToClient() {
   const activeSlotBtn = document.querySelector('#fd-meal-slots .fd-meal-slot-btn.active');
   const mealSlot = activeSlotBtn?.dataset?.slot || 'Meal 1';
 
-  // Get selected day type ('' = All Days, or 'Training Day' / 'Rest Day')
+  // Get selected day type ('' = All Days, or 'Training Day' / 'Rest Day' / 'HIGH Day')
   const activeDayBtn = document.querySelector('#fd-day-types .fd-meal-slot-btn.active');
   const dayType = activeDayBtn?.dataset?.day || '';
 
@@ -17493,15 +17499,15 @@ async function loadAssignedFoodsPanel() {
     });
 
     // ── DAY-TYPE TABS: show only one day type (All Days / Training Day / Rest
-    // Day) at a time, so a client without a scheduled workout for "today" isn't
-    // shown a mix of Training Day and Rest Day foods simultaneously. ──
+    // Day / HIGH Day) at a time, so a client without a scheduled workout for
+    // "today" isn't shown a mix of day-type foods simultaneously. ──
     if (_assignedFoodsDayTypeClientUid !== clientUid) {
       _assignedFoodsDayTypeClientUid = clientUid;
       _assignedFoodsDayType = undefined; // reset default pick when switching clients
     }
     const dayTypesPresent = [...new Set(dedupedDocs.map(d => d.dayType || ''))];
-    // Prefer 'All Days' as the default tab, then Training Day, then Rest Day.
-    const dayTypePriority = ['', 'Training Day', 'Rest Day'];
+    // Prefer 'All Days' as the default tab, then Training Day, Rest Day, HIGH Day.
+    const dayTypePriority = ['', 'Training Day', 'Rest Day', 'HIGH Day'];
     const defaultDayType = dayTypePriority.find(dt => dayTypesPresent.includes(dt)) ?? dayTypesPresent[0];
     const activeDayType = (_assignedFoodsDayType !== undefined && dayTypesPresent.includes(_assignedFoodsDayType))
       ? _assignedFoodsDayType
@@ -17824,7 +17830,7 @@ function _afDialog() {
       </fieldset>
       <fieldset class="af-edit-field">
         <legend>Day</legend>
-        <div class="af-edit-seg">${seg('data-day', ['', 'Training Day', 'Rest Day'], dayTypeLabel)}</div>
+        <div class="af-edit-seg af-edit-days">${seg('data-day', ['', 'Training Day', 'Rest Day', 'HIGH Day'], dayTypeLabel)}</div>
       </fieldset>
       <footer class="af-edit-foot">
         <button type="button" class="af-edit-remove" data-remove>Remove</button>
@@ -19696,6 +19702,11 @@ document.addEventListener('click', function(e) {
 }
 
 /* Daily Tracker tab */
+:root { --high-day-bg: rgba(180,83,9,0.12); --high-day-ink: #B45309; --high-day-border: rgba(180,83,9,0.3); }
+html.dark-mode { --high-day-bg: rgba(251,191,36,0.12); --high-day-ink: #FBBF24; --high-day-border: rgba(251,191,36,0.28); }
+.af-edit-seg.af-edit-days { flex-wrap: wrap; }
+.af-edit-seg.af-edit-days button,
+html.evolve-ui body .fd-sheet .af-edit-seg.af-edit-days .fd-meal-slot-btn { flex: 1 1 auto; }
 .modal.modal-wide, html.evolve-ui body .modal.modal-wide { max-width: 1200px !important; }
 .tracker-root { --muted: #6B6457; }
 .tracker-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -19710,6 +19721,7 @@ document.addEventListener('click', function(e) {
 .trk-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px; border: 1px solid var(--border2); white-space: nowrap; }
 .trk-badge.train { background: rgba(22,101,52,0.10); color: #166534; border-color: rgba(22,101,52,0.25); }
 .trk-badge.rest { background: rgba(29,78,216,0.08); color: #1D4ED8; border-color: rgba(29,78,216,0.22); }
+.trk-badge.high { background: var(--high-day-bg); color: var(--high-day-ink); border-color: var(--high-day-border); }
 .trk-badge.none { color: var(--muted); }
 </style>
 

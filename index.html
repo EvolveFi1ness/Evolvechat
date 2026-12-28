@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=15"></script>
+ <script src="shared.js?v=16"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,6 +31,9 @@
   --gold-glow: var(--evolve-orange-glow);
   --gold-grad: linear-gradient(135deg, var(--evolve-orange-light) 0%, var(--evolve-orange) 55%, #A8380C 100%);
   --gold-grad-soft: linear-gradient(135deg, var(--evolve-orange-dim) 0%, rgba(210,96,31,0.06) 100%);
+  --high-day-bg: rgba(180,83,9,0.12);
+  --high-day-ink: #B45309;
+  --high-day-border: rgba(180,83,9,0.35);
 
   /* Backgrounds — mapped to design tokens */
   --bg:        var(--evolve-bg);
@@ -2271,6 +2274,9 @@
   --evolve-orange-light: #F0904C;
   --evolve-orange-dim:  rgba(232,121,46,0.16);
   --evolve-orange-glow: rgba(232,121,46,0.08);
+  --high-day-bg: rgba(251,191,36,0.14);
+  --high-day-ink: #FBBF24;
+  --high-day-border: rgba(251,191,36,0.35);
 
   --evolve-bg:          #16140F;
   --evolve-bg-raised:   #1C1A14;
@@ -7073,9 +7079,9 @@ img, video, iframe { max-width: 100%; }
     </div>
    </div>
 
-   <!-- Training/Rest pill + steps pill row -->
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1.25rem 1.25rem;">
-    <div id="nutr-daytype-pills" style="display:flex;gap:8px;"></div>
+   <!-- Training/Rest/HIGH pills + steps pill row -->
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 1.25rem 1.25rem;">
+    <div id="nutr-daytype-pills" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     <div id="nutr-steps-pill"></div>
    </div>
 
@@ -7457,7 +7463,7 @@ img, video, iframe { max-width: 100%; }
     <div style="font-size:11px;color:var(--text3);font-weight:700;">Day type</div>
     <span id="nutr-day-type-required-badge" style="font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
    </div>
-   <div id="nutr-day-type-btns" style="display:flex;gap:6px;"></div>
+   <div id="nutr-day-type-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
   </div>
 
   <!-- Meal selector -->
@@ -13333,7 +13339,7 @@ let nutrSearchMeal  = 'any';
 let nutrDetailFood  = null;
 let nutrDetailMeal  = 'Meal 1';
 let nutrDetailServing = 100;
-let nutrDetailDayType = ''; // '', 'Training Day', or 'Rest Day' — required before logging
+let nutrDetailDayType = ''; // '', 'Training Day', 'Rest Day', or 'HIGH Day' - required before logging
 let nutrCatFilter   = 'All';
 let nutrSearchTimer  = null;
 let nutrRenderOffset = 0;
@@ -13608,7 +13614,7 @@ function nutrGetDayTotals(dateKey) {
 
 function nutrActiveDayType() {
  const selected = window._nutrDayTypeFilter;
- if (selected === 'Training Day' || selected === 'Rest Day') return selected;
+ if (selected === 'Training Day' || selected === 'Rest Day' || selected === 'HIGH Day') return selected;
  return todayWorkout ? 'Training Day' : 'Rest Day';
 }
 
@@ -13674,14 +13680,14 @@ function renderNutritionTab() {
  // "X logged" count
  setTxt('nutr-logged-count', `${totals.n} logged`);
 
- // Training/Rest day pills
+ // Training/Rest/HIGH day pills
  const pillsEl = document.getElementById('nutr-daytype-pills');
  if (pillsEl) {
-  const isTrainingActive = activeType === 'Training Day';
   const pillStyle = (active) => `font-family:inherit;font-size:12px;font-weight:700;padding:7px 16px;border-radius:100px;cursor:pointer;background:${active ? 'var(--gold-glow)' : 'var(--bg4)'};border:1px solid ${active ? 'var(--border-gold)' : 'var(--border)'};color:${active ? 'var(--gold)' : 'var(--text3)'};`;
-  pillsEl.innerHTML = `
-   <button type="button" aria-pressed="${isTrainingActive}" onclick="window._nutrDayTypeFilter='Training Day';renderNutritionTab();" style="${pillStyle(isTrainingActive)}">Training</button>
-   <button type="button" aria-pressed="${!isTrainingActive}" onclick="window._nutrDayTypeFilter='Rest Day';renderNutritionTab();" style="${pillStyle(!isTrainingActive)}">Rest day</button>`;
+  pillsEl.innerHTML = [['Training Day', 'Training'], ['Rest Day', 'Rest day'], ['HIGH Day', 'HIGH day']].map(([value, label]) => {
+   const active = activeType === value;
+   return `<button type="button" aria-pressed="${active}" onclick="window._nutrDayTypeFilter='${value}';renderNutritionTab();" style="${pillStyle(active)}">${label}</button>`;
+  }).join('');
  }
 
  // Steps pill
@@ -14233,7 +14239,7 @@ function nutrGetLockedDayType() {
   if (slot === '__assigned__') continue;
   const items = logs[slot] || [];
   for (const item of items) {
-   // dayType is stored as '' for All Days, or 'Training Day' / 'Rest Day'
+   // dayType is stored as '' for All Days, or 'Training Day' / 'Rest Day' / 'HIGH Day'
    const dt = item.dayType;
    if (dt !== undefined && dt !== null) {
     return dt === '' ? 'All Days' : dt;
@@ -14256,9 +14262,12 @@ function openNutrDetail(food) {
   nutrSelectDayType(lockedDt);
   nutrApplyDayTypeLock(lockedDt);
  } else if (!nutrDetailDayType || nutrDetailDayType === '__none__') {
-  // Auto-select the best match for today if more than one option is shown
+  // Auto-select the active day filter, or the best match for today when
+  // nothing was picked yet.
+  const filterDay = window._nutrDayTypeFilter;
+  const hasFilterDay = filterDay === 'Training Day' || filterDay === 'Rest Day' || filterDay === 'HIGH Day';
   const isTrainingDay = !!(typeof todayWorkout !== 'undefined' && todayWorkout);
-  const autoDay = isTrainingDay ? 'Training Day' : 'Rest Day';
+  const autoDay = hasFilterDay ? filterDay : (isTrainingDay ? 'Training Day' : 'Rest Day');
   const assignedTypes = [...new Set((nutrAllMacroPlans || []).map(p => p.dayType || 'All Days'))];
   if (assignedTypes.includes(autoDay)) nutrSelectDayType(autoDay);
   else if (assignedTypes.includes('All Days')) nutrSelectDayType('All Days');
@@ -14357,15 +14366,16 @@ function nutrRenderDayTypeSelector() {
  const typeConfig = {
   'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { label: 'HIGH day',      color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
  };
 
  // Preferred order — all string keys, no ''
- const order = ['Training Day', 'Rest Day', 'All Days'];
+ const order = ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
  const toShow = order.filter(t => assignedTypes.includes(t));
 
- // If no macro plans at all, show all three as fallback
- const buttons = toShow.length > 0 ? toShow : ['Training Day', 'Rest Day', 'All Days'];
+ // If no macro plans at all, show all four as fallback
+ const buttons = toShow.length > 0 ? toShow : ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
 
  // Hide the whole row if coach assigned exactly one type — auto-select it silently
  if (buttons.length === 1) {
@@ -14398,6 +14408,7 @@ function nutrSelectDayType(dt) {
  const typeConfig = {
   'Training Day': { color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   '':             { color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
   'All Days':     { color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
  };
@@ -14431,6 +14442,7 @@ function nutrApplyDayTypeLock(lockedDt) {
  const typeConfig = {
   'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)', border:'rgba(74,222,128,0.35)' },
   'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)', border:'rgba(96,165,250,0.35)' },
+  'HIGH Day':     { label: 'HIGH day',      color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)', border:'rgba(193,68,14,0.35)' },
  };
  const cfg = typeConfig[lockedDt] || typeConfig['All Days'];
@@ -15033,11 +15045,12 @@ function _renderEditModal() {
   ${(() => {
     // Normalize '' (All Days legacy) to 'All Days' for consistent comparison
     const assignedTypes = [...new Set((nutrAllMacroPlans || []).map(p => p.dayType || 'All Days'))];
-    const order = ['Training Day', 'Rest Day', 'All Days'];
-    const toShow = assignedTypes.length > 0 ? order.filter(t => assignedTypes.includes(t)) : ['Training Day', 'Rest Day', 'All Days'];
+    const order = ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
+    const toShow = assignedTypes.length > 0 ? order.filter(t => assignedTypes.includes(t)) : ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
     const cfgs = {
       'Training Day': { label:'Training day', ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
       'Rest Day':     { label:'Rest day',      ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
+      'HIGH Day':     { label:'HIGH day',      ac:'var(--high-day-ink)', bg:'var(--high-day-bg)', bdr:'var(--high-day-border)' },
       'All Days':     { label:'All days',      ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
     };
     // Normalize current value for active check
@@ -15059,7 +15072,7 @@ function _renderEditModal() {
         <div style="font-size:11px;color:var(--text3);font-weight:600;">Day type</div>
         <span id="em-dt-required" style="display:${hasSelection ? 'none' : 'inline-block'};font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
       </div>
-      <div style="display:flex;gap:6px;">${btns}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${btns}</div>
     </div>`;
   })()}
 
@@ -15074,10 +15087,11 @@ function _renderEditModal() {
 }
 
 function nutrEditSelectDayType(dt) {
- _editDayType = dt; // 'Training Day', 'Rest Day', or 'All Days' — never ''
+ _editDayType = dt; // 'Training Day', 'Rest Day', 'HIGH Day', or 'All Days' — never ''
  const cfgs = {
   'Training Day': { ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { ac:'var(--high-day-ink)', bg:'var(--high-day-bg)', bdr:'var(--high-day-border)' },
   'All Days':     { ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
  };
  const row = document.getElementById('em-day-type-row');

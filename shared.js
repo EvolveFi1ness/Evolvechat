@@ -398,13 +398,19 @@ function _dailyNum(value) {
  return Number.isFinite(n) ? n : NaN;
 }
 
+// Day types a client can pick and a coach can target: TD, NTD and HIGH.
+const DAILY_DAY_TYPES = ['Training Day', 'Rest Day', 'HIGH Day'];
+function dailyDayType(value) {
+ return DAILY_DAY_TYPES.indexOf(value) !== -1 ? value : '';
+}
+
 // Validate and clean one client check-in. Blank fields are omitted so the
 // coach table can tell "not filled in" apart from a logged zero.
 function buildDailyCheckin(input) {
  input = input || {};
  const date = dailyCheckinDate(input.date);
  if (!date) return { ok: false, error: 'Invalid check-in date.' };
- const dayType = input.dayType === 'Training Day' || input.dayType === 'Rest Day' ? input.dayType : '';
+ const dayType = dailyDayType(input.dayType);
  const data = { date, dayType };
  let filled = 0;
  for (const field of DAILY_CHECKIN_FIELDS) {
@@ -454,9 +460,10 @@ function dailyFoodTotals(entries) {
 // plan, then whatever plan exists. Missing goals come back as 0.
 function dailyTargetsFor(plans, dayType) {
  const list = (Array.isArray(plans) ? plans : []).filter(Boolean);
+ const type = dailyDayType(dayType);
  let plan = null;
- if (dayType === 'Training Day' || dayType === 'Rest Day') {
-  plan = list.find(p => p.dayType === dayType) || list.find(p => !p.dayType) || null;
+ if (type) {
+  plan = list.find(p => p.dayType === type) || list.find(p => !p.dayType) || null;
  } else {
   plan = list.find(p => !p.dayType) || list[0] || null;
  }
@@ -523,7 +530,7 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   if (!date) return;
   const row = ensure(date);
   row.checkedIn = true;
-  row.dayType = entry.dayType === 'Training Day' || entry.dayType === 'Rest Day' ? entry.dayType : '';
+  row.dayType = dailyDayType(entry.dayType);
   row.weightUnit = entry.weightUnit === 'lb' ? 'lb' : 'kg';
   ['morningWeight', 'steps', 'cardioMinutes', 'sleepHours', 'waterLiters', 'addedSaltG'].forEach(key => {
    const n = _dailyNum(entry[key]);
