@@ -1679,7 +1679,7 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
       window.__trackerFixtures = {
         '/members/qa-client/dailyCheckins': [
           { __id: today, date: today, dayType: 'Training Day', weightUnit: 'kg', morningWeight: 72, steps: 8000, cardioMinutes: 20, sleepHours: 7, waterLiters: 3, addedSaltG: 1, notes: P },
-          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2 }
+          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2, notes: P }
         ],
         '/members/qa-client/nutritionPlans': [
           { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, stepGoal: 10000, sleepGoal: 7.5, waterGoal: 3.5, saltGoal: 2, meals: [] },
@@ -1693,7 +1693,8 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
           { date: day(-2), calories: 1800, protein: 140, carbs: 180, fats: 55 }
         ]
       };
-      window.__get = async path => docs(window.__trackerFixtures[path] || []);
+      window.__trackerGets = 0;
+      window.__get = async path => { window.__trackerGets++; return docs(window.__trackerFixtures[path] || []); };
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('app').classList.add('visible');
       document.body.classList.add('app-ready');
@@ -1703,38 +1704,89 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
       window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
       switchModalTab('tracker');
     });
-    await page.waitForSelector('.tracker-table tbody tr');
+    await page.waitForSelector('.trk-day-row');
     const body = await page.locator('#m-tracker-body').innerText();
-    // Targets at the top, including the new sleep, water and added salt goals.
+    // Targets at the top. The switcher starts on today's day type (Training) and swaps the card in place.
     assert.match(body, /DAILY TARGETS/i);
-    assert.match(body, /2,300 kcal/); assert.match(body, /10,000/); assert.match(body, /7\.5 h/); assert.match(body, /3\.5 L/); assert.match(body, /2 g/);
-    assert.match(body, /1,900 kcal/);
-    assert.match(body, /2,700 kcal/); assert.match(body, /HIGH day/); assert.match(body, /12,000/);
-    // Three days: two check-ins plus one food-log-only day.
-    const rows = page.locator('.tracker-table tbody tr');
-    assert.equal(await rows.count(), 3);
-    const first = await rows.nth(0).innerText();
-    assert.match(first, /Training/); assert.match(first, /72 kg/); assert.match(first, /8,000/); assert.match(first, /20 min/); assert.match(first, /7 h/); assert.match(first, /3 L/); assert.match(first, /1 g/);
-    assert.match(first, /1,900/); assert.match(first, /150/); assert.match(first, /190/); assert.match(first, /55/);
-    assert.ok(first.includes('<img src=x onerror='), 'notes show as text');
-    const third = await rows.nth(2).innerText();
-    assert.match(third, /Food log only/); assert.match(third, /1,800/);
-    // Weekly averages sit next to the daily rows.
-    const avg = await page.locator('.tracker-layout aside').innerText();
+    const DASH = '\u2212';
+    const targetsNow = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#trk-target-card .trk-metric')].map(el => [el.querySelector('.trk-metric-label').textContent, el.querySelector('.trk-metric-val').textContent.replace(/\s+/g, ' ').trim()])));
+    const trainingTargets = { Calories: '2,300 kcal', Protein: '170 g', Carbs: '260 g', Fat: '60 g', Steps: '10,000', Sleep: '7.5 h', Water: '3.5 L', 'Added salt': '2 g' };
+    const restTargets = { Calories: '1,900 kcal', Protein: '160 g', Carbs: '170 g', Fat: '60 g', Steps: DASH, Sleep: DASH, Water: DASH, 'Added salt': DASH };
+    const highTargets = { Calories: '2,700 kcal', Protein: '190 g', Carbs: '300 g', Fat: '65 g', Steps: '12,000', Sleep: DASH, Water: DASH, 'Added salt': DASH };
+    assert.deepEqual(await targetsNow(), trainingTargets);
+    const hint = () => page.locator('#trk-target-hint').innerText();
+    assert.equal(await hint(), 'Training day');
+    const seg = page.locator('#m-tracker-body .trk-seg-btn');
+    assert.deepEqual(await seg.allInnerTexts(), ['Training', 'Rest', 'HIGH']);
+    const pressed = async () => page.evaluate(() => [...document.querySelectorAll('#m-tracker-body .trk-seg-btn')].map(b => b.getAttribute('aria-pressed')));
+    assert.deepEqual(await pressed(), ['true', 'false', 'false']);
+    await seg.nth(1).click();
+    assert.deepEqual(await pressed(), ['false', 'true', 'false']);
+    assert.deepEqual(await targetsNow(), restTargets);
+    assert.equal(await hint(), 'Rest day');
+    await seg.nth(2).click();
+    assert.deepEqual(await pressed(), ['false', 'false', 'true']);
+    assert.deepEqual(await targetsNow(), highTargets);
+    assert.equal(await hint(), 'HIGH day');
+    await seg.nth(0).click();
+    assert.deepEqual(await pressed(), ['true', 'false', 'false']);
+    assert.deepEqual(await targetsNow(), trainingTargets);
+    // Featured card for today: checked in, goal values next to their targets and the escaped note.
+    const today = await page.locator('.trk-day-today').innerText();
+    assert.match(today, /Today, /); assert.match(today, /Training/); assert.match(today, /Checked in/);
+    assert.match(today, /1,900[\s\S]*kcal[\s\S]*Target 2,300 kcal/);
+    assert.match(today, /150[\s\S]*g[\s\S]*Target 170 g/);
+    assert.match(today, /8,000[\s\S]*Target 10,000/);
+    assert.match(today, /7\.0[\s\S]*h[\s\S]*Target 7\.5 h/);
+    assert.match(today, /72 kg/); assert.match(today, /20 min/); assert.match(today, /3\.0 L/); assert.match(today, /1 g/);
+    assert.match(today, /Client note/i);
+    assert.ok(today.includes('<img src=x onerror='), 'notes show as text');
+    // Older days are collapsed rows: two of them, newest first, opening in place.
+    const older = page.locator('.trk-day-row');
+    assert.equal(await older.count(), 2);
+    const yesterday = await older.nth(0).innerText();
+    assert.match(yesterday, /Rest/); assert.match(yesterday, /4,000[\s\S]*steps/); assert.match(yesterday, /8[\s\S]*sleep/);
+    const twoDaysAgo = await older.nth(1).innerText();
+    assert.match(twoDaysAgo, /Food log only/); assert.match(twoDaysAgo, /1,800[\s\S]*kcal/); assert.match(twoDaysAgo, /140[\s\S]*g protein/);
+    const toggle = older.nth(0).locator('.trk-day-toggle');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    const panelId = await toggle.getAttribute('aria-controls');
+    assert.equal(await page.locator('#' + panelId).isVisible(), false, 'older day detail starts closed');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await older.nth(0).evaluate(el => el.classList.contains('open')), true);
+    const detail = page.locator('#' + panelId);
+    assert.equal(await detail.isVisible(), true);
+    const detailText = await detail.innerText();
+    assert.match(detailText, /72\.4 kg/); assert.match(detailText, /8\.0[\s\S]*h/); assert.match(detailText, /Target 1,900 kcal/); assert.match(detailText, /No target set/);
+    assert.ok(detailText.includes('<img src=x onerror='), 'older notes show as text');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await detail.isVisible(), false);
+    // Weekly averages sit beside the targets at wide widths.
+    const avg = await page.locator('.trk-week').innerText();
     assert.match(avg, /7-DAY AVERAGE/i); assert.match(avg, /3 days with entries/);
     assert.match(avg, /72\.2 kg/); assert.match(avg, /6,000/); assert.match(avg, /1,233 kcal/); assert.match(avg, /97 g/); assert.match(avg, /123 g/); assert.match(avg, /37 g/);
     // Wide layout engages for the tracker and unescaped markup never ran.
     assert.equal(await page.evaluate(() => document.querySelector('#client-modal .modal').classList.contains('modal-wide')), true);
     assert.deepEqual(await page.evaluate(() => ({ ran: window.__xss || 0, imgs: document.querySelectorAll('#m-tracker-body img').length })), { ran: 0, imgs: 0 });
+    // Refresh re-fetches and keeps the current view.
+    const getsBefore = await page.evaluate(() => window.__trackerGets);
+    await page.locator('.trk-refresh').click();
+    await page.waitForFunction(n => window.__trackerGets > n, getsBefore);
+    await page.waitForSelector('.trk-day-row');
+    assert.equal(await page.locator('.trk-day-row').count(), 2);
     await page.waitForTimeout(450); // let the modal open transition settle for the evidence shot
     await page.screenshot({ path: path.join(output, `${phase}-coach-daily-tracker-table-${page.viewportSize().width}.png`), fullPage: true });
-    // Empty state for a client with no entries.
+    // Empty state for a client with no entries still shows the targets section.
     await page.evaluate(() => {
       window.__trackerFixtures = {};
       window._clientTrackerLoadedFor = null;
       switchModalTab('tracker');
     });
     await page.waitForFunction(() => /No daily entries yet/.test(document.getElementById('m-tracker-body').innerText));
+    assert.match(await page.locator('#m-tracker-body').innerText(), /DAILY TARGETS/i);
+    assert.equal(await page.locator('#m-tracker-body .trk-seg-btn').count(), 3);
   } },
   { id: 'coach-daily-tracker-load-error-retries', file: 'coach.html', run: async page => {
     await page.evaluate(() => {
@@ -1829,12 +1881,20 @@ cases.push({ id: 'coach-daily-tracker-high-day', file: 'coach.html', run: async 
       window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
       switchModalTab('tracker');
     });
-    await page.waitForSelector('.tracker-table tbody tr');
-    const body = await page.locator('#m-tracker-body').innerText();
-    assert.match(body, /HIGH day/); assert.match(body, /2,700 kcal/); assert.match(body, /12,000/);
-    assert.equal(await page.locator('#m-tracker-body .trk-badge.high').count(), 2, 'HIGH target card and row badge');
-    assert.deepEqual(await page.locator('#m-tracker-body .trk-badge.high').allInnerTexts(), ['HIGH day', 'HIGH']);
-    assert.equal(await page.locator('.tracker-table tbody tr .trk-badge').first().innerText(), 'HIGH');
+    await page.waitForSelector('.trk-day-today');
+    // The target switcher opens on HIGH because today's entry is a HIGH day.
+    const pressed = await page.evaluate(() => [...document.querySelectorAll('#m-tracker-body .trk-seg-btn')].map(b => [b.textContent, b.getAttribute('aria-pressed')]));
+    assert.deepEqual(pressed, [['Training', 'false'], ['Rest', 'false'], ['HIGH', 'true']]);
+    assert.equal(await page.locator('#trk-target-hint').innerText(), 'HIGH day');
+    const card = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#trk-target-card .trk-metric')].map(el => [el.querySelector('.trk-metric-label').textContent, el.querySelector('.trk-metric-val').textContent.replace(/\s+/g, ' ').trim()])));
+    assert.deepEqual(card, { Calories: '2,700 kcal', Protein: '190 g', Carbs: '300 g', Fat: '65 g', Steps: '12,000', Sleep: '\u2212', Water: '\u2212', 'Added salt': '\u2212' });
+    const today = await page.locator('.trk-day-today').innerText();
+    assert.match(today, /HIGH/); assert.match(today, /Checked in/); assert.match(today, /12,000[\s\S]*Target 12,000/); assert.match(today, /Target 2,700 kcal/); assert.match(today, /Target 190 g/);
+    assert.equal((today.match(/No target set/g) || []).length, 1, 'only sleep has no target on the HIGH plan');
+    assert.equal(await page.locator('#m-tracker-body .trk-badge.high').count(), 1, 'only the entry badge says HIGH');
+    assert.equal(await page.locator('#m-tracker-body .trk-badge.high').innerText(), 'HIGH');
+    assert.equal(await page.locator('.trk-day-today .trk-badge').innerText(), 'HIGH');
+    assert.equal(await page.locator('.trk-day-row').count(), 0, 'no older days in this fixture');
   } });
 
 cases.push({ id: 'coach-macro-high-day-plan', file: 'coach.html', run: async page => {

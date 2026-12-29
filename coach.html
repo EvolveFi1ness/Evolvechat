@@ -9074,6 +9074,13 @@ function switchModalTab(tab) {
 // Targets come from the client's macro plans; daily rows merge their
 // check-ins (members/{uid}/dailyCheckins) with totals from their food log.
 let _clientTrackerRequest = 0;
+// View state for the tracker tab: which target day type is shown and which older days are open.
+let _trackerUi = { uid: '', target: '', expanded: {} };
+const TRACKER_TARGET_TYPES = [
+  { type: 'Training Day', label: 'Training', hint: 'Training day' },
+  { type: 'Rest Day', label: 'Rest', hint: 'Rest day' },
+  { type: 'HIGH Day', label: 'HIGH', hint: 'HIGH day' }
+];
 async function loadClientTracker(uid) {
   const request = ++_clientTrackerRequest;
   const body = document.getElementById('m-tracker-body');
@@ -9092,6 +9099,7 @@ async function loadClientTracker(uid) {
     const checkins = checkinSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     const plans = planSnap.docs.map(d => d.data()).filter(d => { const meals = d.meals; return !meals || meals.length === 0; });
     const meals = mealSnap.docs.map(d => d.data());
+    if (_trackerUi.uid !== uid) _trackerUi = { uid, target: '', expanded: {} };
     window._clientTrackerCache = { uid, todayKey, checkins, plans, meals };
     renderClientTracker();
   } catch(e) {
@@ -9105,48 +9113,141 @@ async function loadClientTracker(uid) {
   }
 }
 
+function _trackerData() {
+  const cache = window._clientTrackerCache;
+  if (!cache) return null;
+  const rows = dailyTrackerRows(cache.checkins, cache.meals, cache.todayKey).slice(0, 60);
+  const targets = {};
+  TRACKER_TARGET_TYPES.forEach(t => { targets[t.type] = dailyTargetsFor(cache.plans, t.type); });
+  const todayRow = rows.find(r => r.date === cache.todayKey);
+  const fallback = todayRow && TRACKER_TARGET_TYPES.some(t => t.type === todayRow.dayType) ? todayRow.dayType : 'Training Day';
+  const saved = TRACKER_TARGET_TYPES.some(t => t.type === _trackerUi.target) ? _trackerUi.target : '';
+  return { cache, rows, targets, target: saved || fallback };
+}
+
+const _trkDash = '<span class="trk-dash" title="Not filled in">&minus;</span>';
+const _trkInt = v => (v === null || v === undefined || !Number.isFinite(Number(v))) ? null : Math.round(Number(v)).toLocaleString('en-US');
+const _trkDec = v => (v === null || v === undefined || !Number.isFinite(Number(v))) ? null : Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 });
+const _trkOne = v => (v === null || v === undefined || !Number.isFinite(Number(v))) ? null : Number(v).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const _trkGoal = v => (Number(v) > 0 ? _trkDec(v) : null);
+const _trkVal = (value, unit) => value === null ? _trkDash : `${value}${unit ? ` <small>${unit}</small>` : ''}`;
+const _trkUnit = (value, unit) => value === null ? _trkDash : (unit ? `${value} ${unit}` : value);
+const _trkWeight = r => { const w = _trkDec(r.morningWeight); return w === null ? _trkDash : w + (r.weightUnit === 'lb' ? ' lb' : ' kg'); };
+const _trkBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge train">Training</span>'
+  : r.dayType === 'Rest Day' ? '<span class="trk-badge rest">Rest</span>'
+  : r.dayType === 'HIGH Day' ? '<span class="trk-badge high">HIGH</span>' : '';
+const _trkDateLabel = (key, withWeekday) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US',
+  withWeekday ? { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+function _trackerTargetCardHtml(t) {
+  const items = [
+    ['Calories', _trkGoal(t.calories), 'kcal'],
+    ['Protein', _trkGoal(t.protein), 'g'],
+    ['Carbs', _trkGoal(t.carbs), 'g'],
+    ['Fat', _trkGoal(t.fats), 'g'],
+    ['Steps', t.stepGoal ? Math.round(t.stepGoal).toLocaleString('en-US') : null, ''],
+    ['Sleep', _trkGoal(t.sleepGoal), 'h'],
+    ['Water', _trkGoal(t.waterGoal), 'L'],
+    ['Added salt', _trkGoal(t.saltGoal), 'g']
+  ];
+  return items.map(([label, value, unit]) => `<div class="trk-metric">
+      <div class="trk-metric-label">${label}</div>
+      <div class="trk-metric-val">${_trkVal(value, unit)}</div>
+    </div>`).join('');
+}
+
+function trackerSelectTarget(type) {
+  const data = _trackerData();
+  if (!data || !TRACKER_TARGET_TYPES.some(t => t.type === type)) return;
+  _trackerUi.target = type;
+  const card = document.getElementById('trk-target-card');
+  if (card) card.innerHTML = _trackerTargetCardHtml(data.targets[type]);
+  const hint = document.getElementById('trk-target-hint');
+  if (hint) hint.textContent = TRACKER_TARGET_TYPES.find(t => t.type === type).hint;
+  document.querySelectorAll('#m-tracker-body .trk-seg-btn').forEach(btn => {
+    const on = btn.getAttribute('data-day-type') === type;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function trackerToggleRow(date, btn) {
+  const panel = document.getElementById('trk-day-' + date);
+  const row = btn && btn.closest ? btn.closest('.trk-day-row') : null;
+  if (!panel || !row) return;
+  const open = panel.hasAttribute('hidden');
+  if (open) { panel.removeAttribute('hidden'); _trackerUi.expanded[date] = true; }
+  else { panel.setAttribute('hidden', ''); delete _trackerUi.expanded[date]; }
+  row.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function _trackerDayBodyHtml(r, t) {
+  const tCal = _trkGoal(t.calories);
+  const tPro = _trkGoal(t.protein);
+  const tSteps = t.stepGoal ? Math.round(t.stepGoal).toLocaleString('en-US') : null;
+  const tSleep = _trkGoal(t.sleepGoal);
+  const goal = (label, value, unit, target) => `<div class="trk-goal">
+      <div class="trk-goal-label">${label}</div>
+      <div class="trk-goal-val">${_trkVal(value, unit)}</div>
+      <div class="trk-goal-target">${target ? 'Target ' + target : 'No target set'}</div>
+    </div>`;
+  const note = r.notes ? `<div class="trk-note"><div class="trk-note-label">Client note</div><p>${escapeHtml(r.notes)}</p></div>` : '';
+  return `<div class="trk-goals">
+      ${goal('Calories', _trkInt(r.calories), 'kcal', tCal ? tCal + ' kcal' : '')}
+      ${goal('Protein', _trkInt(r.protein), 'g', tPro ? tPro + ' g' : '')}
+      ${goal('Steps', _trkInt(r.steps), '', tSteps || '')}
+      ${goal('Sleep', _trkOne(r.sleepHours), 'h', tSleep ? tSleep + ' h' : '')}
+    </div>
+    <div class="trk-minis">
+      <div class="trk-mini"><span class="trk-mini-label">Weight</span><span class="trk-mini-val">${_trkWeight(r)}</span></div>
+      <div class="trk-mini"><span class="trk-mini-label">Cardio</span><span class="trk-mini-val">${_trkUnit(_trkInt(r.cardioMinutes), 'min')}</span></div>
+      <div class="trk-mini"><span class="trk-mini-label">Water</span><span class="trk-mini-val">${_trkUnit(_trkOne(r.waterLiters), 'L')}</span></div>
+      <div class="trk-mini"><span class="trk-mini-label">Added salt</span><span class="trk-mini-val">${_trkUnit(_trkDec(r.addedSaltG), 'g')}</span></div>
+    </div>${note}`;
+}
+
+function _trackerRowStatsHtml(r) {
+  // Same rhythm as the mockup: calories first, then steps and sleep when logged.
+  // A day with fewer than three stats (or a food-log-only day) adds protein.
+  const bold = (value, unit) => `<strong>${value === null ? _trkDash : value}${unit ? ' ' + unit : ''}</strong>`;
+  const parts = [`<span>${bold(_trkInt(r.calories), '')} kcal</span>`];
+  if (r.checkedIn) {
+    const steps = _trkInt(r.steps), sleep = _trkOne(r.sleepHours);
+    if (steps !== null) parts.push(`<span>${bold(steps, '')} steps</span>`);
+    if (sleep !== null) parts.push(`<span>${bold(sleep, 'h')} sleep</span>`);
+    if (parts.length < 3) parts.push(`<span>${bold(_trkInt(r.protein), 'g')} protein</span>`);
+  } else {
+    parts.push(`<span>${bold(_trkInt(r.protein), 'g')} protein</span>`);
+  }
+  return parts.join('<span class="trk-sep" aria-hidden="true"></span>');
+}
+
 function renderClientTracker() {
   const body = document.getElementById('m-tracker-body');
   const cache = window._clientTrackerCache;
-  if (!body || !cache || cache.uid !== currentModalUid) return;
+  const data = _trackerData();
+  if (!body || !cache || cache.uid !== currentModalUid || !data) return;
 
-  const rows = dailyTrackerRows(cache.checkins, cache.meals, cache.todayKey).slice(0, 60);
+  const { rows, targets, target } = data;
+  _trackerUi.target = target;
   const avg = dailyWeeklyAverages(rows, cache.todayKey) || {};
-  const training = dailyTargetsFor(cache.plans, 'Training Day');
-  const rest = dailyTargetsFor(cache.plans, 'Rest Day');
-  const high = dailyTargetsFor(cache.plans, 'HIGH Day');
+  const activeType = TRACKER_TARGET_TYPES.find(t => t.type === target);
 
-  const fmtGoal = (v, unit) => v ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + (unit ? ' ' + unit : '') : '';
-  const targetCard = (label, tone, t) => {
-    const items = [
-      ['Calories', fmtGoal(t.calories, 'kcal')],
-      ['Protein', fmtGoal(t.protein, 'g')],
-      ['Carbs', fmtGoal(t.carbs, 'g')],
-      ['Fat', fmtGoal(t.fats, 'g')],
-      ['Steps', t.stepGoal ? Math.round(t.stepGoal).toLocaleString('en-US') : ''],
-      ['Sleep', fmtGoal(t.sleepGoal, 'h')],
-      ['Water', fmtGoal(t.waterGoal, 'L')],
-      ['Added salt', fmtGoal(t.saltGoal, 'g')]
-    ].filter(([, value]) => value);
-    return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;">
-      <div><span class="trk-badge ${tone}">${label}</span></div>
-      ${items.length
-        ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:10px 12px;margin-top:10px;">${items.map(([name, value]) =>
-            `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${name}</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${value}</div></div>`).join('')}</div>`
-        : `<div style="font-size:12px;color:var(--muted);margin-top:10px;">No ${label.toLowerCase()} targets set.</div>`}
-    </div>`;
-  };
-  const targetsHtml = `<div style="margin-bottom:16px;">
-    <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Daily targets</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">
-      ${targetCard('Training day', 'train', training)}
-      ${targetCard('Rest day', 'rest', rest)}
-      ${targetCard('HIGH day', 'high', high)}
+  const targetSection = `<section class="trk-section trk-targets">
+    <div class="trk-sec-head">
+      <h2 class="trk-sec-title">Daily targets</h2>
+      <span class="trk-hint" id="trk-target-hint">${activeType.hint}</span>
     </div>
-  </div>`;
+    <div class="trk-seg" role="group" aria-label="Day type">
+      ${TRACKER_TARGET_TYPES.map(t => `<button type="button" class="trk-seg-btn${t.type === target ? ' active' : ''}" data-day-type="${t.type}" aria-pressed="${t.type === target ? 'true' : 'false'}" onclick="trackerSelectTarget('${t.type}')">${t.label}</button>`).join('')}
+    </div>
+    <div class="trk-target-card" id="trk-target-card">${_trackerTargetCardHtml(targets[target])}</div>
+  </section>`;
 
   if (!rows.length) {
-    body.innerHTML = `<div class="tracker-root">${targetsHtml}
+    body.innerHTML = `<div class="tracker-root">
+      <div class="trk-top">${targetSection}</div>
       <div class="coach-empty">
         <div class="coach-empty-title">No daily entries yet</div>
         <div class="coach-empty-text">When this client saves a daily check-in or logs food, each day appears here with calories and macros from their food log.</div>
@@ -9155,72 +9256,72 @@ function renderClientTracker() {
     return;
   }
 
-  const dash = '<span style="color:var(--muted);">—</span>';
-  const int = v => (v === null || v === undefined) ? dash : Math.round(Number(v)).toLocaleString('en-US');
-  const dec = (v, unit) => (v === null || v === undefined) ? dash : Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }) + unit;
-  const weight = r => (r.morningWeight === null || r.morningWeight === undefined) ? dash
-    : Number(r.morningWeight).toLocaleString('en-US', { maximumFractionDigits: 1 }) + (r.weightUnit === 'lb' ? ' lb' : ' kg');
-  const dateLabel = key => {
-    const label = new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-    return label + (key === cache.todayKey ? ' (Today)' : '');
-  };
-  const dayBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge train">Training</span>'
-    : r.dayType === 'Rest Day' ? '<span class="trk-badge rest">Rest</span>'
-    : r.dayType === 'HIGH Day' ? '<span class="trk-badge high">HIGH</span>'
-    : '<span class="trk-badge none">—</span>';
-  const avgItem = (name, value) => `<div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);">${name}</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${value}</div></div>`;
-  const weightUnit = avg.weightUnit === 'lb' ? ' lb' : ' kg';
-  const avgWeight = (avg.morningWeight === null || avg.morningWeight === undefined) ? dash : Number(avg.morningWeight).toLocaleString('en-US', { maximumFractionDigits: 1 }) + weightUnit;
-
-  body.innerHTML = `<div class="tracker-root">${targetsHtml}
-    <div class="tracker-layout">
-      <div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);">Daily entries (${rows.length})</div>
-          <button type="button" onclick="loadClientTracker(currentModalUid)" style="background:transparent;border:1px solid var(--border2);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit;">Refresh</button>
+  const avgRow = (label, value) => `<div class="trk-avg-row"><span class="trk-avg-label">${label}</span><span class="trk-avg-val">${value}</span></div>`;
+  const avgWeight = _trkUnit(_trkDec(avg.morningWeight), avg.weightUnit === 'lb' ? 'lb' : 'kg');
+  const weekSection = `<section class="trk-section trk-week">
+    <div class="trk-sec-head">
+      <h2 class="trk-sec-title">7-day average</h2>
+      <span class="trk-hint">${avg.days || 0} ${avg.days === 1 ? 'day' : 'days'} with entries</span>
+    </div>
+    <div class="trk-avg-card">
+      <div class="trk-avg-cols">
+        <div class="trk-avg-col">
+          ${avgRow('Weight', avgWeight)}
+          ${avgRow('Steps', _trkUnit(_trkInt(avg.steps), ''))}
+          ${avgRow('Cardio', _trkUnit(_trkInt(avg.cardioMinutes), 'min'))}
+          ${avgRow('Sleep', _trkUnit(_trkOne(avg.sleepHours), 'h'))}
+          ${avgRow('Water', _trkUnit(_trkOne(avg.waterLiters), 'L'))}
         </div>
-        <div class="tracker-table-wrap">
-          <table class="tracker-table">
-            <thead><tr>
-              <th>Date</th><th>Day</th><th class="trk-num">Weight</th><th class="trk-num">Steps</th><th class="trk-num">Cardio</th>
-              <th class="trk-num">Sleep</th><th class="trk-num">Water</th><th class="trk-num">Added salt</th>
-              <th class="trk-num">Calories</th><th class="trk-num">Protein</th><th class="trk-num">Carbs</th><th class="trk-num">Fat</th><th>Notes</th>
-            </tr></thead>
-            <tbody>${rows.map(r => `<tr>
-              <td><div style="font-weight:600;">${escapeHtml(dateLabel(r.date))}</div>${r.checkedIn ? '' : '<div style="font-size:10px;color:var(--muted);margin-top:2px;">Food log only</div>'}</td>
-              <td>${dayBadge(r)}</td>
-              <td class="trk-num">${weight(r)}</td>
-              <td class="trk-num">${int(r.steps)}</td>
-              <td class="trk-num">${r.cardioMinutes === null || r.cardioMinutes === undefined ? dash : int(r.cardioMinutes) + ' min'}</td>
-              <td class="trk-num">${dec(r.sleepHours, ' h')}</td>
-              <td class="trk-num">${dec(r.waterLiters, ' L')}</td>
-              <td class="trk-num">${dec(r.addedSaltG, ' g')}</td>
-              <td class="trk-num">${int(r.calories)}</td>
-              <td class="trk-num">${int(r.protein)}</td>
-              <td class="trk-num">${int(r.carbs)}</td>
-              <td class="trk-num">${int(r.fat)}</td>
-              <td class="trk-notes">${r.notes ? escapeHtml(r.notes) : dash}</td>
-            </tr>`).join('')}</tbody>
-          </table>
+        <div class="trk-avg-col">
+          ${avgRow('Calories', _trkUnit(_trkInt(avg.calories), 'kcal'))}
+          ${avgRow('Protein', _trkUnit(_trkInt(avg.protein), 'g'))}
+          ${avgRow('Carbs', _trkUnit(_trkInt(avg.carbs), 'g'))}
+          ${avgRow('Fat', _trkUnit(_trkInt(avg.fat), 'g'))}
+          ${avgRow('Added salt', _trkUnit(_trkDec(avg.addedSaltG), 'g'))}
         </div>
       </div>
-      <aside style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:14px;">
-        <div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);">7-day average</div>
-        <div style="font-size:11px;color:var(--muted);margin:4px 0 10px;">Today plus the 6 days before it, ${avg.days || 0} ${avg.days === 1 ? 'day' : 'days'} with entries</div>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;">
-          ${avgItem('Weight', avgWeight)}
-          ${avgItem('Steps', int(avg.steps))}
-          ${avgItem('Cardio', avg.cardioMinutes === null || avg.cardioMinutes === undefined ? dash : int(avg.cardioMinutes) + ' min')}
-          ${avgItem('Sleep', dec(avg.sleepHours, ' h'))}
-          ${avgItem('Water', dec(avg.waterLiters, ' L'))}
-          ${avgItem('Added salt', dec(avg.addedSaltG, ' g'))}
-          ${avgItem('Calories', avg.calories === null || avg.calories === undefined ? dash : int(avg.calories) + ' kcal')}
-          ${avgItem('Protein', avg.protein === null || avg.protein === undefined ? dash : int(avg.protein) + ' g')}
-          ${avgItem('Carbs', avg.carbs === null || avg.carbs === undefined ? dash : int(avg.carbs) + ' g')}
-          ${avgItem('Fat', avg.fat === null || avg.fat === undefined ? dash : int(avg.fat) + ' g')}
-        </div>
-      </aside>
     </div>
+  </section>`;
+
+  const featured = rows[0];
+  const featuredDate = featured.date === cache.todayKey ? 'Today, ' + _trkDateLabel(featured.date, false) : _trkDateLabel(featured.date, true);
+  const olderHtml = rows.slice(1).map(r => {
+    const open = !!_trackerUi.expanded[r.date];
+    const detailId = 'trk-day-' + r.date;
+    const tag = r.checkedIn ? '' : '<span class="trk-tag">Food log only</span>';
+    return `<div class="trk-day-row${open ? ' open' : ''}">
+      <button type="button" class="trk-day-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${detailId}" onclick="trackerToggleRow('${r.date}', this)">
+        <span class="trk-day-main">
+          <span class="trk-day-top"><span class="trk-day-date">${_trkDateLabel(r.date, true)}</span>${_trkBadge(r)}${tag}</span>
+          <span class="trk-stats">${_trackerRowStatsHtml(r)}</span>
+        </span>
+        <span class="trk-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="trk-day-detail" id="${detailId}"${open ? '' : ' hidden'}>${_trackerDayBodyHtml(r, dailyTargetsFor(cache.plans, r.dayType))}</div>
+    </div>`;
+  }).join('');
+
+  const entriesSection = `<section class="trk-section trk-entries">
+    <div class="trk-sec-head">
+      <div class="trk-title-count"><h2 class="trk-sec-title">Daily entries</h2><span class="trk-count">${rows.length} ${rows.length === 1 ? 'day' : 'days'}</span></div>
+      <button type="button" class="trk-refresh" onclick="loadClientTracker(currentModalUid)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Refresh
+      </button>
+    </div>
+    <article class="trk-day trk-day-today">
+      <div class="trk-day-head">
+        <div class="trk-day-title"><span class="trk-day-date">${featuredDate}</span>${_trkBadge(featured)}</div>
+        <span class="trk-status${featured.checkedIn ? '' : ' is-food'}">${featured.checkedIn ? 'Checked in' : 'Food log only'}</span>
+      </div>
+      ${_trackerDayBodyHtml(featured, dailyTargetsFor(cache.plans, featured.dayType))}
+    </article>
+    ${olderHtml ? `<div class="trk-older">${olderHtml}</div>` : ''}
+  </section>`;
+
+  body.innerHTML = `<div class="tracker-root">
+    <div class="trk-top">${targetSection}${weekSection}</div>
+    ${entriesSection}
   </div>`;
 }
 
@@ -19708,21 +19809,200 @@ html.dark-mode { --high-day-bg: rgba(251,191,36,0.12); --high-day-ink: #FBBF24; 
 .af-edit-seg.af-edit-days button,
 html.evolve-ui body .fd-sheet .af-edit-seg.af-edit-days .fd-meal-slot-btn { flex: 1 1 auto; }
 .modal.modal-wide, html.evolve-ui body .modal.modal-wide { max-width: 1200px !important; }
-.tracker-root { --muted: #6B6457; }
-.tracker-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (min-width: 1000px) { .tracker-layout { grid-template-columns: minmax(0, 1fr) 196px; } }
-.tracker-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--bg3); }
-.tracker-table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tracker-table th { text-align: left; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--bg4); }
-.tracker-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; white-space: nowrap; }
-.tracker-table tr:last-child td { border-bottom: none; }
-.tracker-table th.trk-num, .tracker-table td.trk-num { text-align: right; }
-.tracker-table td.trk-notes { white-space: normal; min-width: 130px; max-width: 220px; overflow-wrap: anywhere; }
-.trk-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px; border: 1px solid var(--border2); white-space: nowrap; }
-.trk-badge.train { background: rgba(22,101,52,0.10); color: #166534; border-color: rgba(22,101,52,0.25); }
-.trk-badge.rest { background: rgba(29,78,216,0.08); color: #1D4ED8; border-color: rgba(29,78,216,0.22); }
+/* Daily Tracker tab */
+:root { --high-day-bg: rgba(180,83,9,0.12); --high-day-ink: #B45309; --high-day-border: rgba(180,83,9,0.3); }
+html.dark-mode { --high-day-bg: rgba(251,191,36,0.12); --high-day-ink: #FBBF24; --high-day-border: rgba(251,191,36,0.28); }
+.af-edit-seg.af-edit-days { flex-wrap: wrap; }
+.af-edit-seg.af-edit-days button,
+html.evolve-ui body .fd-sheet .af-edit-seg.af-edit-days .fd-meal-slot-btn { flex: 1 1 auto; }
+.modal.modal-wide, html.evolve-ui body .modal.modal-wide { max-width: 1200px !important; }
+.tracker-root {
+  font-family: var(--font-body);
+  color: var(--trk-ink);
+  --trk-card: #FFFFFF;
+  --trk-card-border: rgba(32,27,20,0.09);
+  --trk-ink: #201B14;
+  --trk-ink-2: #5E5549;
+  --trk-muted: #6B6457;
+  --trk-line: rgba(32,27,20,0.08);
+  --trk-line-soft: rgba(32,27,20,0.065);
+  --trk-line-strong: rgba(32,27,20,0.14);
+  --trk-accent: #B84014;
+  --trk-seg-bg: #EEE8DF;
+  --trk-seg-active: #FFFFFF;
+  --trk-tile: #FAF7F2;
+  --trk-tile-border: rgba(32,27,20,0.06);
+  --trk-note-bg: #FFF4EC;
+  --trk-note-label: #A44416;
+  --trk-note-ink: #3D2C20;
+  --trk-tag-bg: #F1ECE5;
+  --trk-chevron: #877D71;
+  --trk-status-ok: #1F6B3B;
+  --trk-train-bg: #ECF5EE; --trk-train-ink: #1F6B3B; --trk-train-border: #CFE5D5;
+  --trk-rest-bg: #EAF1FB; --trk-rest-ink: #2557A7; --trk-rest-border: #CBDCF5;
+  --trk-shadow-sm: 0 1px 2px rgba(45,25,8,0.03);
+  --trk-shadow: 0 7px 20px rgba(63,40,18,0.055);
+}
+html.dark-mode .tracker-root {
+  --trk-card: #1D1A23;
+  --trk-card-border: rgba(255,255,255,0.08);
+  --trk-ink: #EDE9E1;
+  --trk-ink-2: #C9C0B2;
+  --trk-muted: #9A968D;
+  --trk-line: rgba(255,255,255,0.08);
+  --trk-line-soft: rgba(255,255,255,0.06);
+  --trk-line-strong: rgba(255,255,255,0.14);
+  --trk-accent: #FF7A4D;
+  --trk-seg-bg: #121116;
+  --trk-seg-active: #26222E;
+  --trk-tile: #17151B;
+  --trk-tile-border: rgba(255,255,255,0.06);
+  --trk-note-bg: rgba(255,90,43,0.12);
+  --trk-note-label: #FF9E7A;
+  --trk-note-ink: #F1E7DC;
+  --trk-tag-bg: rgba(255,255,255,0.08);
+  --trk-chevron: #9A968D;
+  --trk-status-ok: #5FD68A;
+  --trk-train-bg: rgba(74,222,128,0.12); --trk-train-ink: #4ADE80; --trk-train-border: rgba(74,222,128,0.25);
+  --trk-rest-bg: rgba(96,165,250,0.12); --trk-rest-ink: #93C5FD; --trk-rest-border: rgba(96,165,250,0.25);
+  --trk-shadow-sm: none;
+  --trk-shadow: none;
+}
+.trk-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 1024px) {
+  .trk-top { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
+  .trk-top > .trk-section { display: flex; flex-direction: column; }
+  .trk-top .trk-target-card, .trk-top .trk-avg-card { flex: 1; }
+}
+.trk-section { min-width: 0; }
+.trk-entries { margin-top: 18px; }
+.trk-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.trk-sec-title { margin: 0; font-size: 17px; line-height: 1.2; font-weight: 800; letter-spacing: -0.022em; color: var(--trk-ink); }
+.trk-title-count { display: flex; align-items: baseline; min-width: 0; }
+.trk-hint { font-size: 11.5px; font-weight: 600; color: var(--trk-muted); white-space: nowrap; }
+.trk-count { font-size: 11.5px; font-weight: 600; color: var(--trk-muted); margin-left: 7px; white-space: nowrap; }
+
+/* Day type switcher and target card */
+.trk-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--trk-seg-bg); padding: 4px; border-radius: 13px; margin-bottom: 10px; }
+.trk-seg-btn {
+  height: 36px; min-width: 0; border: 0; border-radius: 9px; background: transparent; color: var(--trk-ink-2);
+  font: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: -0.005em; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background-color 0.15s, color 0.15s, transform 0.12s;
+}
+.trk-seg-btn:hover { color: var(--trk-ink); }
+.trk-seg-btn:active { transform: scale(0.97); }
+.trk-seg-btn.active { background: var(--trk-seg-active); color: var(--trk-accent); font-weight: 800; box-shadow: 0 1px 3px rgba(45,25,8,0.11), 0 0 0 1px rgba(32,27,20,0.04); }
+.trk-target-card {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px;
+  background: var(--trk-card); border: 1px solid var(--trk-card-border); border-radius: 16px; padding: 14px 14px 13px;
+  box-shadow: var(--trk-shadow-sm);
+}
+.trk-metric { min-width: 0; }
+.trk-metric-label { font-size: 11.5px; line-height: 1.2; font-weight: 700; color: var(--trk-muted); white-space: nowrap; }
+.trk-metric-val, .trk-goal-val {
+  font-family: var(--font-display); font-size: 25px; line-height: 1; font-weight: 600; color: var(--trk-ink);
+  margin-top: 4px; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.trk-metric-val small, .trk-goal-val small { font-family: var(--font-body); font-size: 10.5px; font-weight: 700; color: var(--trk-muted); letter-spacing: 0; }
+.trk-dash { color: var(--trk-muted); }
+
+/* 7-day average ledger */
+.trk-avg-card { background: var(--trk-card); border: 1px solid var(--trk-card-border); border-radius: 16px; padding: 9px 14px; box-shadow: var(--trk-shadow-sm); }
+.trk-avg-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.trk-avg-col { padding-right: 13px; min-width: 0; }
+.trk-avg-col + .trk-avg-col { padding-right: 0; padding-left: 13px; border-left: 1px solid var(--trk-line); }
+.trk-avg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; height: 28px; border-bottom: 1px solid var(--trk-line-soft); }
+.trk-avg-row:last-child { border-bottom: 0; }
+.trk-avg-label { font-size: 12px; font-weight: 600; color: var(--trk-muted); white-space: nowrap; }
+.trk-avg-val { font-size: 14px; font-weight: 800; color: var(--trk-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Entries */
+.trk-refresh {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid var(--trk-line-strong); background: var(--trk-card); font: inherit; font-size: 11.5px; font-weight: 700;
+  color: var(--trk-ink-2); box-shadow: var(--trk-shadow-sm); cursor: pointer; white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+}
+.trk-refresh:hover { color: var(--trk-ink); border-color: var(--trk-chevron); }
+.trk-refresh:active { transform: scale(0.97); }
+.trk-refresh svg { width: 11px; height: 11px; display: block; }
+.trk-badge {
+  display: inline-flex; align-items: center; justify-content: center; height: 21px; padding: 0 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.01em; border: 1px solid var(--border2); white-space: nowrap;
+  background: transparent; color: var(--trk-muted);
+}
+.trk-badge.train { background: var(--trk-train-bg); color: var(--trk-train-ink); border-color: var(--trk-train-border); }
+.trk-badge.rest { background: var(--trk-rest-bg); color: var(--trk-rest-ink); border-color: var(--trk-rest-border); }
 .trk-badge.high { background: var(--high-day-bg); color: var(--high-day-ink); border-color: var(--high-day-border); }
-.trk-badge.none { color: var(--muted); }
+.trk-badge.none { color: var(--trk-muted); }
+
+.trk-day { background: var(--trk-card); border: 1px solid var(--trk-card-border); border-radius: 18px; padding: 14px 14px 13px; box-shadow: var(--trk-shadow); }
+.trk-day-today { border-top: 3px solid var(--gold); padding-top: 12px; }
+.trk-day-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.trk-day-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.trk-day-date { font-size: 15px; font-weight: 800; letter-spacing: -0.018em; color: var(--trk-ink); white-space: nowrap; }
+.trk-status { font-size: 11px; font-weight: 800; color: var(--trk-status-ok); white-space: nowrap; letter-spacing: 0.01em; }
+.trk-status.is-food { color: var(--trk-muted); }
+
+.trk-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.trk-goal { background: var(--trk-tile); border: 1px solid var(--trk-tile-border); border-radius: 12px; padding: 8px 11px; min-width: 0; }
+.trk-goal-label { font-size: 11.5px; line-height: 1.2; font-weight: 700; color: var(--trk-muted); }
+.trk-goal-val { margin-top: 3px; }
+.trk-goal-target { font-size: 11px; line-height: 1.2; font-weight: 600; color: var(--trk-muted); margin-top: 2px; }
+
+.trk-minis { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin-top: 9px; }
+.trk-mini { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; height: 31px; border-bottom: 1px solid var(--trk-line-soft); min-width: 0; }
+.trk-mini:nth-last-child(-n+2) { border-bottom: 0; }
+.trk-mini-label { font-size: 12px; font-weight: 600; color: var(--trk-muted); white-space: nowrap; }
+.trk-mini-val { font-size: 13.5px; font-weight: 800; color: var(--trk-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.trk-note { margin-top: 8px; background: var(--trk-note-bg); border-radius: 11px; padding: 9px 11px 10px; }
+.trk-note-label { font-size: 10px; line-height: 1.2; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--trk-note-label); }
+.trk-note p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--trk-note-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Older days: collapsed rows that open in place */
+.trk-older { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; align-items: start; }
+@media (min-width: 1024px) { .trk-older { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; } }
+.trk-day-row { background: var(--trk-card); border: 1px solid var(--trk-card-border); border-radius: 14px; box-shadow: var(--trk-shadow-sm); overflow: hidden; }
+.trk-day-toggle {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: transparent; border: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color 0.15s;
+}
+.trk-day-toggle:hover { background: var(--trk-tile); }
+.trk-day-toggle:active { transform: scale(0.99); }
+.trk-day-main { flex: 1; min-width: 0; display: block; }
+.trk-day-top { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.trk-day-row .trk-day-date { font-size: 14px; letter-spacing: -0.015em; }
+.trk-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--trk-tag-bg); color: var(--trk-ink-2); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.trk-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; font-size: 11.5px; font-weight: 600; color: var(--trk-muted); }
+.trk-stats strong { font-size: 12px; font-weight: 800; color: var(--trk-ink); font-variant-numeric: tabular-nums; }
+.trk-sep { width: 1px; height: 10px; background: var(--trk-line-strong); flex: 0 0 auto; }
+.trk-chevron { width: 7px; height: 7px; border-right: 1.8px solid var(--trk-chevron); border-top: 1.8px solid var(--trk-chevron); transform: rotate(45deg); flex: 0 0 auto; margin-right: 2px; transition: transform 0.18s ease; }
+.trk-day-row.open .trk-chevron { transform: rotate(135deg); }
+.trk-day-detail { padding: 12px 12px 12px; border-top: 1px solid var(--trk-line-soft); }
+.trk-day-detail[hidden] { display: none; }
+
+/* Keyboard focus and wider layouts */
+.trk-seg-btn:focus-visible, .trk-refresh:focus-visible, .trk-day-toggle:focus-visible { outline: 2px solid var(--trk-accent); outline-offset: 2px; }
+.trk-day-toggle:focus-visible { outline-offset: -2px; border-radius: 14px; }
+@media (min-width: 640px) {
+  .trk-target-card { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .trk-goals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .trk-minis { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; }
+  .trk-mini:nth-last-child(-n+2) { border-bottom: 1px solid var(--trk-line-soft); }
+  .trk-mini:last-child { border-bottom: 0; }
+}
+@media (max-width: 379px) {
+  .trk-avg-cols { grid-template-columns: 1fr; }
+  .trk-avg-col { padding-right: 0; }
+  .trk-avg-col + .trk-avg-col { padding-left: 0; border-left: 0; border-top: 1px solid var(--trk-line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trk-seg-btn, .trk-refresh, .trk-day-toggle, .trk-chevron { transition: none; }
+  .trk-seg-btn:active, .trk-refresh:active, .trk-day-toggle:active { transform: none; }
+}
+
 </style>
 
 <style>
