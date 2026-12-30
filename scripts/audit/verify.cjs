@@ -532,8 +532,11 @@ test('daily tracker rows merge food totals and average the last seven days', () 
  assert.equal(highRows[1].dayType, '', 'unknown day types are cleared');
  assert.equal(restDay.calories, 0, 'a check-in without meals counts as zero logged food');
  assert.equal(restDay.cardioMinutes, null, 'unfilled metrics stay empty instead of becoming zero');
+ assert.equal(restDay.hasFoodLog, false, 'a check-in without meals is not a food-log day');
+ assert.equal(rows[0].hasFoodLog, true);
  const foodOnly = rows[2];
  assert.equal(foodOnly.checkedIn, false); assert.equal(foodOnly.calories, 1800); assert.equal(foodOnly.morningWeight, null); assert.equal(foodOnly.steps, null);
+ assert.equal(foodOnly.hasFoodLog, true);
  const avg = ctx.dailyWeeklyAverages(rows, '2026-12-27');
  assert.equal(avg.days, 3, 'rolling window is today plus the six days before it');
  assert.equal(avg.morningWeight, 72.2);
@@ -542,13 +545,28 @@ test('daily tracker rows merge food totals and average the last seven days', () 
  assert.equal(avg.waterLiters, 2.5);
  assert.equal(avg.addedSaltG, 1);
  assert.equal(avg.cardioMinutes, 20);
- assert.equal(avg.calories, 1233);
- assert.equal(avg.protein, 97);
- assert.equal(avg.carbs, 123);
- assert.equal(avg.fat, 37);
+ assert.equal(avg.calories, 1850);
+ assert.equal(avg.protein, 145);
+ assert.equal(avg.carbs, 185);
+ assert.equal(avg.fat, 55);
  const empty = ctx.dailyWeeklyAverages([], '2026-12-27');
  assert.equal(empty.days, 0);
  assert.equal(empty.morningWeight, null);
  assert.equal(empty.calories, null);
  assert.equal(ctx.dailyWeeklyAverages(rows, 'invalid'), null);
+ const checkinsOnly = ctx.dailyTrackerRows([
+  { date: '2026-12-27', steps: 10000, sleepHours: 7 },
+  { date: '2026-12-26', steps: 8000 }
+ ], [], '2026-12-27');
+ const noFood = ctx.dailyWeeklyAverages(checkinsOnly, '2026-12-27');
+ assert.equal(noFood.steps, 9000);
+ assert.equal(noFood.days, 2);
+ ['calories', 'protein', 'carbs', 'fat'].forEach(key => assert.equal(noFood[key], null, 'food averages stay empty when no food was logged'));
+ const zeroFood = ctx.dailyWeeklyAverages(ctx.dailyTrackerRows(
+  [{ date: '2026-12-27', steps: 5000 }],
+  [{ date: '2026-12-27', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }],
+  '2026-12-27'
+ ), '2026-12-27');
+ assert.equal(zeroFood.calories, 0, 'a logged zero-calorie day still counts as a food-log day');
+ assert.equal(zeroFood.protein, 0);
 });

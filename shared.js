@@ -477,7 +477,7 @@ function dailyTargetsFor(plans, dayType) {
 
 const DAILY_AVERAGE_METRICS = [
  ['steps', 0], ['cardioMinutes', 0], ['sleepHours', 1],
- ['waterLiters', 1], ['addedSaltG', 1], ['calories', 0], ['protein', 0], ['carbs', 0], ['fat', 0]
+ ['waterLiters', 1], ['addedSaltG', 1], ['calories', 0, true], ['protein', 0, true], ['carbs', 0, true], ['fat', 0, true]
 ];
 
 function _dailyShiftDate(dateKey, days) {
@@ -485,16 +485,19 @@ function _dailyShiftDate(dateKey, days) {
 }
 
 // Rolling seven-day averages (today plus the six days before it). Metrics a
-// client did not fill in stay null and are left out of that average.
+// client did not fill in stay null and are left out of that average. Food
+// totals are averaged only over days that actually have food-log entries, so
+// a check-in-only day never pulls the calorie or macro average toward zero.
 function dailyWeeklyAverages(entries, todayKey) {
  const end = dailyCheckinDate(todayKey);
  if (!end) return null;
  const start = _dailyShiftDate(end, -6);
  const rows = (Array.isArray(entries) ? entries : []).filter(r => r && dailyCheckinDate(r.date) && r.date >= start && r.date <= end);
  const result = { days: rows.length, startDate: start, endDate: end, morningWeight: null, weightUnit: 'kg' };
- for (const [key, decimals] of DAILY_AVERAGE_METRICS) {
+ for (const [key, decimals, foodOnly] of DAILY_AVERAGE_METRICS) {
   let sum = 0, n = 0;
   rows.forEach(r => {
+   if (foodOnly && r.hasFoodLog !== true) return;
    if (typeof r[key] === 'number' && Number.isFinite(r[key])) { sum += r[key]; n++; }
   });
   const factor = Math.pow(10, decimals);
@@ -520,7 +523,7 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   if (!byDate[date]) byDate[date] = {
    date, dayType: '', weightUnit: 'kg', morningWeight: null, steps: null, cardioMinutes: null,
    sleepHours: null, waterLiters: null, addedSaltG: null, notes: '', checkedIn: false,
-   calories: 0, protein: 0, carbs: 0, fat: 0, sodiumMg: 0
+   hasFoodLog: false, calories: 0, protein: 0, carbs: 0, fat: 0, sodiumMg: 0
   };
   return byDate[date];
  };
@@ -548,6 +551,7 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
  Object.keys(mealsByDate).forEach(date => {
   const totals = dailyFoodTotals(mealsByDate[date]);
   const row = ensure(date);
+  row.hasFoodLog = true;
   row.calories = totals.calories; row.protein = totals.protein; row.carbs = totals.carbs; row.fat = totals.fat; row.sodiumMg = totals.sodiumMg;
  });
  return Object.keys(byDate).sort().reverse().map(date => byDate[date]);

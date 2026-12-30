@@ -1766,7 +1766,7 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     // Weekly averages sit beside the targets at wide widths.
     const avg = await page.locator('.trk-week').innerText();
     assert.match(avg, /7-DAY AVERAGE/i); assert.match(avg, /3 days with entries/);
-    assert.match(avg, /72\.2 kg/); assert.match(avg, /6,000/); assert.match(avg, /1,233 kcal/); assert.match(avg, /97 g/); assert.match(avg, /123 g/); assert.match(avg, /37 g/);
+    assert.match(avg, /72\.2 kg/); assert.match(avg, /6,000/); assert.match(avg, /1,850 kcal/); assert.match(avg, /145 g/); assert.match(avg, /185 g/); assert.match(avg, /55 g/);
     // Wide layout engages for the tracker and unescaped markup never ran.
     assert.equal(await page.evaluate(() => document.querySelector('#client-modal .modal').classList.contains('modal-wide')), true);
     assert.deepEqual(await page.evaluate(() => ({ ran: window.__xss || 0, imgs: document.querySelectorAll('#m-tracker-body img').length })), { ran: 0, imgs: 0 });
@@ -1787,6 +1787,55 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     await page.waitForFunction(() => /No daily entries yet/.test(document.getElementById('m-tracker-body').innerText));
     assert.match(await page.locator('#m-tracker-body').innerText(), /DAILY TARGETS/i);
     assert.equal(await page.locator('#m-tracker-body .trk-seg-btn').count(), 3);
+  } },
+  { id: 'coach-daily-tracker-average-skips-missing-days', file: 'coach.html', run: async page => {
+    await page.evaluate(() => {
+      const docs = values => ({ empty: !values.length, size: values.length, exists: false, docs: values.map(v => ({ id: v.__id || ('d' + Math.random()), data: () => v })), forEach(fn) { this.docs.forEach(fn); } });
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+      const day = offset => new Date(Date.parse(today + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
+      window.__trackerFixtures = {
+        '/members/qa-client/dailyCheckins': [
+          { __id: today, date: today, dayType: 'Training Day', weightUnit: 'kg', morningWeight: 80, steps: 12000 },
+          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 79.5, steps: 9000 },
+          { __id: day(-2), date: day(-2), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 79, steps: 6000 }
+        ],
+        '/members/qa-client/nutritionPlans': [],
+        '/members/qa-client/mealLogs': [
+          { date: day(-1), calories: 1800, protein_g: 140, carbs_g: 180, fat_g: 55 }
+        ]
+      };
+      window.__get = async path => docs(window.__trackerFixtures[path] || []);
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      currentModalUid = 'qa-client';
+      document.getElementById('client-modal').classList.add('open');
+      window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForSelector('.trk-week');
+    const week = page.locator('.trk-week');
+    const avgNow = () => page.locator('.trk-week .trk-avg-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.trk-avg-label').textContent, r.querySelector('.trk-avg-val').textContent.trim()])));
+    assert.equal(await page.locator('.trk-week .trk-hint').innerText(), '3 days with entries');
+    let avgs = await avgNow();
+    assert.equal(avgs['Weight'], '79.5 kg');
+    assert.equal(avgs['Steps'], '9,000');
+    assert.equal(avgs['Calories'], '1,800 kcal', 'food average ignores the two check-in-only days');
+    assert.equal(avgs['Protein'], '140 g');
+    assert.equal(avgs['Carbs'], '180 g');
+    assert.equal(avgs['Fat'], '55 g');
+    // With no food logged, food rows are empty instead of showing zero.
+    await page.evaluate(() => { window.__trackerFixtures['/members/qa-client/mealLogs'] = []; });
+    await page.locator('.trk-refresh').click();
+    await page.waitForFunction(() => {
+      const rows = [...document.querySelectorAll('.trk-week .trk-avg-row')];
+      const val = label => { const row = rows.find(r => r.querySelector('.trk-avg-label')?.textContent === label); return row && row.querySelector('.trk-avg-val') ? row.querySelector('.trk-avg-val').textContent.trim() : ''; };
+      return val('Calories') === '\u2212';
+    });
+    avgs = await avgNow();
+    ['Calories', 'Protein', 'Carbs', 'Fat'].forEach(label => assert.equal(avgs[label], '\u2212', label + ' stays blank without food logs'));
+    assert.equal(avgs['Steps'], '9,000');
   } },
   { id: 'coach-daily-tracker-load-error-retries', file: 'coach.html', run: async page => {
     await page.evaluate(() => {
