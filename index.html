@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=14"></script>
+ <script src="shared.js?v=20"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,6 +31,9 @@
   --gold-glow: var(--evolve-orange-glow);
   --gold-grad: linear-gradient(135deg, var(--evolve-orange-light) 0%, var(--evolve-orange) 55%, #A8380C 100%);
   --gold-grad-soft: linear-gradient(135deg, var(--evolve-orange-dim) 0%, rgba(210,96,31,0.06) 100%);
+  --high-day-bg: rgba(180,83,9,0.12);
+  --high-day-ink: #B45309;
+  --high-day-border: rgba(180,83,9,0.35);
 
   /* Backgrounds — mapped to design tokens */
   --bg:        var(--evolve-bg);
@@ -2271,6 +2274,9 @@
   --evolve-orange-light: #F0904C;
   --evolve-orange-dim:  rgba(232,121,46,0.16);
   --evolve-orange-glow: rgba(232,121,46,0.08);
+  --high-day-bg: rgba(251,191,36,0.14);
+  --high-day-ink: #FBBF24;
+  --high-day-border: rgba(251,191,36,0.35);
 
   --evolve-bg:          #16140F;
   --evolve-bg-raised:   #1C1A14;
@@ -3645,20 +3651,6 @@ input, select, textarea { font-family: 'Outfit', sans-serif !important; }
 }
 /* Calendar FAB hidden on desktop{ display: none !important; }
 /* FAB only shown via JS inline style on calendar tab */
-
-/* Progress subtabs on website */
-#tab-progress-panel > div:first-child {
- position: relative !important;
- top: auto !important;
- margin: 0 0 1.5rem !important;
- border-radius: 12px;
- background: var(--bg2) !important;
- border: 1px solid rgba(255,255,255,0.06) !important;
- overflow: hidden;
- padding: 4px !important;
- display: flex !important;
- gap: 4px;
-}
 
 /* Toast position fix for non-mobile */
 .toast { bottom: 2.5rem !important; }
@@ -6543,7 +6535,7 @@ img, video, iframe { max-width: 100%; }
    </div>
 
    <div class="section-label">Progress photos</div>
-   <div class="home-photo-strip-wrap" role="region" aria-label="Progress photos">
+   <div class="home-photo-strip-wrap" role="region" aria-label="Progress and daily check-ins">
     <div class="home-photo-strip-header">
      <div class="home-photo-strip-actions">
       <button class="home-photo-upload-btn" onclick="setTab('progress')" aria-label="Upload progress photo"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Upload</button>
@@ -6667,6 +6659,80 @@ img, video, iframe { max-width: 100%; }
    <!-- ═══ TAB: PROGRESS (Photos + Check-in) ═══ -->
    <div id="tab-progress-panel" class="tab-hidden" style="display:none" role="region" aria-label="Progress photos">
     <!-- ── PHOTOS panel ── -->
+   <!-- Daily check-in (also shown in the coach's Daily Tracker) -->
+   <div id="nutr-daily-checkin" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;margin:0 1.25rem 1rem;padding:20px;box-shadow:var(--shadow-sm);">
+    <div class="ev-flex-between" style="align-items:flex-start;gap:10px;margin-bottom:12px;">
+     <div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);">Daily check-in</div>
+      <div id="nutr-checkin-sub" class="ev-text-xs" style="color:var(--text3);margin-top:2px;"></div>
+     </div>
+     <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
+      <button type="button" onclick="moveDailyCheckinDate(-1)" aria-label="Previous check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">‹</button>
+      <button type="button" onclick="moveDailyCheckinDate(1)" aria-label="Next check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">›</button>
+      <div id="nutr-checkin-saved" class="ev-text-xs" style="color:var(--text3);white-space:nowrap;"></div>
+      <button type="button" id="ci-edit-btn" onclick="editDailyCheckin()" style="display:none;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:100px;padding:8px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:36px;">Edit</button>
+     </div>
+    </div>
+    <div id="ci-details">
+    <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:8px;">FROM YOUR FOOD LOG</div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;">
+     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
+      <div id="nutr-checkin-cal" style="font-size:17px;font-weight:800;color:var(--text);">0</div>
+      <div class="ev-text-xs" style="color:var(--text3);">kcal</div>
+     </div>
+     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
+      <div id="nutr-checkin-p" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
+      <div class="ev-text-xs" style="color:var(--text3);">Protein</div>
+     </div>
+     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
+      <div id="nutr-checkin-c" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
+      <div class="ev-text-xs" style="color:var(--text3);">Carbs</div>
+     </div>
+     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
+      <div id="nutr-checkin-f" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
+      <div class="ev-text-xs" style="color:var(--text3);">Fat</div>
+     </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
+     <div>
+      <label for="ci-weight" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Morning weight (<span id="ci-weight-unit">kg</span>)</label>
+      <input id="ci-weight" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+     <div>
+      <label for="ci-steps" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Steps</label>
+      <input id="ci-steps" type="number" inputmode="numeric" min="0" step="100" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+     <div>
+      <label for="ci-cardio" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Cardio (minutes)</label>
+      <input id="ci-cardio" type="number" inputmode="numeric" min="0" step="1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+     <div>
+      <label for="ci-sleep" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Sleep (hours)</label>
+      <input id="ci-sleep" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+     <div>
+      <label for="ci-water" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Water (liters)</label>
+      <input id="ci-water" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+     <div>
+      <label for="ci-salt" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Added salt (grams)</label>
+      <input id="ci-salt" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+     </div>
+    </div>
+    <div style="margin-top:12px;">
+     <label for="ci-notes" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Notes (optional)</label>
+     <textarea id="ci-notes" maxlength="500" rows="2" placeholder="Energy, hunger, cravings, how training felt" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;resize:vertical;"></textarea>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
+     <button type="button" id="ci-save-btn" onclick="saveDailyCheckin()" style="background:var(--gold);color:#fff;border:none;border-radius:100px;padding:12px 22px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Save check-in</button>
+     <button type="button" id="ci-cancel-btn" onclick="cancelDailyCheckinEdit()" style="display:none;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:100px;padding:12px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Cancel</button>
+     <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros are read-only and update from your food log. Added salt is what you added yourself, separate from food sodium.</span>
+    </div>
+    </div>
+   </div>
+
+   <section id="nutr-checkin-history" aria-label="Your daily check-in history" style="background:var(--bg4);border:1px solid var(--border);border-radius:18px;margin:0 1.25rem 1rem;padding:16px;box-shadow:var(--shadow-sm);"></section>
+
     <div class="progress-photos-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
       <div>
        <div class="pp-breadcrumb">Progress <span class="pp-breadcrumb-dot">&bull;</span> Photos</div>
@@ -6678,8 +6744,6 @@ img, video, iframe { max-width: 100%; }
        Pose guide
       </button>
      </div>
-
-
 
     <!-- Photo request banner from coach -->
 
@@ -6996,6 +7060,7 @@ img, video, iframe { max-width: 100%; }
      <div>
       <div id="nutr-date-label-top" class="ev-text-xs" style="font-weight:700;color:var(--text3);">Today</div>
       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.5px;color:var(--text);margin-top:2px;">Nutrition</div>
+      <button type="button" onclick="setTab('progress')" style="margin-top:5px;padding:0;border:0;background:none;color:var(--gold);font:inherit;font-size:12px;font-weight:700;cursor:pointer;">Daily check-in in Progress →</button>
      </div>
      <div class="ev-flex ev-gap-sm" style="flex-shrink:0;margin-top:2px;">
       <button onclick="nutrPrevDay()" class="ev-flex-center" style="background:var(--bg4);border:1px solid var(--border);border-radius:50%;color:var(--text2);width:36px;height:36px;cursor:pointer;font-size:16px;box-shadow:var(--shadow-sm);" aria-label="Previous day">‹</button>
@@ -7003,6 +7068,17 @@ img, video, iframe { max-width: 100%; }
      </div>
     </div>
     <div class="hidden" id="nutr-date-label" ></div>
+
+    <div style="position:sticky;top:0;z-index:30;margin:0 1.25rem 14px;padding:10px 12px 11px;background:var(--bg);border-bottom:1px solid var(--border);box-shadow:0 6px 14px rgba(30,22,12,0.06);">
+     <div style="font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:0 0 8px 2px;">Add food · choose a meal</div>
+     <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;">
+      <button type="button" aria-label="Add food to Meal 1" onclick="openNutrFoodSearch('Meal 1')" style="min-width:0;min-height:46px;padding:5px 2px;border-radius:12px;border:1px solid var(--border-gold);background:var(--gold);color:#fff;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">+ Meal 1</button>
+      <button type="button" aria-label="Add food to Meal 2" onclick="openNutrFoodSearch('Meal 2')" style="min-width:0;min-height:46px;padding:5px 2px;border-radius:12px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">+ Meal 2</button>
+      <button type="button" aria-label="Add food to Meal 3" onclick="openNutrFoodSearch('Meal 3')" style="min-width:0;min-height:46px;padding:5px 2px;border-radius:12px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">+ Meal 3</button>
+      <button type="button" aria-label="Add food to Meal 4" onclick="openNutrFoodSearch('Meal 4')" style="min-width:0;min-height:46px;padding:5px 2px;border-radius:12px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">+ Meal 4</button>
+      <button type="button" aria-label="Add food to Meal 5" onclick="openNutrFoodSearch('Meal 5')" style="min-width:0;min-height:46px;padding:5px 2px;border-radius:12px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">+ Meal 5</button>
+     </div>
+    </div>
 
     <!-- Today's targets card -->
     <div class="nutr-target-card" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;margin:0 1.25rem 1rem;padding:20px;box-shadow:var(--shadow-sm);">
@@ -7073,21 +7149,21 @@ img, video, iframe { max-width: 100%; }
     </div>
    </div>
 
-   <!-- Training/Rest pill + steps pill row -->
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 1.25rem 1.25rem;">
-    <div id="nutr-daytype-pills" style="display:flex;gap:8px;"></div>
+   <!-- Training/Rest/HIGH pills + steps pill row -->
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 1.25rem 1.25rem;">
+    <div id="nutr-daytype-pills" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     <div id="nutr-steps-pill"></div>
+   </div>
+
+   <!-- Meals -->
+   <div class="nutr-meals-group" style="padding:0 1.25rem;margin-bottom:16px;">
+    <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;">Meals · tap a meal to add food</div>
+    <div id="nutr-meal-sections" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden;"></div>
    </div>
 
    <!-- Coach's Plan macro chips (only shown if coach set explicit macro plan tabs / assigned foods) -->
    <div style="padding:0 1.25rem;">
     <div id="nutr-macro-chips" style="margin-bottom:14px;"></div>
-   </div>
-
-   <!-- Meals -->
-   <div class="nutr-meals-group" style="padding:0 1.25rem;">
-    <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px;">Meals</div>
-    <div id="nutr-meal-sections" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden;"></div>
    </div>
 
    <!-- Assigned food plan (Coach's Plan food rows) -->
@@ -7393,7 +7469,7 @@ img, video, iframe { max-width: 100%; }
     <div style="font-size:11px;color:var(--text3);font-weight:700;">Day type</div>
     <span id="nutr-day-type-required-badge" style="font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
    </div>
-   <div id="nutr-day-type-btns" style="display:flex;gap:6px;"></div>
+   <div id="nutr-day-type-btns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
   </div>
 
   <!-- Meal selector -->
@@ -11737,7 +11813,7 @@ function setTab(tab, _fromPopState) {
 
  if (tab==='chat')     initClientChat();
  if (tab==='home')     { loadHomePhotoStrip(); }
- if (tab==='progress') { loadProgressPhotos(); maybeAutoShowPoseGuide(); }
+ if (tab==='progress') { loadProgressPhotos(); maybeAutoShowPoseGuide(); loadDailyCheckinProgress(); }
  if (tab==='nutrition') initClientNutrition();
  if (tab==='profile')  { _refreshProfileTab(); }
  window.scrollTo({ top:0, behavior:'smooth' });
@@ -12052,6 +12128,7 @@ function clearClientSessionState() {
  personalRecords = {}; _pastLogsData = [];
  _nutrInitialized = false;
  nutrFoodLogs = {};
+ nutrCheckins = {}; nutrCheckinHistory = []; _nutrCheckinHistoryLoadedFor = ''; _nutrCheckinHistoryLoading = false; _nutrCheckinHistoryRequest = 0; _nutrCheckinRenderedKey = null; _nutrCheckinFill = false; _nutrCheckinEditing = false;
  nutrPlan = null; nutrPlanId = null; nutrAllMacroPlans = [];
  _customFoodsLoaded = false; _customFoodsCache = [];
  if (NUTR_FOODS) NUTR_FOODS = NUTR_FOODS.filter(f => !nutrIsMyCustomFood(f));
@@ -13268,7 +13345,7 @@ let nutrSearchMeal  = 'any';
 let nutrDetailFood  = null;
 let nutrDetailMeal  = 'Meal 1';
 let nutrDetailServing = 100;
-let nutrDetailDayType = ''; // '', 'Training Day', or 'Rest Day' — required before logging
+let nutrDetailDayType = ''; // '', 'Training Day', 'Rest Day', or 'HIGH Day' - required before logging
 let nutrCatFilter   = 'All';
 let nutrSearchTimer  = null;
 let nutrRenderOffset = 0;
@@ -13413,8 +13490,12 @@ function nutrFormatDate(d) {
     else { nutrPlan = null; nutrPlanId = null; }
   }
  } catch(e) { console.error('initClientNutrition plan load:', e); }
- // Load today's logs
- await nutrLoadDayLogs(uid, nutrDateKey(nutrCurrentDate));
+ // Load today's logs and daily check-in
+ await Promise.all([
+  nutrLoadDayLogs(uid, nutrDateKey(nutrCurrentDate)),
+  nutrLoadCheckin(uid, nutrDateKey(nutrCurrentDate)),
+  nutrLoadCheckinHistory(uid)
+ ]);
  renderNutritionTab();
 
  // ── REAL-TIME LISTENER: re-render when coach adds/removes assigned foods ──
@@ -13540,7 +13621,7 @@ function nutrGetDayTotals(dateKey) {
 
 function nutrActiveDayType() {
  const selected = window._nutrDayTypeFilter;
- if (selected === 'Training Day' || selected === 'Rest Day') return selected;
+ if (selected === 'Training Day' || selected === 'Rest Day' || selected === 'HIGH Day') return selected;
  return todayWorkout ? 'Training Day' : 'Rest Day';
 }
 
@@ -13606,14 +13687,14 @@ function renderNutritionTab() {
  // "X logged" count
  setTxt('nutr-logged-count', `${totals.n} logged`);
 
- // Training/Rest day pills
+ // Training/Rest/HIGH day pills
  const pillsEl = document.getElementById('nutr-daytype-pills');
  if (pillsEl) {
-  const isTrainingActive = activeType === 'Training Day';
   const pillStyle = (active) => `font-family:inherit;font-size:12px;font-weight:700;padding:7px 16px;border-radius:100px;cursor:pointer;background:${active ? 'var(--gold-glow)' : 'var(--bg4)'};border:1px solid ${active ? 'var(--border-gold)' : 'var(--border)'};color:${active ? 'var(--gold)' : 'var(--text3)'};`;
-  pillsEl.innerHTML = `
-   <button type="button" aria-pressed="${isTrainingActive}" onclick="window._nutrDayTypeFilter='Training Day';renderNutritionTab();" style="${pillStyle(isTrainingActive)}">Training</button>
-   <button type="button" aria-pressed="${!isTrainingActive}" onclick="window._nutrDayTypeFilter='Rest Day';renderNutritionTab();" style="${pillStyle(!isTrainingActive)}">Rest day</button>`;
+  pillsEl.innerHTML = [['Training Day', 'Training'], ['Rest Day', 'Rest day'], ['HIGH Day', 'HIGH day']].map(([value, label]) => {
+   const active = activeType === value;
+   return `<button type="button" aria-pressed="${active}" onclick="window._nutrDayTypeFilter='${value}';renderNutritionTab();" style="${pillStyle(active)}">${label}</button>`;
+  }).join('');
  }
 
  // Steps pill
@@ -13627,6 +13708,311 @@ function renderNutritionTab() {
 
  renderNutrMealSections(dateKey);
  renderNutrAssignedPlan();
+ renderDailyCheckin();
+}
+
+// ── DAILY CHECK-IN (feeds the coach's Daily Tracker) ─────────────
+// One doc per client per day: members/{uid}/dailyCheckins/{YYYY-MM-DD}.
+let nutrCheckins = {};
+let nutrCheckinHistory = [];
+let _nutrCheckinHistoryLoadedFor = '';
+let _nutrCheckinHistoryLoading = false;
+let _nutrCheckinHistoryRequest = 0;
+let _nutrCheckinLoadToken = 0;
+let _nutrCheckinRenderedKey = null;
+let _nutrCheckinFill = false;
+let _nutrCheckinSaving = false;
+let _nutrCheckinEditing = false;
+
+async function nutrLoadCheckin(uid, dateKey) {
+ const token = ++_nutrCheckinLoadToken;
+ _nutrCheckinEditing = false;
+ try {
+  const snap = await db.collection('members').doc(uid).collection('dailyCheckins').doc(dateKey).get();
+  if (token !== _nutrCheckinLoadToken) return;
+  if (snap && snap.exists) nutrCheckins[dateKey] = snap.data();
+  else delete nutrCheckins[dateKey];
+ } catch(e) { console.error('[Checkin]', e); }
+ _nutrCheckinFill = true;
+}
+
+async function nutrLoadCheckinHistory(uid, force) {
+ if (!uid || (!force && _nutrCheckinHistoryLoadedFor === uid)) {
+  renderDailyCheckinHistory();
+  return;
+ }
+ const request = ++_nutrCheckinHistoryRequest;
+ _nutrCheckinHistoryLoading = true;
+ renderDailyCheckinHistory();
+ try {
+  const snap = await db.collection('members').doc(uid).collection('dailyCheckins').orderBy('date', 'desc').get();
+  if (request !== _nutrCheckinHistoryRequest || auth?.currentUser?.uid !== uid) return;
+  nutrCheckinHistory = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+   .filter(entry => dailyCheckinDate(entry.date) || dailyCheckinDate(entry.id))
+   .sort((a, b) => String(b.date || b.id).localeCompare(String(a.date || a.id)));
+  _nutrCheckinHistoryLoadedFor = uid;
+ } catch (e) {
+  if (request === _nutrCheckinHistoryRequest) console.error('[Checkin history]', e);
+ } finally {
+  if (request === _nutrCheckinHistoryRequest) {
+   _nutrCheckinHistoryLoading = false;
+   renderDailyCheckinHistory();
+  }
+ }
+}
+
+function renderDailyCheckinHistory() {
+ const section = document.getElementById('nutr-checkin-history');
+ if (!section) return;
+ if (_nutrCheckinHistoryLoading) {
+  section.innerHTML = '<div style="font-size:14px;font-weight:800;color:var(--text);">Your daily check-ins</div><div class="ev-text-xs" style="color:var(--text3);margin-top:8px;">Loading history…</div>';
+  return;
+ }
+ if (!_nutrCheckinHistoryLoadedFor) {
+  section.innerHTML = '<div style="font-size:14px;font-weight:800;color:var(--text);">Your daily check-ins</div><div class="ev-text-xs" style="color:var(--text3);margin-top:8px;">History could not be loaded. <button type="button" onclick="nutrLoadCheckinHistory(auth?.currentUser?.uid, true)" style="border:0;background:none;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:0;">Try again</button></div>';
+  return;
+ }
+ const title = `<details><summary style="display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;"><span style="font-size:13px;font-weight:800;color:var(--text);">Check-in history</span><span class="ev-text-xs" style="color:var(--text3);">${nutrCheckinHistory.length} ${nutrCheckinHistory.length === 1 ? 'day' : 'days'} · tap to view</span></summary><div style="margin-top:10px;">`;
+ if (!nutrCheckinHistory.length) {
+  section.innerHTML = title + '<div class="ev-text-xs" style="color:var(--text3);">Saved check-ins will appear here.</div></div></details>';
+  return;
+ }
+ const rows = nutrCheckinHistory.map(entry => {
+  const dateKey = dailyCheckinDate(entry.date) || dailyCheckinDate(entry.id);
+  if (!dateKey) return '';
+  const date = new Date(dateKey + 'T12:00:00').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+  const values = [];
+  if (entry.morningWeight != null) values.push(`${escapeHtml(entry.morningWeight)} ${entry.weightUnit === 'lb' ? 'lb' : 'kg'}`);
+  if (entry.steps != null) values.push(`${escapeHtml(entry.steps)} steps`);
+  if (entry.sleepHours != null) values.push(`${escapeHtml(entry.sleepHours)} h sleep`);
+  const edited = (dailyTimestampMs(entry.editedAt) || dailyTimestampMs(entry.editedAtMs)) ? '<span style="font-size:10px;font-weight:800;color:var(--gold);">Edited</span>' : '';
+  return `<button type="button" onclick="openDailyCheckinHistoryDate('${dateKey}')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;cursor:pointer;"><span style="min-width:0;"><span style="display:block;font-size:12px;font-weight:750;">${escapeHtml(date)} ${edited}</span><span class="ev-text-xs" style="display:block;color:var(--text3);margin-top:3px;">${escapeHtml(entry.dayType || 'Check-in')}${values.length ? ' · ' + values.join(' · ') : ''}</span></span><span style="flex:0 0 auto;color:var(--gold);font-size:11px;font-weight:800;">Open</span></button>`;
+ }).join('');
+ section.innerHTML = title + `<div style="max-height:280px;overflow-y:auto;">${rows}</div></div></details>`;
+}
+
+async function openDailyCheckinHistoryDate(dateKey) {
+ if (!dailyCheckinDate(dateKey)) return;
+ const parts = dateKey.split('-').map(Number);
+ nutrCurrentDate = new Date(parts[0], parts[1] - 1, parts[2], 12);
+ const historyEntry = nutrCheckinHistory.find(entry => (dailyCheckinDate(entry.date) || dailyCheckinDate(entry.id)) === dateKey);
+ if (historyEntry) nutrCheckins[dateKey] = historyEntry;
+ _nutrCheckinLoadToken++;
+ _nutrCheckinEditing = false;
+ _nutrCheckinFill = true;
+ renderDailyCheckin();
+ setTab('progress');
+ document.getElementById('nutr-daily-checkin')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function moveDailyCheckinDate(offset) {
+ const next = new Date(nutrCurrentDate);
+ next.setDate(next.getDate() + offset);
+ const dateKey = nutrDateKey(next);
+ if (dateKey > nutrDateKey(new Date())) return;
+ nutrCurrentDate = next;
+ _nutrCheckinEditing = false;
+ _nutrCheckinFill = true;
+ const uid = auth?.currentUser?.uid;
+ if (uid) Promise.all([nutrLoadCheckin(uid, dateKey), nutrLoadDayLogs(uid, dateKey)]).then(renderDailyCheckin);
+ else renderDailyCheckin();
+}
+
+function loadDailyCheckinProgress() {
+ const uid = auth?.currentUser?.uid;
+ if (!uid) return;
+ const dateKey = nutrDateKey(nutrCurrentDate);
+ Promise.all([nutrLoadCheckin(uid, dateKey), nutrLoadDayLogs(uid, dateKey), nutrLoadCheckinHistory(uid)]).then(() => {
+  if (window._currentClientTab === 'progress' && nutrDateKey(nutrCurrentDate) === dateKey) renderDailyCheckin();
+ });
+}
+
+function _nutrCheckinWeightUnit() {
+ return (typeof weightUnit !== 'undefined' && weightUnit === 'lb') ? 'lb' : 'kg';
+}
+
+function _nutrFormatEditedAt(ms) {
+ if (!ms) return '';
+ try {
+  return new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+ } catch(e) {
+  return '';
+ }
+}
+
+function editDailyCheckin() {
+ _nutrCheckinEditing = true;
+ renderDailyCheckin();
+ const first = document.getElementById('ci-weight');
+ if (first && typeof first.focus === 'function') first.focus();
+}
+
+function cancelDailyCheckinEdit() {
+ _nutrCheckinEditing = false;
+ _nutrCheckinFill = true;
+ renderDailyCheckin();
+}
+
+function renderDailyCheckin() {
+ const card = document.getElementById('nutr-daily-checkin');
+ if (!card) return;
+ const dateKey = nutrDateKey(nutrCurrentDate);
+ if (_nutrCheckinRenderedKey !== dateKey) _nutrCheckinEditing = false;
+ const entry = nutrCheckins[dateKey] || null;
+ const hasSaved = !!entry;
+ const isEditing = !hasSaved || _nutrCheckinEditing;
+ const activeType = nutrActiveDayType();
+ const totals = nutrGetDayTotals(dateKey);
+ const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+ setTxt('nutr-checkin-cal', totals.cal);
+ setTxt('nutr-checkin-p', totals.p + 'g');
+ setTxt('nutr-checkin-c', totals.c + 'g');
+ setTxt('nutr-checkin-f', totals.f + 'g');
+ setTxt('nutr-checkin-sub', activeType + ' · ' + nutrFormatDate(nutrCurrentDate));
+
+ let savedLabel = 'Not saved yet';
+ if (hasSaved) {
+  if (_nutrCheckinEditing) {
+   savedLabel = 'Editing check-in';
+  } else {
+   const editedMs = dailyTimestampMs(entry.editedAt) || dailyTimestampMs(entry.editedAtMs);
+   const editCount = Number.isFinite(Number(entry.editCount)) && Number(entry.editCount) > 0 ? Math.floor(Number(entry.editCount)) : (editedMs ? 1 : 0);
+   const when = _nutrFormatEditedAt(editedMs);
+   savedLabel = (editedMs || editCount > 0) ? ('Saved · Edited' + (when ? ' ' + when : '')) : 'Saved';
+  }
+ }
+ setTxt('nutr-checkin-saved', savedLabel);
+ setTxt('ci-weight-unit', _nutrCheckinWeightUnit());
+
+ const plans = nutrAllMacroPlans.length ? nutrAllMacroPlans : (nutrPlan ? [nutrPlan] : []);
+ const targets = dailyTargetsFor(plans, activeType);
+ const setPh = (id, text) => { const e = document.getElementById(id); if (e) e.placeholder = text; };
+ setPh('ci-weight', 'e.g. ' + (_nutrCheckinWeightUnit() === 'lb' ? '160' : '72.5'));
+ setPh('ci-steps', targets.stepGoal ? 'Goal ' + targets.stepGoal.toLocaleString() : 'Steps');
+ setPh('ci-cardio', 'Minutes');
+ setPh('ci-sleep', targets.sleepGoal ? 'Goal ' + targets.sleepGoal + ' h' : 'Hours');
+ setPh('ci-water', targets.waterGoal ? 'Goal ' + targets.waterGoal + ' L' : 'Liters');
+ setPh('ci-salt', targets.saltGoal ? 'Goal ' + targets.saltGoal + ' g' : 'Grams');
+
+ ['ci-weight', 'ci-steps', 'ci-cardio', 'ci-sleep', 'ci-water', 'ci-salt', 'ci-notes'].forEach(id => {
+  const e = document.getElementById(id);
+  if (!e) return;
+  e.disabled = !isEditing;
+  e.style.opacity = isEditing ? '' : '0.82';
+ });
+ const saveBtn = document.getElementById('ci-save-btn');
+ const editBtn = document.getElementById('ci-edit-btn');
+ const cancelBtn = document.getElementById('ci-cancel-btn');
+ const details = document.getElementById('ci-details');
+ if (details) details.style.display = (hasSaved && !_nutrCheckinEditing) ? 'none' : '';
+ if (saveBtn) {
+  saveBtn.style.display = isEditing ? '' : 'none';
+  if (!_nutrCheckinSaving) saveBtn.textContent = hasSaved ? 'Save changes' : 'Save check-in';
+ }
+ if (editBtn) editBtn.style.display = (hasSaved && !_nutrCheckinEditing) ? '' : 'none';
+ if (cancelBtn) cancelBtn.style.display = (hasSaved && _nutrCheckinEditing) ? '' : 'none';
+
+ // Only refill the inputs when the day changes or fresh data landed, so
+ // re-rendering after logging food never wipes what the client is typing.
+ const fill = _nutrCheckinFill || _nutrCheckinRenderedKey !== dateKey;
+ _nutrCheckinFill = false;
+ _nutrCheckinRenderedKey = dateKey;
+ if (!fill) return;
+ const src = entry || {};
+ const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === undefined || v === null) ? '' : v; };
+ setVal('ci-weight', src.morningWeight);
+ setVal('ci-steps', src.steps);
+ setVal('ci-cardio', src.cardioMinutes);
+ setVal('ci-sleep', src.sleepHours);
+ setVal('ci-water', src.waterLiters);
+ setVal('ci-salt', src.addedSaltG);
+ setVal('ci-notes', src.notes || '');
+}
+
+async function saveDailyCheckin() {
+ if (_nutrCheckinSaving) return;
+ const uid = auth?.currentUser?.uid;
+ if (!uid) { showClientToast('Sign in to save your check-in'); return; }
+ const dateKey = nutrDateKey(nutrCurrentDate);
+ const existing = nutrCheckins[dateKey] || null;
+ const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+ const result = buildDailyCheckin({
+  date: dateKey,
+  dayType: nutrActiveDayType(),
+  weightUnit: _nutrCheckinWeightUnit(),
+  morningWeight: val('ci-weight'),
+  steps: val('ci-steps'),
+  cardioMinutes: val('ci-cardio'),
+  sleepHours: val('ci-sleep'),
+  waterLiters: val('ci-water'),
+  addedSaltG: val('ci-salt'),
+  notes: val('ci-notes')
+ });
+ if (!result.ok) { showClientToast(result.error); return; }
+ const changedFields = existing ? dailyCheckinDiff(existing, result.data) : null;
+ if (existing && changedFields.length === 0) {
+  _nutrCheckinEditing = false;
+  _nutrCheckinFill = true;
+  renderDailyCheckin();
+  showClientToast('No changes to save');
+  return;
+ }
+ const btn = document.getElementById('ci-save-btn');
+ _nutrCheckinSaving = true;
+ if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+ try {
+  const nowMs = Date.now();
+  const payload = existing ? {
+   ...result.data,
+   createdAt: existing.createdAt || existing.updatedAt || firebase.firestore.FieldValue.serverTimestamp(),
+   updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+   editedAt: firebase.firestore.FieldValue.serverTimestamp(),
+   editedAtMs: nowMs,
+   editCount: (Number(existing.editCount) || 0) + 1,
+   editedFields: changedFields
+  } : {
+   ...result.data,
+   createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+   updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+   editCount: 0
+  };
+  await db.collection('members').doc(uid).collection('dailyCheckins').doc(dateKey).set(payload);
+  nutrCheckins[dateKey] = existing ? {
+   ...result.data,
+   createdAt: existing.createdAt || existing.updatedAt || new Date(nowMs),
+   updatedAt: new Date(nowMs),
+   editedAt: new Date(nowMs),
+   editedAtMs: nowMs,
+   editCount: payload.editCount,
+   editedFields: changedFields
+  } : {
+   ...result.data,
+   createdAt: new Date(nowMs),
+   updatedAt: new Date(nowMs),
+   editCount: 0
+  };
+  if (_nutrCheckinHistoryLoadedFor === uid) {
+   const savedEntry = { id: dateKey, ...nutrCheckins[dateKey] };
+   const index = nutrCheckinHistory.findIndex(item => (dailyCheckinDate(item.date) || dailyCheckinDate(item.id)) === dateKey);
+   if (index >= 0) nutrCheckinHistory[index] = savedEntry;
+   else nutrCheckinHistory.push(savedEntry);
+   nutrCheckinHistory.sort((a, b) => String(b.date || b.id).localeCompare(String(a.date || a.id)));
+   renderDailyCheckinHistory();
+  }
+  _nutrCheckinEditing = false;
+  _nutrCheckinFill = true;
+  renderNutritionTab();
+  showClientToast(existing ? 'Check-in updated' : 'Daily check-in saved');
+ } catch(e) {
+  showClientToast('Error: ' + e.message);
+ } finally {
+  _nutrCheckinSaving = false;
+  if (btn) {
+   btn.disabled = false;
+   btn.textContent = nutrCheckins[dateKey] ? 'Save changes' : 'Save check-in';
+  }
+ }
 }
 
 function nutrMealTotals(items) {
@@ -14059,7 +14445,7 @@ function nutrGetLockedDayType() {
   if (slot === '__assigned__') continue;
   const items = logs[slot] || [];
   for (const item of items) {
-   // dayType is stored as '' for All Days, or 'Training Day' / 'Rest Day'
+   // dayType is stored as '' for All Days, or 'Training Day' / 'Rest Day' / 'HIGH Day'
    const dt = item.dayType;
    if (dt !== undefined && dt !== null) {
     return dt === '' ? 'All Days' : dt;
@@ -14082,9 +14468,12 @@ function openNutrDetail(food) {
   nutrSelectDayType(lockedDt);
   nutrApplyDayTypeLock(lockedDt);
  } else if (!nutrDetailDayType || nutrDetailDayType === '__none__') {
-  // Auto-select the best match for today if more than one option is shown
+  // Auto-select the active day filter, or the best match for today when
+  // nothing was picked yet.
+  const filterDay = window._nutrDayTypeFilter;
+  const hasFilterDay = filterDay === 'Training Day' || filterDay === 'Rest Day' || filterDay === 'HIGH Day';
   const isTrainingDay = !!(typeof todayWorkout !== 'undefined' && todayWorkout);
-  const autoDay = isTrainingDay ? 'Training Day' : 'Rest Day';
+  const autoDay = hasFilterDay ? filterDay : (isTrainingDay ? 'Training Day' : 'Rest Day');
   const assignedTypes = [...new Set((nutrAllMacroPlans || []).map(p => p.dayType || 'All Days'))];
   if (assignedTypes.includes(autoDay)) nutrSelectDayType(autoDay);
   else if (assignedTypes.includes('All Days')) nutrSelectDayType('All Days');
@@ -14183,15 +14572,16 @@ function nutrRenderDayTypeSelector() {
  const typeConfig = {
   'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { label: 'HIGH day',      color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
  };
 
  // Preferred order — all string keys, no ''
- const order = ['Training Day', 'Rest Day', 'All Days'];
+ const order = ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
  const toShow = order.filter(t => assignedTypes.includes(t));
 
- // If no macro plans at all, show all three as fallback
- const buttons = toShow.length > 0 ? toShow : ['Training Day', 'Rest Day', 'All Days'];
+ // If no macro plans at all, show all four as fallback
+ const buttons = toShow.length > 0 ? toShow : ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
 
  // Hide the whole row if coach assigned exactly one type — auto-select it silently
  if (buttons.length === 1) {
@@ -14224,6 +14614,7 @@ function nutrSelectDayType(dt) {
  const typeConfig = {
   'Training Day': { color:'#4ADE80', bg:'rgba(74,222,128,0.12)',  border:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { color:'#60A5FA', bg:'rgba(96,165,250,0.12)',  border:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   '':             { color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
   'All Days':     { color:'#C1440E', bg:'rgba(193,68,14,0.12)',  border:'rgba(193,68,14,0.35)'  },
  };
@@ -14257,6 +14648,7 @@ function nutrApplyDayTypeLock(lockedDt) {
  const typeConfig = {
   'Training Day': { label: 'Training day', color:'#4ADE80', bg:'rgba(74,222,128,0.12)', border:'rgba(74,222,128,0.35)' },
   'Rest Day':     { label: 'Rest day',      color:'#60A5FA', bg:'rgba(96,165,250,0.12)', border:'rgba(96,165,250,0.35)' },
+  'HIGH Day':     { label: 'HIGH day',      color:'var(--high-day-ink)', bg:'var(--high-day-bg)', border:'var(--high-day-border)' },
   'All Days':     { label: 'All days',      color:'#C1440E', bg:'rgba(193,68,14,0.12)', border:'rgba(193,68,14,0.35)' },
  };
  const cfg = typeConfig[lockedDt] || typeConfig['All Days'];
@@ -14859,11 +15251,12 @@ function _renderEditModal() {
   ${(() => {
     // Normalize '' (All Days legacy) to 'All Days' for consistent comparison
     const assignedTypes = [...new Set((nutrAllMacroPlans || []).map(p => p.dayType || 'All Days'))];
-    const order = ['Training Day', 'Rest Day', 'All Days'];
-    const toShow = assignedTypes.length > 0 ? order.filter(t => assignedTypes.includes(t)) : ['Training Day', 'Rest Day', 'All Days'];
+    const order = ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
+    const toShow = assignedTypes.length > 0 ? order.filter(t => assignedTypes.includes(t)) : ['Training Day', 'Rest Day', 'HIGH Day', 'All Days'];
     const cfgs = {
       'Training Day': { label:'Training day', ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
       'Rest Day':     { label:'Rest day',      ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
+      'HIGH Day':     { label:'HIGH day',      ac:'var(--high-day-ink)', bg:'var(--high-day-bg)', bdr:'var(--high-day-border)' },
       'All Days':     { label:'All days',      ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
     };
     // Normalize current value for active check
@@ -14885,7 +15278,7 @@ function _renderEditModal() {
         <div style="font-size:11px;color:var(--text3);font-weight:600;">Day type</div>
         <span id="em-dt-required" style="display:${hasSelection ? 'none' : 'inline-block'};font-size:9px;font-weight:700;color:#f87171;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);border-radius:100px;padding:1px 7px;">Required</span>
       </div>
-      <div style="display:flex;gap:6px;">${btns}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">${btns}</div>
     </div>`;
   })()}
 
@@ -14900,10 +15293,11 @@ function _renderEditModal() {
 }
 
 function nutrEditSelectDayType(dt) {
- _editDayType = dt; // 'Training Day', 'Rest Day', or 'All Days' — never ''
+ _editDayType = dt; // 'Training Day', 'Rest Day', 'HIGH Day', or 'All Days' — never ''
  const cfgs = {
   'Training Day': { ac:'#4ADE80', bg:'rgba(74,222,128,0.12)',  bdr:'rgba(74,222,128,0.35)'  },
   'Rest Day':     { ac:'#60A5FA', bg:'rgba(96,165,250,0.12)',  bdr:'rgba(96,165,250,0.35)'  },
+  'HIGH Day':     { ac:'var(--high-day-ink)', bg:'var(--high-day-bg)', bdr:'var(--high-day-border)' },
   'All Days':     { ac:'#C1440E', bg:'rgba(193,68,14,0.12)',  bdr:'rgba(193,68,14,0.35)'  },
  };
  const row = document.getElementById('em-day-type-row');
@@ -15039,7 +15433,8 @@ function nutrPrevDay() {
  nutrCurrentDate = new Date(nutrCurrentDate);
  nutrCurrentDate.setDate(nutrCurrentDate.getDate() - 1);
  const uid = auth?.currentUser?.uid;
- if (uid) nutrLoadDayLogs(uid, nutrDateKey(nutrCurrentDate)).then(() => renderNutritionTab());
+ const key = nutrDateKey(nutrCurrentDate);
+ if (uid) Promise.all([nutrLoadDayLogs(uid, key), nutrLoadCheckin(uid, key)]).then(() => renderNutritionTab());
  else renderNutritionTab();
 }
 function nutrNextDay() {
@@ -15048,7 +15443,8 @@ function nutrNextDay() {
  if (next > new Date()) return; // don't go into future
  nutrCurrentDate = next;
  const uid = auth?.currentUser?.uid;
- if (uid) nutrLoadDayLogs(uid, nutrDateKey(nutrCurrentDate)).then(() => renderNutritionTab());
+ const key = nutrDateKey(nutrCurrentDate);
+ if (uid) Promise.all([nutrLoadDayLogs(uid, key), nutrLoadCheckin(uid, key)]).then(() => renderNutritionTab());
  else renderNutritionTab();
 }
 
