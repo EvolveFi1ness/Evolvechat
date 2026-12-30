@@ -128,8 +128,9 @@ async function main() {
           await page.evaluate(() => {
             const training = { dayType: 'Training Day', planName: 'Training target', calories: 2300 };
             const rest = { dayType: 'Rest Day', planName: 'Rest target', calories: 1900 };
+            const high = { dayType: 'HIGH Day', planName: 'HIGH target', calories: 2700 };
             nutrPlan = training;
-            nutrAllMacroPlans = [training, rest];
+            nutrAllMacroPlans = [training, rest, high];
             nutrFoodLogs[nutrDateKey(nutrCurrentDate)] = { __assigned__: [
               { food_name: 'Training oats', dayType: 'Training Day', servingG: 100 },
               { food_name: 'Daily banana', dayType: '', servingG: 100 }
@@ -155,12 +156,21 @@ async function main() {
           assert.match(await assigned.innerText(), /Rest rice/);
           assert.doesNotMatch(await assigned.innerText(), /Training oats/);
           await page.evaluate(() => {
+            nutrFoodLogs[nutrDateKey(nutrCurrentDate)].__assigned__.push({ food_name: 'HIGH rice', dayType: 'HIGH Day', servingG: 100 });
+          });
+          await dayTabs.getByRole('button', { name: 'HIGH day', exact: true }).click();
+          assert.match(await assigned.innerText(), /HIGH rice/);
+          assert.doesNotMatch(await assigned.innerText(), /Training oats|Rest rice/);
+          assert.match(await assigned.innerText(), /HIGH target/);
+          assert.equal(await page.locator('#nutr-target-cals').textContent(), '2700');
+          assert.equal(await dayTabs.getByRole('button', { name: 'HIGH day', exact: true }).getAttribute('aria-pressed'), 'true');
+          await page.evaluate(() => {
             nutrAllMacroPlans = nutrAllMacroPlans.filter(plan => plan.dayType === 'Training Day');
             nutrFoodLogs[nutrDateKey(nutrCurrentDate)].__assigned__ = nutrFoodLogs[nutrDateKey(nutrCurrentDate)].__assigned__.filter(food => food.dayType === 'Training Day');
             renderNutritionTab();
           });
           assert.match(await assigned.innerText(), /No foods assigned for this day type/);
-          assert.equal(await dayTabs.getByRole('button', { name: 'Rest day', exact: true }).getAttribute('aria-pressed'), 'true');
+          assert.equal(await dayTabs.getByRole('button', { name: 'HIGH day', exact: true }).getAttribute('aria-pressed'), 'true');
           await dayTabs.getByRole('button', { name: 'Training', exact: true }).click();
           assert.match(await assigned.innerText(), /Training oats/);
           for (const tab of ['home', 'log', 'progress', 'chat', 'profile', 'nutrition']) {

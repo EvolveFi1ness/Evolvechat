@@ -1388,7 +1388,7 @@ const cases = [
       try { loadAllClients(); } finally { proto.onSnapshot = listen; }
       showPage('clients'); renderClientGrid();
       await openClientModal('qa-client');
-      for (const tab of ['logs', 'food', 'checkin']) switchModalTab(tab);
+      for (const tab of ['logs', 'food', 'tracker', 'checkin']) switchModalTab(tab);
       await new Promise(r => setTimeout(r, 600));
       showPage('nutrition'); openNutritionTools();
       const sel = document.getElementById('nutr-assign-client'); sel.innerHTML = '<option value="qa-client">QA</option>'; sel.value = 'qa-client';
@@ -1450,11 +1450,11 @@ const cases = [
     await dialog.getByRole('button', { name: 'Servings' }).click();
     assert.equal(await amount.inputValue(), '3');
     await dialog.getByRole('button', { name: '3', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Rest Day' }).click();
+    await dialog.getByRole('button', { name: 'HIGH Day' }).click();
     await dialog.getByRole('button', { name: 'Save changes' }).click();
     await page.waitForFunction(() => __writes.some(w => w.path === '/members/qa-client/mealLogs/egg'));
     const saved = await page.evaluate(() => __writes.find(w => w.path === '/members/qa-client/mealLogs/egg').data);
-    assert.deepEqual(saved, { calories: 189, protein_g: 16.5, carbs_g: 1.2, fat_g: 13.2, servingG: 132, unitMode: 'srv', srvQty: 3, srvUnitLabel: 'medium', mealSlot: 'Meal 3', dayType: 'Rest Day' });
+    assert.deepEqual(saved, { calories: 189, protein_g: 16.5, carbs_g: 1.2, fat_g: 13.2, servingG: 132, unitMode: 'srv', srvQty: 3, srvUnitLabel: 'medium', mealSlot: 'Meal 3', dayType: 'HIGH Day' });
     assert.equal(await dialog.isVisible(), false, 'editor closes after saving');
   } },
   { id: 'coach-nutrition-facts-editor', file: 'coach.html', run: async page => {
@@ -1583,6 +1583,423 @@ if (process.env.AUDIT_CASE === 'audit-real-libraries') cases.push({ id: 'audit-r
   require('node:child_process').execFileSync('python', ['-c', "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert 'word/document.xml' in z.namelist(); assert 'QA Client' in z.read('word/document.xml').decode('utf-8')", file]);
   assert.equal(await page.evaluate(() => __writes.length), 0, 'export does not change client records');
 } });
+
+// Daily Tracker: client check-in form, coach goals, and the coach's tracker tab.
+cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', run: async page => {
+    await client(page);
+    await page.evaluate(() => {
+      NUTR_FOODS = [];
+      nutrFoodLogs[nutrDateKey(nutrCurrentDate)] = { 'Meal 1': [{ logId: 'qa-log', food_name: 'QA oats', servingG: 50, calories: 300, protein_g: 20, carbs_g: 40, fat_g: 8, dayType: '' }] };
+      renderNutritionTab();
+    });
+    const key = await page.evaluate(() => nutrDateKey(nutrCurrentDate));
+    assert.equal(await page.locator('#nutr-checkin-cal').textContent(), '300');
+    assert.equal(await page.locator('#nutr-checkin-p').textContent(), '20g');
+    assert.equal(await page.locator('#nutr-checkin-c').textContent(), '40g');
+    assert.equal(await page.locator('#nutr-checkin-f').textContent(), '8g');
+    // Bad input is rejected before anything is written.
+    await page.locator('#ci-steps').fill('-5');
+    await page.locator('#ci-weight').fill('72.4');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => /Steps/.test(document.getElementById('toast')?.textContent || document.body.textContent));
+    assert.equal(await page.evaluate(() => window.__writes.filter(w => w.path.includes('/dailyCheckins/')).length), 0);
+    // Typing, then logging more food (which re-renders), must not wipe the form.
+    await page.locator('#ci-steps').fill('8450');
+    await page.locator('#ci-cardio').fill('20');
+    await page.locator('#ci-sleep').fill('7.5');
+    await page.locator('#ci-water').fill('3');
+    await page.locator('#ci-salt').fill('1.5');
+    await page.locator('#ci-notes').fill('Legs felt strong');
+    await page.evaluate(() => renderNutritionTab());
+    assert.equal(await page.locator('#ci-weight').inputValue(), '72.4');
+    assert.equal(await page.locator('#ci-notes').inputValue(), 'Legs felt strong');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(k => window.__writes.some(w => w.path.endsWith('/members/qa-client/dailyCheckins/' + k)), key);
+    const write = await page.evaluate(k => window.__writes.find(w => w.path.endsWith('/members/qa-client/dailyCheckins/' + k)), key);
+    assert.equal(write.data.date, key);
+    assert.equal(write.data.morningWeight, 72.4);
+    assert.equal(write.data.weightUnit, 'kg');
+    assert.equal(write.data.steps, 8450);
+    assert.equal(write.data.cardioMinutes, 20);
+    assert.equal(write.data.sleepHours, 7.5);
+    assert.equal(write.data.waterLiters, 3);
+    assert.equal(write.data.addedSaltG, 1.5);
+    assert.equal(write.data.notes, 'Legs felt strong');
+    assert.ok(['', 'Training Day', 'Rest Day', 'HIGH Day'].includes(write.data.dayType), 'day type is training/rest/HIGH only');
+    assert.equal(write.data.calories, undefined, 'calories are never stored on the check-in');
+    assert.equal(write.data.protein, undefined, 'macros are never stored on the check-in');
+    await page.waitForFunction(() => document.getElementById('nutr-checkin-saved').textContent === 'Saved');
+    // Simulate coming back later: the saved doc fills the form again.
+    await page.evaluate(async stored => {
+      window.__get = async path => path.endsWith('/dailyCheckins/' + stored.date) ? { exists: true, data: () => stored } : { empty: true, docs: [], exists: false };
+      nutrCheckins = {}; _nutrCheckinRenderedKey = null;
+      await nutrLoadCheckin('qa-client', stored.date);
+      renderNutritionTab();
+    }, { date: key, dayType: write.data.dayType, morningWeight: 72.4, weightUnit: 'kg', steps: 8450, sleepHours: 7.5, waterLiters: 3, addedSaltG: 1.5, cardioMinutes: 20, notes: 'Legs felt strong' });
+    assert.equal(await page.locator('#ci-weight').inputValue(), '72.4');
+    assert.equal(await page.locator('#ci-steps').inputValue(), '8450');
+    assert.equal(await page.locator('#ci-notes').inputValue(), 'Legs felt strong');
+    assert.equal(await page.locator('#nutr-checkin-saved').textContent(), 'Saved');
+  } },
+  { id: 'coach-macro-goal-fields-save-and-clear', file: 'coach.html', run: async page => {
+    await coach(page);
+    await page.evaluate(() => {
+      _macroPlanMap = { 'qa-plan': { planName: 'QA training target', dayType: 'Training Day', calories: 2000, protein: 150, carbs: 200, fats: 60, stepGoal: 9000, sleepGoal: 7.5, waterGoal: 3 } };
+      editMacroPlan('qa-plan');
+      renderMacroPlanCards();
+    });
+    assert.equal(await page.locator('#mt-sleep-goal').inputValue(), '7.5');
+    assert.equal(await page.locator('#mt-water-goal').inputValue(), '3');
+    assert.equal(await page.locator('#mt-salt-goal').inputValue(), '');
+    assert.match(await page.locator('#nutr-assigned-macro-plans').textContent(), /7\.5h sleep/);
+    assert.match(await page.locator('#nutr-assigned-macro-plans').textContent(), /3L water/);
+    await page.locator('#mt-sleep-goal').fill('8');
+    await page.locator('#mt-water-goal').fill('');
+    await page.locator('#mt-salt-goal').fill('2');
+    await page.locator('#mt-assign-btn').click();
+    await page.waitForFunction(() => window.__writes.some(w => w.path.endsWith('/qa-plan')));
+    await page.waitForFunction(() => document.getElementById('mt-assign-btn').disabled === false);
+    const update = await page.evaluate(() => window.__writes.find(w => w.path.endsWith('/qa-plan')).data);
+    assert.equal(update.sleepGoal, 8);
+    assert.equal(update.saltGoal, 2);
+    assert.equal(update.waterGoal, null, 'a cleared goal is sent as a field delete');
+    assert.equal(update.stepGoal, 9000, 'an untouched goal keeps its value');
+    const plan = await page.evaluate(() => _macroPlanMap['qa-plan']);
+    assert.equal(plan.sleepGoal, 8); assert.equal(plan.saltGoal, 2); assert.equal(plan.stepGoal, 9000);
+    assert.equal('waterGoal' in plan, false, 'a cleared goal is removed from the cached plan');
+    const cards = await page.locator('#nutr-assigned-macro-plans').textContent();
+    assert.match(cards, /8h sleep/); assert.match(cards, /2g added salt/); assert.doesNotMatch(cards, /water/);
+  } },
+  { id: 'coach-daily-tracker-renders-and-escapes-notes', file: 'coach.html', run: async page => {
+    await page.evaluate(() => {
+      const P = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
+      const docs = values => ({ empty: !values.length, size: values.length, exists: false, docs: values.map(v => ({ id: v.__id || ('d' + Math.random()), data: () => v })), forEach(fn) { this.docs.forEach(fn); } });
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+      const day = offset => new Date(Date.parse(today + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
+      window.__trackerFixtures = {
+        '/members/qa-client/dailyCheckins': [
+          { __id: today, date: today, dayType: 'Training Day', weightUnit: 'kg', morningWeight: 72, steps: 8000, cardioMinutes: 20, sleepHours: 7, waterLiters: 3, addedSaltG: 1, notes: P },
+          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2, notes: P },
+          { __id: day(-8), date: day(-8), dayType: 'Training Day', weightUnit: 'kg', morningWeight: 75, steps: 2000, cardioMinutes: 10, sleepHours: 6, waterLiters: 1.5, addedSaltG: 0.5 },
+          { __id: day(-20), date: day(-20), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 76, steps: 1000 }
+        ],
+        '/members/qa-client/nutritionPlans': [
+          { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, stepGoal: 10000, sleepGoal: 7.5, waterGoal: 3.5, saltGoal: 2, meals: [] },
+          { dayType: 'Rest Day', calories: 1900, protein: 160, carbs: 170, fats: 60, meals: [] },
+          { dayType: 'HIGH Day', calories: 2700, protein: 190, carbs: 300, fats: 65, stepGoal: 12000, meals: [] }
+        ],
+        '/members/qa-client/mealLogs': [
+          { date: today, calories: 1000, protein_g: 80, carbs_g: 100, fat_g: 30 },
+          { date: today, calories: 900, protein_g: 70, carbs_g: 90, fat_g: 25 },
+          { date: today, assignedByCoach: true, calories: 5000 },
+          { date: day(-2), calories: 1800, protein: 140, carbs: 180, fats: 55 },
+          { date: day(-20), calories: 1500, protein_g: 100, carbs_g: 150, fat_g: 40 }
+        ]
+      };
+      window.__trackerGets = 0;
+      window.__get = async path => { window.__trackerGets++; return docs(window.__trackerFixtures[path] || []); };
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      currentModalUid = 'qa-client';
+      document.getElementById('client-modal').classList.add('open');
+      window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForSelector('.trk-day-row');
+    const body = await page.locator('#m-tracker-body').innerText();
+    // Targets at the top. The switcher starts on today's day type (Training) and swaps the card in place.
+    assert.match(body, /DAILY TARGETS/i);
+    const DASH = '\u2212';
+    const targetsNow = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#trk-target-card .trk-metric')].map(el => [el.querySelector('.trk-metric-label').textContent, el.querySelector('.trk-metric-val').textContent.replace(/\s+/g, ' ').trim()])));
+    const trainingTargets = { Calories: '2,300 kcal', Protein: '170 g', Carbs: '260 g', Fat: '60 g', Steps: '10,000', Sleep: '7.5 h', Water: '3.5 L', 'Added salt': '2 g' };
+    const restTargets = { Calories: '1,900 kcal', Protein: '160 g', Carbs: '170 g', Fat: '60 g', Steps: DASH, Sleep: DASH, Water: DASH, 'Added salt': DASH };
+    const highTargets = { Calories: '2,700 kcal', Protein: '190 g', Carbs: '300 g', Fat: '65 g', Steps: '12,000', Sleep: DASH, Water: DASH, 'Added salt': DASH };
+    assert.deepEqual(await targetsNow(), trainingTargets);
+    const hint = () => page.locator('#trk-target-hint').innerText();
+    assert.equal(await hint(), 'Training day');
+    const seg = page.locator('#m-tracker-body .trk-seg-btn');
+    assert.deepEqual(await seg.allInnerTexts(), ['Training', 'Rest', 'HIGH']);
+    const pressed = async () => page.evaluate(() => [...document.querySelectorAll('#m-tracker-body .trk-seg-btn')].map(b => b.getAttribute('aria-pressed')));
+    assert.deepEqual(await pressed(), ['true', 'false', 'false']);
+    await seg.nth(1).click();
+    assert.deepEqual(await pressed(), ['false', 'true', 'false']);
+    assert.deepEqual(await targetsNow(), restTargets);
+    assert.equal(await hint(), 'Rest day');
+    await seg.nth(2).click();
+    assert.deepEqual(await pressed(), ['false', 'false', 'true']);
+    assert.deepEqual(await targetsNow(), highTargets);
+    assert.equal(await hint(), 'HIGH day');
+    await seg.nth(0).click();
+    assert.deepEqual(await pressed(), ['true', 'false', 'false']);
+    assert.deepEqual(await targetsNow(), trainingTargets);
+    // Featured card for today: checked in, goal values next to their targets and the escaped note.
+    const today = await page.locator('.trk-day-today').innerText();
+    assert.match(today, /Today, /); assert.match(today, /Training/); assert.match(today, /Checked in/);
+    assert.match(today, /1,900[\s\S]*kcal[\s\S]*Target 2,300 kcal/);
+    assert.match(today, /150[\s\S]*g[\s\S]*Target 170 g/);
+    assert.match(today, /8,000[\s\S]*Target 10,000/);
+    assert.match(today, /7\.0[\s\S]*h[\s\S]*Target 7\.5 h/);
+    assert.match(today, /72 kg/); assert.match(today, /20 min/); assert.match(today, /3\.0 L/); assert.match(today, /1 g/);
+    assert.match(today, /Client note/i);
+    assert.ok(today.includes('<img src=x onerror='), 'notes show as text');
+    // Older days are collapsed rows: four of them, newest first, opening in place.
+    const older = page.locator('.trk-day-row');
+    assert.equal(await older.count(), 4);
+    const yesterday = await older.nth(0).innerText();
+    assert.match(yesterday, /Rest/); assert.match(yesterday, /4,000[\s\S]*steps/); assert.match(yesterday, /8[\s\S]*sleep/);
+    const twoDaysAgo = await older.nth(1).innerText();
+    assert.match(twoDaysAgo, /Food log only/); assert.match(twoDaysAgo, /1,800[\s\S]*kcal/); assert.match(twoDaysAgo, /140[\s\S]*g protein/);
+    const toggle = older.nth(0).locator('.trk-day-toggle');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    const panelId = await toggle.getAttribute('aria-controls');
+    assert.equal(await page.locator('#' + panelId).isVisible(), false, 'older day detail starts closed');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await older.nth(0).evaluate(el => el.classList.contains('open')), true);
+    const detail = page.locator('#' + panelId);
+    assert.equal(await detail.isVisible(), true);
+    const detailText = await detail.innerText();
+    assert.match(detailText, /72\.4 kg/); assert.match(detailText, /8\.0[\s\S]*h/); assert.match(detailText, /Target 1,900 kcal/); assert.match(detailText, /No target set/);
+    assert.ok(detailText.includes('<img src=x onerror='), 'older notes show as text');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await detail.isVisible(), false);
+    // Daily entries are grouped into seven-day periods, each with its own average.
+    const weeks = page.locator('.trk-week');
+    assert.equal(await weeks.count(), 3, 'five days across three seven-day periods make three week blocks');
+    assert.equal(await page.locator('.trk-entries .trk-count').innerText(), '5 days \u00b7 3 weeks');
+    const weekAvg = w => w.locator('.trk-avg-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.trk-avg-label').textContent, r.querySelector('.trk-avg-val').textContent.trim()])));
+    assert.equal(await weeks.nth(0).locator('.trk-week-title').innerText(), 'Last 7 days');
+    assert.match(await weeks.nth(0).locator('.trk-week-range').innerText(), / - /);
+    assert.equal(await weeks.nth(0).locator('.trk-week-hint').innerText(), '3 days with entries');
+    assert.equal(await weeks.nth(0).locator('.trk-day-today').count(), 1, 'today stays the featured day inside the newest period');
+    assert.equal(await weeks.nth(0).locator('.trk-day-row').count(), 2, 'the other days of the newest period sit under its average');
+    assert.deepEqual(await weekAvg(weeks.nth(0)), {
+      Weight: '72.2 kg', Steps: '6,000', Cardio: '20 min', Sleep: '7.5 h', Water: '2.5 L',
+      Calories: '1,850 kcal', Protein: '145 g', Carbs: '185 g', Fat: '55 g', 'Added salt': '1 g'
+    });
+    // The two older periods each get their own dates and their own average.
+    assert.notEqual(await weeks.nth(1).locator('.trk-week-title').innerText(), 'Last 7 days');
+    assert.match(await weeks.nth(1).locator('.trk-week-title').innerText(), / - /);
+    assert.equal(await weeks.nth(1).locator('.trk-week-range').count(), 0, 'older periods use their date range as the title');
+    assert.equal(await weeks.nth(1).locator('.trk-week-hint').innerText(), '1 day with entries');
+    assert.equal(await weeks.nth(1).locator('.trk-day-row').count(), 1);
+    assert.deepEqual(await weekAvg(weeks.nth(1)), {
+      Weight: '75 kg', Steps: '2,000', Cardio: '10 min', Sleep: '6.0 h', Water: '1.5 L',
+      Calories: DASH, Protein: DASH, Carbs: DASH, Fat: DASH, 'Added salt': '0.5 g'
+    });
+    assert.equal(await weeks.nth(2).locator('.trk-week-hint').innerText(), '1 day with entries');
+    assert.deepEqual(await weekAvg(weeks.nth(2)), {
+      Weight: '76 kg', Steps: '1,000', Cardio: DASH, Sleep: DASH, Water: DASH,
+      Calories: '1,500 kcal', Protein: '100 g', Carbs: '150 g', Fat: '40 g', 'Added salt': DASH
+    });
+    // Wide layout engages for the tracker and unescaped markup never ran.
+    assert.equal(await page.evaluate(() => document.querySelector('#client-modal .modal').classList.contains('modal-wide')), true);
+    assert.deepEqual(await page.evaluate(() => ({ ran: window.__xss || 0, imgs: document.querySelectorAll('#m-tracker-body img').length })), { ran: 0, imgs: 0 });
+    // Refresh re-fetches and keeps the current view.
+    const getsBefore = await page.evaluate(() => window.__trackerGets);
+    await page.locator('.trk-refresh').click();
+    await page.waitForFunction(n => window.__trackerGets > n, getsBefore);
+    await page.waitForSelector('.trk-day-row');
+    assert.equal(await page.locator('.trk-day-row').count(), 4);
+    assert.equal(await page.locator('.trk-week').count(), 3);
+    await page.waitForTimeout(450); // let the modal open transition settle for the evidence shot
+    await page.screenshot({ path: path.join(output, `${phase}-coach-daily-tracker-table-${page.viewportSize().width}.png`), fullPage: true });
+    // Empty state for a client with no entries still shows the targets section.
+    await page.evaluate(() => {
+      window.__trackerFixtures = {};
+      window._clientTrackerLoadedFor = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForFunction(() => /No daily entries yet/.test(document.getElementById('m-tracker-body').innerText));
+    assert.match(await page.locator('#m-tracker-body').innerText(), /DAILY TARGETS/i);
+    assert.equal(await page.locator('#m-tracker-body .trk-seg-btn').count(), 3);
+  } },
+  { id: 'coach-daily-tracker-average-skips-missing-days', file: 'coach.html', run: async page => {
+    await page.evaluate(() => {
+      const docs = values => ({ empty: !values.length, size: values.length, exists: false, docs: values.map(v => ({ id: v.__id || ('d' + Math.random()), data: () => v })), forEach(fn) { this.docs.forEach(fn); } });
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+      const day = offset => new Date(Date.parse(today + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10);
+      window.__trackerFixtures = {
+        '/members/qa-client/dailyCheckins': [
+          { __id: today, date: today, dayType: 'Training Day', weightUnit: 'kg', morningWeight: 80, steps: 12000 },
+          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 79.5, steps: 9000 },
+          { __id: day(-2), date: day(-2), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 79, steps: 6000 }
+        ],
+        '/members/qa-client/nutritionPlans': [],
+        '/members/qa-client/mealLogs': [
+          { date: day(-1), calories: 1800, protein_g: 140, carbs_g: 180, fat_g: 55 }
+        ]
+      };
+      window.__get = async path => docs(window.__trackerFixtures[path] || []);
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      currentModalUid = 'qa-client';
+      document.getElementById('client-modal').classList.add('open');
+      window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForSelector('.trk-week');
+    const week = page.locator('.trk-week');
+    const avgNow = () => page.locator('.trk-week .trk-avg-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.trk-avg-label').textContent, r.querySelector('.trk-avg-val').textContent.trim()])));
+    assert.equal(await page.locator('.trk-week').count(), 1, 'three days inside one period make one week block');
+    assert.equal(await page.locator('.trk-week .trk-week-title').innerText(), 'Last 7 days');
+    assert.equal(await page.locator('.trk-week .trk-week-hint').innerText(), '3 days with entries');
+    let avgs = await avgNow();
+    assert.equal(avgs['Weight'], '79.5 kg');
+    assert.equal(avgs['Steps'], '9,000');
+    assert.equal(avgs['Calories'], '1,800 kcal', 'food average ignores the two check-in-only days');
+    assert.equal(avgs['Protein'], '140 g');
+    assert.equal(avgs['Carbs'], '180 g');
+    assert.equal(avgs['Fat'], '55 g');
+    // With no food logged, food rows are empty instead of showing zero.
+    await page.evaluate(() => { window.__trackerFixtures['/members/qa-client/mealLogs'] = []; });
+    await page.locator('.trk-refresh').click();
+    await page.waitForFunction(() => {
+      const rows = [...document.querySelectorAll('.trk-week .trk-avg-row')];
+      const val = label => { const row = rows.find(r => r.querySelector('.trk-avg-label')?.textContent === label); return row && row.querySelector('.trk-avg-val') ? row.querySelector('.trk-avg-val').textContent.trim() : ''; };
+      return val('Calories') === '\u2212';
+    });
+    avgs = await avgNow();
+    ['Calories', 'Protein', 'Carbs', 'Fat'].forEach(label => assert.equal(avgs[label], '\u2212', label + ' stays blank without food logs'));
+    assert.equal(avgs['Steps'], '9,000');
+  } },
+  { id: 'coach-daily-tracker-load-error-retries', file: 'coach.html', run: async page => {
+    await page.evaluate(() => {
+      window.__failTracker = true;
+      window.__get = async path => {
+        if (path.includes('/dailyCheckins') && window.__failTracker) throw new Error('Network unavailable');
+        return { empty: true, size: 0, exists: false, docs: [], forEach() {} };
+      };
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      currentModalUid = 'qa-client';
+      document.getElementById('client-modal').classList.add('open');
+      window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForFunction(() => /Could not load the daily tracker/.test(document.getElementById('m-tracker-body').innerText));
+    assert.match(await page.locator('#m-tracker-body').innerText(), /Network unavailable/);
+    await page.evaluate(() => { window.__failTracker = false; });
+    await page.locator('#m-tracker-body .coach-empty-btn').click();
+    await page.waitForFunction(() => /No daily entries yet/.test(document.getElementById('m-tracker-body').innerText));
+  } });
+
+// HIGH day: a third day type alongside Training and Rest.
+cases.push({ id: 'client-high-day-pill-and-selector', file: 'index.html', run: async page => {
+    await client(page);
+    await page.evaluate(() => {
+      const training = { dayType: 'Training Day', planName: 'Training target', calories: 2300 };
+      const rest = { dayType: 'Rest Day', planName: 'Rest target', calories: 1900 };
+      const high = { dayType: 'HIGH Day', planName: 'HIGH target', calories: 2700 };
+      nutrPlan = training;
+      nutrAllMacroPlans = [training, rest, high];
+      nutrFoodLogs[nutrDateKey(nutrCurrentDate)] = { __assigned__: [
+        { food_name: 'Training oats', dayType: 'Training Day', servingG: 100 },
+        { food_name: 'Daily banana', dayType: '', servingG: 100 },
+        { food_name: 'HIGH rice', dayType: 'HIGH Day', servingG: 100 }
+      ] };
+      window._nutrDayTypeFilter = 'Training Day';
+      renderNutritionTab();
+    });
+    const pills = page.locator('#nutr-daytype-pills');
+    assert.equal(await pills.getByRole('button').count(), 3, 'Training, Rest and HIGH pills are shown');
+    await pills.getByRole('button', { name: 'HIGH day', exact: true }).click();
+    const assigned = page.locator('#nutr-assigned-plan');
+    assert.match(await assigned.innerText(), /HIGH rice/);
+    assert.doesNotMatch(await assigned.innerText(), /Training oats|Training target/);
+    assert.match(await assigned.innerText(), /HIGH target/);
+    assert.equal(await page.locator('#nutr-target-cals').textContent(), '2700');
+    assert.equal(await pills.getByRole('button', { name: 'HIGH day', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await pills.getByRole('button', { name: 'Training', exact: true }).getAttribute('aria-pressed'), 'false');
+    assert.equal(await pills.getByRole('button', { name: 'Rest day', exact: true }).getAttribute('aria-pressed'), 'false');
+    // Saving a check-in while HIGH is active stores the HIGH day type.
+    await page.locator('#ci-steps').fill('12000');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => window.__writes.some(w => w.path.includes('/dailyCheckins/')));
+    const checkin = await page.evaluate(() => window.__writes.find(w => w.path.includes('/dailyCheckins/')).data);
+    assert.equal(checkin.dayType, 'HIGH Day');
+    assert.equal(checkin.steps, 12000);
+    // The logging detail selector lists HIGH day and starts on the active filter.
+    await page.evaluate(() => { nutrDetailDayType = ''; openNutrDetail({ food_name: 'QA food', serving_size_g: 100, calories: 100, protein_g: 10, carbs_g: 10, fat_g: 2 }); });
+    await page.locator('#nutr-detail-modal').waitFor({ state: 'visible' });
+    const dayRow = page.locator('#nutr-day-type-btns');
+    assert.equal(await dayRow.getByRole('button', { name: 'HIGH day', exact: true }).count(), 1);
+    assert.equal(await page.evaluate(() => nutrDetailDayType), 'HIGH Day', 'detail starts on the active HIGH filter');
+    await dayRow.getByRole('button', { name: 'Training day', exact: true }).click();
+    assert.equal(await page.evaluate(() => nutrDetailDayType), 'Training Day');
+    await page.evaluate(() => closeNutrDetail());
+  } });
+
+cases.push({ id: 'coach-daily-tracker-high-day', file: 'coach.html', run: async page => {
+    await page.evaluate(() => {
+      const docs = values => ({ empty: !values.length, size: values.length, exists: false, docs: values.map(v => ({ id: v.__id, data: () => v })), forEach(fn) { this.docs.forEach(fn); } });
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+      window.__trackerFixtures = {
+        '/members/qa-client/dailyCheckins': [
+          { __id: today, date: today, dayType: 'HIGH Day', weightUnit: 'kg', steps: 12000 }
+        ],
+        '/members/qa-client/nutritionPlans': [
+          { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, meals: [] },
+          { dayType: 'Rest Day', calories: 1900, protein: 160, carbs: 170, fats: 60, meals: [] },
+          { dayType: 'HIGH Day', calories: 2700, protein: 190, carbs: 300, fats: 65, stepGoal: 12000, meals: [] }
+        ],
+        '/members/qa-client/mealLogs': []
+      };
+      window.__get = async path => docs(window.__trackerFixtures[path] || []);
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      document.body.classList.add('app-ready');
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      currentModalUid = 'qa-client';
+      document.getElementById('client-modal').classList.add('open');
+      window._clientTrackerLoadedFor = null; window._clientTrackerCache = null;
+      switchModalTab('tracker');
+    });
+    await page.waitForSelector('.trk-day-today');
+    // The target switcher opens on HIGH because today's entry is a HIGH day.
+    const pressed = await page.evaluate(() => [...document.querySelectorAll('#m-tracker-body .trk-seg-btn')].map(b => [b.textContent, b.getAttribute('aria-pressed')]));
+    assert.deepEqual(pressed, [['Training', 'false'], ['Rest', 'false'], ['HIGH', 'true']]);
+    assert.equal(await page.locator('#trk-target-hint').innerText(), 'HIGH day');
+    const card = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#trk-target-card .trk-metric')].map(el => [el.querySelector('.trk-metric-label').textContent, el.querySelector('.trk-metric-val').textContent.replace(/\s+/g, ' ').trim()])));
+    assert.deepEqual(card, { Calories: '2,700 kcal', Protein: '190 g', Carbs: '300 g', Fat: '65 g', Steps: '12,000', Sleep: '\u2212', Water: '\u2212', 'Added salt': '\u2212' });
+    const today = await page.locator('.trk-day-today').innerText();
+    assert.match(today, /HIGH/); assert.match(today, /Checked in/); assert.match(today, /12,000[\s\S]*Target 12,000/); assert.match(today, /Target 2,700 kcal/); assert.match(today, /Target 190 g/);
+    assert.equal((today.match(/No target set/g) || []).length, 1, 'only sleep has no target on the HIGH plan');
+    assert.equal(await page.locator('#m-tracker-body .trk-badge.high').count(), 1, 'only the entry badge says HIGH');
+    assert.equal(await page.locator('#m-tracker-body .trk-badge.high').innerText(), 'HIGH');
+    assert.equal(await page.locator('.trk-day-today .trk-badge').innerText(), 'HIGH');
+    assert.equal(await page.locator('.trk-day-row').count(), 0, 'no older days in this fixture');
+    assert.equal(await page.locator('.trk-week').count(), 1, 'a single day makes one week block');
+    assert.equal(await page.locator('.trk-week .trk-week-title').innerText(), 'Last 7 days');
+    assert.equal(await page.locator('.trk-week .trk-week-hint').innerText(), '1 day with entries');
+    assert.match(await page.locator('.trk-week .trk-avg-card').innerText(), /12,000/);
+  } });
+
+cases.push({ id: 'coach-macro-high-day-plan', file: 'coach.html', run: async page => {
+    await coach(page);
+    await page.evaluate(() => {
+      _macroPlanMap = { 'qa-high': { planName: 'QA HIGH target', dayType: 'HIGH Day', calories: 2700, protein: 190, carbs: 300, fats: 65, stepGoal: 12000 } };
+      renderMacroPlanCards();
+    });
+    assert.equal(await page.locator('#mt-day-type option[value="HIGH Day"]').count(), 1, 'HIGH day is in the day type list');
+    assert.match(await page.locator('#nutr-assigned-macro-plans').textContent(), /QA HIGH target/);
+    assert.match(await page.locator('#nutr-assigned-macro-plans').textContent(), /HIGH Day/);
+    await page.locator('#mt-day-type').selectOption('HIGH Day');
+    await page.waitForFunction(() => document.getElementById('mt-plan-name').value === 'QA HIGH target');
+    await page.locator('#mt-protein').fill('195');
+    await page.locator('#mt-assign-btn').click();
+    await page.waitForFunction(() => window.__writes.some(w => w.path.endsWith('/qa-high')));
+    await page.waitForFunction(() => document.getElementById('mt-assign-btn').disabled === false);
+    const saved = await page.evaluate(() => window.__writes.find(w => w.path.endsWith('/qa-high')).data);
+    assert.equal(saved.dayType, 'HIGH Day');
+    assert.equal(saved.protein, 195);
+  } });
 
 async function main() {
   const browser = await chromium.launch({ headless: true, channel: process.env.AUDIT_BROWSER || 'chrome', timeout: 20000 });

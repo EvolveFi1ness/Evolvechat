@@ -108,6 +108,11 @@ const profileSave = (uid, overrides = {}, serverTime = SERVER_TIME) => {
   // Member subcollections
   ['client can save workout templates', await sub('ok', 'workoutTemplates'), 200],
   ['client can save weight logs', await sub('ok', 'weightLogs'), 200],
+  ['client can save daily check-ins', await req(tok('ok'), 'PATCH', '/members/ok/dailyCheckins/2026-12-27', { fields: { date: S('2026-12-27'), dayType: S('Training Day'), steps: { integerValue: '8000' } } }), 200],
+  ['client cannot save daily check-ins for another member', await req(tok('other'), 'PATCH', '/members/ok/dailyCheckins/2026-12-27', { fields: { steps: { integerValue: '1' } } }), 403],
+  ['pending member cannot save daily check-ins', await req(tok('pend'), 'PATCH', '/members/pend/dailyCheckins/2026-12-27', { fields: { steps: { integerValue: '1' } } }), 403],
+  ['daily check-in IDs cannot carry script', await req(tok('ok'), 'PATCH', '/members/ok/dailyCheckins/' + encodeURIComponent("x');alert(1);('"), { fields: { note: S('x') } }), 403],
+  ['coach can read client daily check-ins', await req(COACH, 'GET', '/members/ok/dailyCheckins/2026-12-27'), 200],
   ['client cannot write own nutrition plan', await sub('ok', 'nutritionPlans'), 403],
   ['client cannot write another member\'s logs', await req(tok('other'), 'PATCH', '/members/ok/workoutLogs/x', { fields: { note: S('x') } }), 403],
   // Coach-only data
