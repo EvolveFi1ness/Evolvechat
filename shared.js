@@ -556,3 +556,27 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
  });
  return Object.keys(byDate).sort().reverse().map(date => byDate[date]);
 }
+
+// Group tracker rows into seven-day periods counted back from today: the
+// latest period is today plus the six days before it, the next is the seven
+// days before that, and so on. Every period gets its own average, and periods
+// with no entries are left out. Newest period first.
+function dailyTrackerWeeks(entries, todayKey) {
+ const end = dailyCheckinDate(todayKey);
+ if (!end) return [];
+ const rows = (Array.isArray(entries) ? entries : []).filter(r => r && dailyCheckinDate(r.date));
+ if (!rows.length) return [];
+ const endTime = Date.parse(end + 'T00:00:00Z');
+ const groups = {};
+ rows.forEach(r => {
+  const daysAgo = Math.round((endTime - Date.parse(r.date + 'T00:00:00Z')) / 86400000);
+  const index = Math.max(0, Math.floor(daysAgo / 7));
+  (groups[index] = groups[index] || []).push(r);
+ });
+ return Object.keys(groups).map(Number).sort((a, b) => a - b).map(index => {
+  const blockEnd = _dailyShiftDate(end, -7 * index);
+  const blockStart = _dailyShiftDate(blockEnd, -6);
+  const blockRows = groups[index].slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return { index, startDate: blockStart, endDate: blockEnd, days: blockRows.length, rows: blockRows, average: dailyWeeklyAverages(blockRows, blockEnd) };
+ });
+}

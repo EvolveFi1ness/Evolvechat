@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=17"></script>
+  <script src="shared.js?v=18"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -9138,6 +9138,15 @@ const _trkBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge tr
   : r.dayType === 'HIGH Day' ? '<span class="trk-badge high">HIGH</span>' : '';
 const _trkDateLabel = (key, withWeekday) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US',
   withWeekday ? { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const _trkRangeLabel = (startKey, endKey) => {
+  const start = new Date(startKey + 'T00:00:00Z');
+  const end = new Date(endKey + 'T00:00:00Z');
+  const short = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (startKey === endKey) return start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  if (start.getUTCFullYear() === end.getUTCFullYear()) return `${short(start)} - ${short(end)}`;
+  const long = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return `${long(start)} - ${long(end)}`;
+};
 
 function _trackerTargetCardHtml(t) {
   const items = [
@@ -9223,6 +9232,45 @@ function _trackerRowStatsHtml(r) {
   return parts.join('<span class="trk-sep" aria-hidden="true"></span>');
 }
 
+function _trackerAvgCardHtml(avg) {
+  avg = avg || {};
+  const avgRow = (label, value) => `<div class="trk-avg-row"><span class="trk-avg-label">${label}</span><span class="trk-avg-val">${value}</span></div>`;
+  const avgWeight = _trkUnit(_trkDec(avg.morningWeight), avg.weightUnit === 'lb' ? 'lb' : 'kg');
+  return `<div class="trk-avg-card">
+      <div class="trk-avg-cols">
+        <div class="trk-avg-col">
+          ${avgRow('Weight', avgWeight)}
+          ${avgRow('Steps', _trkUnit(_trkInt(avg.steps), ''))}
+          ${avgRow('Cardio', _trkUnit(_trkInt(avg.cardioMinutes), 'min'))}
+          ${avgRow('Sleep', _trkUnit(_trkOne(avg.sleepHours), 'h'))}
+          ${avgRow('Water', _trkUnit(_trkOne(avg.waterLiters), 'L'))}
+        </div>
+        <div class="trk-avg-col">
+          ${avgRow('Calories', _trkUnit(_trkInt(avg.calories), 'kcal'))}
+          ${avgRow('Protein', _trkUnit(_trkInt(avg.protein), 'g'))}
+          ${avgRow('Carbs', _trkUnit(_trkInt(avg.carbs), 'g'))}
+          ${avgRow('Fat', _trkUnit(_trkInt(avg.fat), 'g'))}
+          ${avgRow('Added salt', _trkUnit(_trkDec(avg.addedSaltG), 'g'))}
+        </div>
+      </div>
+    </div>`;
+}
+
+function _trackerDayRowHtml(r, open, plans) {
+  const detailId = 'trk-day-' + r.date;
+  const tag = r.checkedIn ? '' : '<span class="trk-tag">Food log only</span>';
+  return `<div class="trk-day-row${open ? ' open' : ''}">
+      <button type="button" class="trk-day-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${detailId}" onclick="trackerToggleRow('${r.date}', this)">
+        <span class="trk-day-main">
+          <span class="trk-day-top"><span class="trk-day-date">${_trkDateLabel(r.date, true)}</span>${_trkBadge(r)}${tag}</span>
+          <span class="trk-stats">${_trackerRowStatsHtml(r)}</span>
+        </span>
+        <span class="trk-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="trk-day-detail" id="${detailId}"${open ? '' : ' hidden'}>${_trackerDayBodyHtml(r, dailyTargetsFor(plans, r.dayType))}</div>
+    </div>`;
+}
+
 function renderClientTracker() {
   const body = document.getElementById('m-tracker-body');
   const cache = window._clientTrackerCache;
@@ -9231,7 +9279,6 @@ function renderClientTracker() {
 
   const { rows, targets, target } = data;
   _trackerUi.target = target;
-  const avg = dailyWeeklyAverages(rows, cache.todayKey) || {};
   const activeType = TRACKER_TARGET_TYPES.find(t => t.type === target);
 
   const targetSection = `<section class="trk-section trk-targets">
@@ -9256,71 +9303,51 @@ function renderClientTracker() {
     return;
   }
 
-  const avgRow = (label, value) => `<div class="trk-avg-row"><span class="trk-avg-label">${label}</span><span class="trk-avg-val">${value}</span></div>`;
-  const avgWeight = _trkUnit(_trkDec(avg.morningWeight), avg.weightUnit === 'lb' ? 'lb' : 'kg');
-  const weekSection = `<section class="trk-section trk-week">
-    <div class="trk-sec-head">
-      <h2 class="trk-sec-title">7-day average</h2>
-      <span class="trk-hint">${avg.days || 0} ${avg.days === 1 ? 'day' : 'days'} with entries</span>
-    </div>
-    <div class="trk-avg-card">
-      <div class="trk-avg-cols">
-        <div class="trk-avg-col">
-          ${avgRow('Weight', avgWeight)}
-          ${avgRow('Steps', _trkUnit(_trkInt(avg.steps), ''))}
-          ${avgRow('Cardio', _trkUnit(_trkInt(avg.cardioMinutes), 'min'))}
-          ${avgRow('Sleep', _trkUnit(_trkOne(avg.sleepHours), 'h'))}
-          ${avgRow('Water', _trkUnit(_trkOne(avg.waterLiters), 'L'))}
-        </div>
-        <div class="trk-avg-col">
-          ${avgRow('Calories', _trkUnit(_trkInt(avg.calories), 'kcal'))}
-          ${avgRow('Protein', _trkUnit(_trkInt(avg.protein), 'g'))}
-          ${avgRow('Carbs', _trkUnit(_trkInt(avg.carbs), 'g'))}
-          ${avgRow('Fat', _trkUnit(_trkInt(avg.fat), 'g'))}
-          ${avgRow('Added salt', _trkUnit(_trkDec(avg.addedSaltG), 'g'))}
-        </div>
-      </div>
-    </div>
-  </section>`;
-
   const featured = rows[0];
   const featuredDate = featured.date === cache.todayKey ? 'Today, ' + _trkDateLabel(featured.date, false) : _trkDateLabel(featured.date, true);
-  const olderHtml = rows.slice(1).map(r => {
-    const open = !!_trackerUi.expanded[r.date];
-    const detailId = 'trk-day-' + r.date;
-    const tag = r.checkedIn ? '' : '<span class="trk-tag">Food log only</span>';
-    return `<div class="trk-day-row${open ? ' open' : ''}">
-      <button type="button" class="trk-day-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${detailId}" onclick="trackerToggleRow('${r.date}', this)">
-        <span class="trk-day-main">
-          <span class="trk-day-top"><span class="trk-day-date">${_trkDateLabel(r.date, true)}</span>${_trkBadge(r)}${tag}</span>
-          <span class="trk-stats">${_trackerRowStatsHtml(r)}</span>
-        </span>
-        <span class="trk-chevron" aria-hidden="true"></span>
-      </button>
-      <div class="trk-day-detail" id="${detailId}"${open ? '' : ' hidden'}>${_trackerDayBodyHtml(r, dailyTargetsFor(cache.plans, r.dayType))}</div>
-    </div>`;
-  }).join('');
-
-  const entriesSection = `<section class="trk-section trk-entries">
-    <div class="trk-sec-head">
-      <div class="trk-title-count"><h2 class="trk-sec-title">Daily entries</h2><span class="trk-count">${rows.length} ${rows.length === 1 ? 'day' : 'days'}</span></div>
-      <button type="button" class="trk-refresh" onclick="loadClientTracker(currentModalUid)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        Refresh
-      </button>
-    </div>
-    <article class="trk-day trk-day-today">
+  const featuredHtml = `<article class="trk-day trk-day-today">
       <div class="trk-day-head">
         <div class="trk-day-title"><span class="trk-day-date">${featuredDate}</span>${_trkBadge(featured)}</div>
         <span class="trk-status${featured.checkedIn ? '' : ' is-food'}">${featured.checkedIn ? 'Checked in' : 'Food log only'}</span>
       </div>
       ${_trackerDayBodyHtml(featured, dailyTargetsFor(cache.plans, featured.dayType))}
-    </article>
-    ${olderHtml ? `<div class="trk-older">${olderHtml}</div>` : ''}
+    </article>`;
+
+  // One block per seven-day period, newest first. Each block carries its own
+  // average and its days, with the newest day open as the featured card.
+  const weeks = dailyTrackerWeeks(rows, cache.todayKey);
+  const weeksHtml = weeks.map(week => {
+    const range = _trkRangeLabel(week.startDate, week.endDate);
+    const latest = week.endDate === cache.todayKey;
+    const daysHtml = week.rows.map(r => r.date === featured.date ? featuredHtml : _trackerDayRowHtml(r, !!_trackerUi.expanded[r.date], cache.plans)).join('');
+    return `<section class="trk-week">
+      <div class="trk-week-head">
+        <div class="trk-week-title-wrap">
+          <h3 class="trk-week-title">${latest ? 'Last 7 days' : range}</h3>
+          ${latest ? `<span class="trk-week-range">${range}</span>` : ''}
+        </div>
+        <span class="trk-week-hint">${week.days} ${week.days === 1 ? 'day' : 'days'} with entries</span>
+      </div>
+      <div class="trk-week-grid">
+        <div class="trk-week-avg">${_trackerAvgCardHtml(week.average)}</div>
+        <div class="trk-week-days">${daysHtml}</div>
+      </div>
+    </section>`;
+  }).join('');
+
+  const entriesSection = `<section class="trk-section trk-entries">
+    <div class="trk-sec-head">
+      <div class="trk-title-count"><h2 class="trk-sec-title">Daily entries</h2><span class="trk-count">${rows.length} ${rows.length === 1 ? 'day' : 'days'} &middot; ${weeks.length} ${weeks.length === 1 ? 'week' : 'weeks'}</span></div>
+      <button type="button" class="trk-refresh" onclick="loadClientTracker(currentModalUid)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Refresh
+      </button>
+    </div>
+    <div class="trk-weeks">${weeksHtml}</div>
   </section>`;
 
   body.innerHTML = `<div class="tracker-root">
-    <div class="trk-top">${targetSection}${weekSection}</div>
+    <div class="trk-top">${targetSection}</div>
     ${entriesSection}
   </div>`;
 }
@@ -19868,12 +19895,7 @@ html.dark-mode .tracker-root {
   --trk-shadow-sm: none;
   --trk-shadow: none;
 }
-.trk-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-@media (min-width: 1024px) {
-  .trk-top { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
-  .trk-top > .trk-section { display: flex; flex-direction: column; }
-  .trk-top .trk-target-card, .trk-top .trk-avg-card { flex: 1; }
-}
+.trk-top { display: grid; grid-template-columns: minmax(0, 1fr); }
 .trk-section { min-width: 0; }
 .trk-entries { margin-top: 18px; }
 .trk-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
@@ -19961,9 +19983,22 @@ html.dark-mode .tracker-root {
 .trk-note-label { font-size: 10px; line-height: 1.2; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--trk-note-label); }
 .trk-note p { margin: 3px 0 0; font-size: 13px; line-height: 1.45; font-weight: 500; color: var(--trk-note-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* 7-day groups: every period carries its own average ledger, with its days beside it on wide screens */
+.trk-weeks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.trk-week { min-width: 0; }
+.trk-week + .trk-week { padding-top: 20px; border-top: 1px solid var(--trk-line); }
+.trk-week-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0 2px 9px; }
+.trk-week-title-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.trk-week-title { margin: 0; font-size: 15px; line-height: 1.2; font-weight: 800; letter-spacing: -0.018em; color: var(--trk-ink); }
+.trk-week-range { font-size: 11.5px; font-weight: 600; color: var(--trk-muted); white-space: nowrap; }
+.trk-week-hint { font-size: 11.5px; font-weight: 600; color: var(--trk-muted); white-space: nowrap; margin-left: auto; }
+.trk-week-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.trk-week-avg { min-width: 0; }
+.trk-week-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
+@media (min-width: 1024px) {
+  .trk-week-grid { grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr); gap: 20px; align-items: start; }
+}
 /* Older days: collapsed rows that open in place */
-.trk-older { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; align-items: start; }
-@media (min-width: 1024px) { .trk-older { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; } }
 .trk-day-row { background: var(--trk-card); border: 1px solid var(--trk-card-border); border-radius: 14px; box-shadow: var(--trk-shadow-sm); overflow: hidden; }
 .trk-day-toggle {
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: transparent; border: 0;
@@ -19992,6 +20027,9 @@ html.dark-mode .tracker-root {
   .trk-minis { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; }
   .trk-mini:nth-last-child(-n+2) { border-bottom: 1px solid var(--trk-line-soft); }
   .trk-mini:last-child { border-bottom: 0; }
+}
+@media (min-width: 1280px) {
+  .trk-top .trk-target-card { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 8px; }
 }
 @media (max-width: 379px) {
   .trk-avg-cols { grid-template-columns: 1fr; }

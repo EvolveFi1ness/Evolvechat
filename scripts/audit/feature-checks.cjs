@@ -1679,7 +1679,9 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
       window.__trackerFixtures = {
         '/members/qa-client/dailyCheckins': [
           { __id: today, date: today, dayType: 'Training Day', weightUnit: 'kg', morningWeight: 72, steps: 8000, cardioMinutes: 20, sleepHours: 7, waterLiters: 3, addedSaltG: 1, notes: P },
-          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2, notes: P }
+          { __id: day(-1), date: day(-1), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 72.4, steps: 4000, sleepHours: 8, waterLiters: 2, notes: P },
+          { __id: day(-8), date: day(-8), dayType: 'Training Day', weightUnit: 'kg', morningWeight: 75, steps: 2000, cardioMinutes: 10, sleepHours: 6, waterLiters: 1.5, addedSaltG: 0.5 },
+          { __id: day(-20), date: day(-20), dayType: 'Rest Day', weightUnit: 'kg', morningWeight: 76, steps: 1000 }
         ],
         '/members/qa-client/nutritionPlans': [
           { dayType: 'Training Day', calories: 2300, protein: 170, carbs: 260, fats: 60, stepGoal: 10000, sleepGoal: 7.5, waterGoal: 3.5, saltGoal: 2, meals: [] },
@@ -1690,7 +1692,8 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
           { date: today, calories: 1000, protein_g: 80, carbs_g: 100, fat_g: 30 },
           { date: today, calories: 900, protein_g: 70, carbs_g: 90, fat_g: 25 },
           { date: today, assignedByCoach: true, calories: 5000 },
-          { date: day(-2), calories: 1800, protein: 140, carbs: 180, fats: 55 }
+          { date: day(-2), calories: 1800, protein: 140, carbs: 180, fats: 55 },
+          { date: day(-20), calories: 1500, protein_g: 100, carbs_g: 150, fat_g: 40 }
         ]
       };
       window.__trackerGets = 0;
@@ -1741,9 +1744,9 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     assert.match(today, /72 kg/); assert.match(today, /20 min/); assert.match(today, /3\.0 L/); assert.match(today, /1 g/);
     assert.match(today, /Client note/i);
     assert.ok(today.includes('<img src=x onerror='), 'notes show as text');
-    // Older days are collapsed rows: two of them, newest first, opening in place.
+    // Older days are collapsed rows: four of them, newest first, opening in place.
     const older = page.locator('.trk-day-row');
-    assert.equal(await older.count(), 2);
+    assert.equal(await older.count(), 4);
     const yesterday = await older.nth(0).innerText();
     assert.match(yesterday, /Rest/); assert.match(yesterday, /4,000[\s\S]*steps/); assert.match(yesterday, /8[\s\S]*sleep/);
     const twoDaysAgo = await older.nth(1).innerText();
@@ -1763,10 +1766,35 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     assert.equal(await detail.isVisible(), false);
-    // Weekly averages sit beside the targets at wide widths.
-    const avg = await page.locator('.trk-week').innerText();
-    assert.match(avg, /7-DAY AVERAGE/i); assert.match(avg, /3 days with entries/);
-    assert.match(avg, /72\.2 kg/); assert.match(avg, /6,000/); assert.match(avg, /1,850 kcal/); assert.match(avg, /145 g/); assert.match(avg, /185 g/); assert.match(avg, /55 g/);
+    // Daily entries are grouped into seven-day periods, each with its own average.
+    const weeks = page.locator('.trk-week');
+    assert.equal(await weeks.count(), 3, 'five days across three seven-day periods make three week blocks');
+    assert.equal(await page.locator('.trk-entries .trk-count').innerText(), '5 days \u00b7 3 weeks');
+    const weekAvg = w => w.locator('.trk-avg-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.trk-avg-label').textContent, r.querySelector('.trk-avg-val').textContent.trim()])));
+    assert.equal(await weeks.nth(0).locator('.trk-week-title').innerText(), 'Last 7 days');
+    assert.match(await weeks.nth(0).locator('.trk-week-range').innerText(), / - /);
+    assert.equal(await weeks.nth(0).locator('.trk-week-hint').innerText(), '3 days with entries');
+    assert.equal(await weeks.nth(0).locator('.trk-day-today').count(), 1, 'today stays the featured day inside the newest period');
+    assert.equal(await weeks.nth(0).locator('.trk-day-row').count(), 2, 'the other days of the newest period sit under its average');
+    assert.deepEqual(await weekAvg(weeks.nth(0)), {
+      Weight: '72.2 kg', Steps: '6,000', Cardio: '20 min', Sleep: '7.5 h', Water: '2.5 L',
+      Calories: '1,850 kcal', Protein: '145 g', Carbs: '185 g', Fat: '55 g', 'Added salt': '1 g'
+    });
+    // The two older periods each get their own dates and their own average.
+    assert.notEqual(await weeks.nth(1).locator('.trk-week-title').innerText(), 'Last 7 days');
+    assert.match(await weeks.nth(1).locator('.trk-week-title').innerText(), / - /);
+    assert.equal(await weeks.nth(1).locator('.trk-week-range').count(), 0, 'older periods use their date range as the title');
+    assert.equal(await weeks.nth(1).locator('.trk-week-hint').innerText(), '1 day with entries');
+    assert.equal(await weeks.nth(1).locator('.trk-day-row').count(), 1);
+    assert.deepEqual(await weekAvg(weeks.nth(1)), {
+      Weight: '75 kg', Steps: '2,000', Cardio: '10 min', Sleep: '6.0 h', Water: '1.5 L',
+      Calories: DASH, Protein: DASH, Carbs: DASH, Fat: DASH, 'Added salt': '0.5 g'
+    });
+    assert.equal(await weeks.nth(2).locator('.trk-week-hint').innerText(), '1 day with entries');
+    assert.deepEqual(await weekAvg(weeks.nth(2)), {
+      Weight: '76 kg', Steps: '1,000', Cardio: DASH, Sleep: DASH, Water: DASH,
+      Calories: '1,500 kcal', Protein: '100 g', Carbs: '150 g', Fat: '40 g', 'Added salt': DASH
+    });
     // Wide layout engages for the tracker and unescaped markup never ran.
     assert.equal(await page.evaluate(() => document.querySelector('#client-modal .modal').classList.contains('modal-wide')), true);
     assert.deepEqual(await page.evaluate(() => ({ ran: window.__xss || 0, imgs: document.querySelectorAll('#m-tracker-body img').length })), { ran: 0, imgs: 0 });
@@ -1775,7 +1803,8 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     await page.locator('.trk-refresh').click();
     await page.waitForFunction(n => window.__trackerGets > n, getsBefore);
     await page.waitForSelector('.trk-day-row');
-    assert.equal(await page.locator('.trk-day-row').count(), 2);
+    assert.equal(await page.locator('.trk-day-row').count(), 4);
+    assert.equal(await page.locator('.trk-week').count(), 3);
     await page.waitForTimeout(450); // let the modal open transition settle for the evidence shot
     await page.screenshot({ path: path.join(output, `${phase}-coach-daily-tracker-table-${page.viewportSize().width}.png`), fullPage: true });
     // Empty state for a client with no entries still shows the targets section.
@@ -1817,7 +1846,9 @@ cases.push({ id: 'client-daily-checkin-saves-and-reloads', file: 'index.html', r
     await page.waitForSelector('.trk-week');
     const week = page.locator('.trk-week');
     const avgNow = () => page.locator('.trk-week .trk-avg-row').evaluateAll(rows => Object.fromEntries(rows.map(r => [r.querySelector('.trk-avg-label').textContent, r.querySelector('.trk-avg-val').textContent.trim()])));
-    assert.equal(await page.locator('.trk-week .trk-hint').innerText(), '3 days with entries');
+    assert.equal(await page.locator('.trk-week').count(), 1, 'three days inside one period make one week block');
+    assert.equal(await page.locator('.trk-week .trk-week-title').innerText(), 'Last 7 days');
+    assert.equal(await page.locator('.trk-week .trk-week-hint').innerText(), '3 days with entries');
     let avgs = await avgNow();
     assert.equal(avgs['Weight'], '79.5 kg');
     assert.equal(avgs['Steps'], '9,000');
@@ -1944,6 +1975,10 @@ cases.push({ id: 'coach-daily-tracker-high-day', file: 'coach.html', run: async 
     assert.equal(await page.locator('#m-tracker-body .trk-badge.high').innerText(), 'HIGH');
     assert.equal(await page.locator('.trk-day-today .trk-badge').innerText(), 'HIGH');
     assert.equal(await page.locator('.trk-day-row').count(), 0, 'no older days in this fixture');
+    assert.equal(await page.locator('.trk-week').count(), 1, 'a single day makes one week block');
+    assert.equal(await page.locator('.trk-week .trk-week-title').innerText(), 'Last 7 days');
+    assert.equal(await page.locator('.trk-week .trk-week-hint').innerText(), '1 day with entries');
+    assert.match(await page.locator('.trk-week .trk-avg-card').innerText(), /12,000/);
   } });
 
 cases.push({ id: 'coach-macro-high-day-plan', file: 'coach.html', run: async page => {

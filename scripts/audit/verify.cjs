@@ -570,3 +570,55 @@ test('daily tracker rows merge food totals and average the last seven days', () 
  assert.equal(zeroFood.calories, 0, 'a logged zero-calorie day still counts as a food-log day');
  assert.equal(zeroFood.protein, 0);
 });
+
+test('daily tracker groups entries into seven-day weeks with their own averages', () => {
+ const ctx = context();
+ const today = '2026-12-27';
+ const checkins = [
+  { date: '2026-12-27', morningWeight: 70, steps: 7000, sleepHours: 8 },
+  { date: '2026-12-21', morningWeight: 71, steps: 3000, sleepHours: 6 },
+  { date: '2026-12-20', morningWeight: 72, steps: 1000, sleepHours: 5 },
+  { date: '2026-12-14', morningWeight: 73, steps: 2000, sleepHours: 7 },
+  { date: '2026-12-13', morningWeight: 74, steps: 500 },
+  { date: '2026-11-30', morningWeight: 75, steps: 9000, sleepHours: 4 },
+  { date: '2026-11-20', steps: 100 }
+ ];
+ const meals = [
+  { date: '2026-12-27', calories: 2000, protein_g: 150 },
+  { date: '2026-12-21', calories: 2500, protein_g: 180 },
+  { date: '2026-12-14', calories: 1500, protein_g: 120 }
+ ];
+ const rows = ctx.dailyTrackerRows(checkins, meals, today);
+ const weeks = ctx.dailyTrackerWeeks(rows, today);
+ assert.deepEqual(Array.from(weeks, w => w.index), [0, 1, 2, 3, 5], 'empty seven-day stretches are left out');
+ assert.deepEqual(Array.from(weeks, w => [w.startDate, w.endDate, w.days]), [
+  ['2026-12-21', '2026-12-27', 2],
+  ['2026-12-14', '2026-12-20', 2],
+  ['2026-12-07', '2026-12-13', 1],
+  ['2026-11-30', '2026-12-06', 1],
+  ['2026-11-16', '2026-11-22', 1]
+ ]);
+ assert.deepEqual(Array.from(weeks[0].rows, r => r.date), ['2026-12-27', '2026-12-21'], 'a block boundary stays in its own week');
+ const first = JSON.parse(JSON.stringify(weeks[0].average));
+ const top = JSON.parse(JSON.stringify(ctx.dailyWeeklyAverages(rows, today)));
+ assert.deepEqual(first, top, 'the newest block matches the rolling 7-day average');
+ assert.equal(first.morningWeight, 70.5);
+ assert.equal(first.steps, 5000);
+ assert.equal(first.sleepHours, 7);
+ assert.equal(first.calories, 2250, 'food averages include only days with food logs inside that week');
+ assert.equal(first.protein, 165);
+ const second = weeks[1].average;
+ assert.equal(second.morningWeight, 72.5); assert.equal(second.steps, 1500); assert.equal(second.sleepHours, 6);
+ assert.equal(second.calories, 1500, 'each week averages its own food days'); assert.equal(second.protein, 120);
+ const third = weeks[2].average;
+ assert.equal(third.steps, 500); assert.equal(third.sleepHours, null); assert.equal(third.calories, null, 'a week with no food logs shows no food average');
+ const fourth = weeks[3].average;
+ assert.equal(fourth.steps, 9000); assert.equal(fourth.sleepHours, 4); assert.equal(fourth.morningWeight, 75);
+ const last = weeks[4].average;
+ assert.equal(last.steps, 100); assert.equal(last.morningWeight, null);
+ assert.equal(weeks[4].startDate, '2026-11-16');
+ assert.deepEqual(Array.from(ctx.dailyTrackerWeeks([], today)), []);
+ assert.deepEqual(Array.from(ctx.dailyTrackerWeeks(rows, 'invalid')), []);
+ const withBad = rows.concat([{ date: 'not-a-date', steps: 999 }]);
+ assert.equal(ctx.dailyTrackerWeeks(withBad, today).length, 5, 'rows with invalid dates are ignored');
+});
