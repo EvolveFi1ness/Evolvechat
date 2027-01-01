@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=20"></script>
+ <script src="shared.js?v=21"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -5901,6 +5901,9 @@ img, video, iframe { max-width: 100%; }
  <link rel="icon" type="image/png" href="icons/icon-192.png">
  <link rel="manifest" href="manifest-client.json">
  <link rel="stylesheet" href="app-ui.css?v=29">
+ <style>
+  #nutr-daily-checkin .ci-macro-input::placeholder { color: var(--text2) !important; opacity: 1 !important; }
+ </style>
 </head>
  <body>
 
@@ -6674,23 +6677,24 @@ img, video, iframe { max-width: 100%; }
      </div>
     </div>
     <div id="ci-details">
-    <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:8px;">FROM YOUR FOOD LOG</div>
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;">
-     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
-      <div id="nutr-checkin-cal" style="font-size:17px;font-weight:800;color:var(--text);">0</div>
-      <div class="ev-text-xs" style="color:var(--text3);">kcal</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:4px;">CALORIES &amp; MACROS</div>
+    <div id="ci-macros-help" style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">Type your own totals, or leave a field blank to use your food log.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px;">
+     <div>
+      <label for="ci-calories" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Calories (kcal)</label>
+      <input id="ci-calories" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="20000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
      </div>
-     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
-      <div id="nutr-checkin-p" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
-      <div class="ev-text-xs" style="color:var(--text3);">Protein</div>
+     <div>
+      <label for="ci-protein" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Protein (g)</label>
+      <input id="ci-protein" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
      </div>
-     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
-      <div id="nutr-checkin-c" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
-      <div class="ev-text-xs" style="color:var(--text3);">Carbs</div>
+     <div>
+      <label for="ci-carbs" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Carbs (g)</label>
+      <input id="ci-carbs" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
      </div>
-     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center;">
-      <div id="nutr-checkin-f" style="font-size:17px;font-weight:800;color:var(--text);">0g</div>
-      <div class="ev-text-xs" style="color:var(--text3);">Fat</div>
+     <div>
+      <label for="ci-fat" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Fat (g)</label>
+      <input id="ci-fat" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="1000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
      </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
@@ -6726,7 +6730,7 @@ img, video, iframe { max-width: 100%; }
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
      <button type="button" id="ci-save-btn" onclick="saveDailyCheckin()" style="background:var(--gold);color:#fff;border:none;border-radius:100px;padding:12px 22px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Save check-in</button>
      <button type="button" id="ci-cancel-btn" onclick="cancelDailyCheckinEdit()" style="display:none;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:100px;padding:12px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Cancel</button>
-     <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros are read-only and update from your food log. Added salt is what you added yourself, separate from food sodium.</span>
+     <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros: type your own totals, or leave blank to use your food log. Added salt is separate from food sodium.</span>
     </div>
     </div>
    </div>
@@ -13865,10 +13869,6 @@ function renderDailyCheckin() {
  const totals = nutrGetDayTotals(dateKey);
  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
 
- setTxt('nutr-checkin-cal', totals.cal);
- setTxt('nutr-checkin-p', totals.p + 'g');
- setTxt('nutr-checkin-c', totals.c + 'g');
- setTxt('nutr-checkin-f', totals.f + 'g');
  setTxt('nutr-checkin-sub', activeType + ' · ' + nutrFormatDate(nutrCurrentDate));
 
  let savedLabel = 'Not saved yet';
@@ -13894,8 +13894,13 @@ function renderDailyCheckin() {
  setPh('ci-sleep', targets.sleepGoal ? 'Goal ' + targets.sleepGoal + ' h' : 'Hours');
  setPh('ci-water', targets.waterGoal ? 'Goal ' + targets.waterGoal + ' L' : 'Liters');
  setPh('ci-salt', targets.saltGoal ? 'Goal ' + targets.saltGoal + ' g' : 'Grams');
+ const logPh = v => 'Log: ' + Math.round(Number(v) || 0).toLocaleString('en-US');
+ setPh('ci-calories', logPh(totals.cal));
+ setPh('ci-protein', logPh(totals.p));
+ setPh('ci-carbs', logPh(totals.c));
+ setPh('ci-fat', logPh(totals.f));
 
- ['ci-weight', 'ci-steps', 'ci-cardio', 'ci-sleep', 'ci-water', 'ci-salt', 'ci-notes'].forEach(id => {
+ ['ci-calories', 'ci-protein', 'ci-carbs', 'ci-fat', 'ci-weight', 'ci-steps', 'ci-cardio', 'ci-sleep', 'ci-water', 'ci-salt', 'ci-notes'].forEach(id => {
   const e = document.getElementById(id);
   if (!e) return;
   e.disabled = !isEditing;
@@ -13921,6 +13926,10 @@ function renderDailyCheckin() {
  if (!fill) return;
  const src = entry || {};
  const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === undefined || v === null) ? '' : v; };
+ setVal('ci-calories', src.calories);
+ setVal('ci-protein', src.protein);
+ setVal('ci-carbs', src.carbs);
+ setVal('ci-fat', src.fat);
  setVal('ci-weight', src.morningWeight);
  setVal('ci-steps', src.steps);
  setVal('ci-cardio', src.cardioMinutes);
@@ -13941,6 +13950,10 @@ async function saveDailyCheckin() {
   date: dateKey,
   dayType: nutrActiveDayType(),
   weightUnit: _nutrCheckinWeightUnit(),
+  calories: val('ci-calories'),
+  protein: val('ci-protein'),
+  carbs: val('ci-carbs'),
+  fat: val('ci-fat'),
   morningWeight: val('ci-weight'),
   steps: val('ci-steps'),
   cardioMinutes: val('ci-cardio'),

@@ -1556,6 +1556,121 @@ const cases = [
     assert.equal(await page.evaluate(() => todayWorkout.name), 'QA new session');
     assert.equal(await page.locator('.weight-input').first().inputValue(), '30');
     assert.equal(await page.locator('.reps-input').first().inputValue(), '12');
+  } },
+  { id: 'client-daily-checkin-manual-macros', file: 'index.html', run: async page => {
+    await page.evaluate(() => {
+      window.__checkinData = null;
+      window.__get = async path => {
+        if (path === '/members/qa-client/dailyCheckins/2027-01-01') {
+          return window.__checkinData
+            ? { exists: true, data: () => window.__checkinData, docs: [] }
+            : { exists: false, data: () => ({}), empty: true, docs: [], forEach() {} };
+        }
+        if (path === '/members/qa-client/dailyCheckins') {
+          return window.__checkinData
+            ? { empty: false, docs: [{ id: '2027-01-01', data: () => window.__checkinData }], forEach() {} }
+            : { empty: true, docs: [], forEach() {} };
+        }
+        if (path === '/members/qa-client/mealLogs') {
+          return { empty: false, docs: [{ id: 'qa-food', data: () => ({
+            date: '2027-01-01', mealSlot: 'Meal 1', food_name: 'QA food-log meal',
+            calories: 1000, protein: 80, carbs: 100, fats: 30, sodium_mg: 1200
+          }) }] };
+        }
+        return { empty: true, docs: [], exists: false, forEach() {} };
+      };
+      firebase.auth().currentUser = { uid: 'qa-client' };
+      currentUid = 'qa-client';
+      nutrCurrentDate = new Date('2027-01-01T12:00:00+08:00');
+      showScreen('screen-home');
+      setTab('progress');
+    });
+    await page.waitForFunction(() => (document.getElementById('ci-calories')?.placeholder || '').includes('1,000'));
+    await page.evaluate(() => { if (document.getElementById('pose-guide-overlay')?.classList.contains('open')) closePoseGuide(); });
+    assert.equal(await page.getByText('FROM YOUR FOOD LOG', { exact: true }).count(), 0);
+    const cal = page.locator('#ci-calories');
+    assert.equal(await cal.isEditable(), true, 'calories can be typed');
+    assert.equal(await cal.getAttribute('readonly'), null);
+    assert.equal(await cal.inputValue(), '', 'blank manual field leaves the food log in use');
+    assert.match(await cal.getAttribute('placeholder'), /Log: 1,000/);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(output, `${phase}-client-daily-checkin-manual-form-${page.viewportSize().width}.png`) });
+    await cal.fill('2100');
+    await page.locator('#ci-protein').fill('150');
+    await page.locator('#ci-carbs').fill('240');
+    await page.locator('#ci-fat').fill('70');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => window.__writes.some(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01'));
+    const saved = await page.evaluate(() => window.__writes.find(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').data);
+    assert.deepEqual([saved.calories, saved.protein, saved.carbs, saved.fat], [2100, 150, 240, 70]);
+    assert.equal(saved.steps, undefined, 'blank non-macro fields stay blank');
+    await page.evaluate(async saved => {
+      window.__checkinData = saved;
+      nutrCheckins = {};
+      _nutrCheckinRenderedKey = null;
+      _nutrCheckinEditing = false;
+      await Promise.all([
+        nutrLoadCheckin('qa-client', '2027-01-01'),
+        nutrLoadCheckinHistory('qa-client', true),
+        nutrLoadDayLogs('qa-client', '2027-01-01')
+      ]);
+      renderDailyCheckin();
+    }, saved);
+    assert.equal(await cal.inputValue(), '2100', 'saved manual calories reload');
+    await page.locator('#ci-edit-btn').click();
+    assert.equal(await page.locator('#ci-protein').inputValue(), '150');
+    assert.equal(await page.locator('#ci-carbs').inputValue(), '240');
+    assert.equal(await page.locator('#ci-fat').inputValue(), '70');
+    for (const id of ['ci-calories', 'ci-protein', 'ci-carbs', 'ci-fat']) await page.locator('#' + id).fill('');
+    await page.locator('#ci-steps').fill('8000');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => window.__writes.filter(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').length === 2);
+    const fallback = await page.evaluate(() => window.__writes.filter(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').pop().data);
+    assert.equal(fallback.steps, 8000);
+    assert.deepEqual([fallback.calories, fallback.protein, fallback.carbs, fallback.fat], [undefined, undefined, undefined, undefined], 'clearing manual values falls back to the food log');
+    await page.evaluate(async saved => {
+      window.__checkinData = saved;
+      nutrCheckins = {};
+      _nutrCheckinRenderedKey = null;
+      _nutrCheckinEditing = false;
+      await Promise.all([
+        nutrLoadCheckin('qa-client', '2027-01-01'),
+        nutrLoadDayLogs('qa-client', '2027-01-01')
+      ]);
+      renderDailyCheckin();
+    }, fallback);
+    assert.equal(await cal.inputValue(), '', 'blank manual calories use food log fallback after reload');
+    assert.match(await page.locator('#ci-protein').getAttribute('placeholder'), /Log: 80/);
+    assert.match(await page.locator('#ci-carbs').getAttribute('placeholder'), /Log: 100/);
+    assert.match(await page.locator('#ci-fat').getAttribute('placeholder'), /Log: 30/);
+  } },
+  { id: 'coach-daily-tracker-shows-manual-macros', file: 'coach.html', run: async page => {
+    await coach(page);
+    await page.evaluate(async () => {
+      window.__get = async path => {
+        if (path.endsWith('/dailyCheckins')) return { empty: false, docs: [
+          { id: '2027-01-01', data: () => ({ date: '2027-01-01', dayType: 'Training Day', steps: 9000, calories: 2100, protein: 150, carbs: 240, fat: 70 }) },
+          { id: '2026-12-31', data: () => ({ date: '2026-12-31', dayType: 'Training Day', steps: 7000 }) }
+        ] };
+        if (path.endsWith('/nutritionPlans')) return { empty: true, docs: [] };
+        if (path.endsWith('/mealLogs')) return { empty: false, docs: [
+          { id: 'qa-food', data: () => ({ date: '2026-12-31', calories: 1800, protein: 120, carbs: 200, fats: 60 }) }
+        ] };
+        return { empty: true, docs: [], exists: false, forEach() {} };
+      };
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      await openClientModal('qa-client');
+      switchModalTab('tracker');
+    });
+    await page.waitForFunction(() => document.querySelector('.trk-day-today'));
+    const today = page.locator('.trk-day-today');
+    assert.match(await today.innerText(), /2,100/, 'manual calories appear for today');
+    assert.match(await today.innerText(), /150/, 'manual protein appears for today');
+    assert.match(await today.innerText(), /entered manually/i, 'coach can tell macros were entered manually');
+    const avg = page.locator('.trk-week-avg').first();
+    assert.match(await avg.innerText(), /1,950/, 'weekly calories average combines manual and food-log days');
+    assert.match(await avg.innerText(), /135/, 'weekly protein average combines manual and food-log days');
+    assert.match(await page.locator('#m-tracker-body').innerText(), /1,800/, 'food-log-only day still appears');
   } }
 ];
 

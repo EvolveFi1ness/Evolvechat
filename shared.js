@@ -389,7 +389,11 @@ const DAILY_CHECKIN_FIELDS = [
  { key: 'cardioMinutes', label: 'Cardio minutes', min: 0, max: 1440, decimals: 0 },
  { key: 'sleepHours', label: 'Sleep hours', min: 0, max: 24, decimals: 1 },
  { key: 'waterLiters', label: 'Water liters', min: 0, max: 20, decimals: 1 },
- { key: 'addedSaltG', label: 'Added salt grams', min: 0, max: 100, decimals: 1 }
+ { key: 'addedSaltG', label: 'Added salt grams', min: 0, max: 100, decimals: 1 },
+ { key: 'calories', label: 'Calories', min: 0, max: 20000, decimals: 0 },
+ { key: 'protein', label: 'Protein', min: 0, max: 2000, decimals: 0 },
+ { key: 'carbs', label: 'Carbs', min: 0, max: 2000, decimals: 0 },
+ { key: 'fat', label: 'Fat', min: 0, max: 1000, decimals: 0 }
 ];
 
 function _dailyNum(value) {
@@ -529,19 +533,19 @@ function _dailyShiftDate(dateKey, days) {
 }
 
 // Rolling seven-day averages (today plus the six days before it). Metrics a
-// client did not fill in stay null and are left out of that average. Food
-// totals are averaged only over days that actually have food-log entries, so
-// a check-in-only day never pulls the calorie or macro average toward zero.
+// client did not fill in stay null and are left out of that average. Macro
+// totals are averaged only over days that have food-log entries or manually
+// entered macros, so a check-in-only day never pulls the average toward zero.
 function dailyWeeklyAverages(entries, todayKey) {
  const end = dailyCheckinDate(todayKey);
  if (!end) return null;
  const start = _dailyShiftDate(end, -6);
  const rows = (Array.isArray(entries) ? entries : []).filter(r => r && dailyCheckinDate(r.date) && r.date >= start && r.date <= end);
  const result = { days: rows.length, startDate: start, endDate: end, morningWeight: null, weightUnit: 'kg' };
- for (const [key, decimals, foodOnly] of DAILY_AVERAGE_METRICS) {
+ for (const [key, decimals, macroOnly] of DAILY_AVERAGE_METRICS) {
   let sum = 0, n = 0;
   rows.forEach(r => {
-   if (foodOnly && r.hasFoodLog !== true) return;
+   if (macroOnly && r.hasFoodLog !== true && r.hasManualMacros !== true) return;
    if (typeof r[key] === 'number' && Number.isFinite(r[key])) { sum += r[key]; n++; }
   });
   const factor = Math.pow(10, decimals);
@@ -560,7 +564,8 @@ function dailyWeeklyAverages(entries, todayKey) {
 }
 
 // Merge check-ins and food-log entries into one row per calendar day,
-// newest first. Food totals always come from the food log.
+// newest first. Manual macros on a check-in override the food log field by
+// field; any macro left blank on the check-in still comes from the food log.
 function dailyTrackerRows(checkins, mealEntries, todayKey) {
  const byDate = {};
  const ensure = date => {
@@ -568,7 +573,8 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
    date, dayType: '', weightUnit: 'kg', morningWeight: null, steps: null, cardioMinutes: null,
    sleepHours: null, waterLiters: null, addedSaltG: null, notes: '', checkedIn: false,
    editedAtMs: null, editCount: 0, editedFields: [],
-   hasFoodLog: false, calories: 0, protein: 0, carbs: 0, fat: 0, sodiumMg: 0
+   hasFoodLog: false, hasManualMacros: false, manualMacroFields: [],
+   calories: null, protein: null, carbs: null, fat: null, sodiumMg: 0
   };
   return byDate[date];
  };
@@ -583,6 +589,14 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   ['morningWeight', 'steps', 'cardioMinutes', 'sleepHours', 'waterLiters', 'addedSaltG'].forEach(key => {
    const n = _dailyNum(entry[key]);
    if (n !== null && Number.isFinite(n)) row[key] = n;
+  });
+  ['calories', 'protein', 'carbs', 'fat'].forEach(key => {
+   const n = _dailyNum(entry[key]);
+   if (n !== null && Number.isFinite(n)) {
+    row[key] = n;
+    row.hasManualMacros = true;
+    if (!row.manualMacroFields.includes(key)) row.manualMacroFields.push(key);
+   }
   });
   if (typeof entry.notes === 'string') row.notes = entry.notes;
   const createdMs = dailyTimestampMs(entry.createdAt);
@@ -605,7 +619,10 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   const totals = dailyFoodTotals(mealsByDate[date]);
   const row = ensure(date);
   row.hasFoodLog = true;
-  row.calories = totals.calories; row.protein = totals.protein; row.carbs = totals.carbs; row.fat = totals.fat; row.sodiumMg = totals.sodiumMg;
+  ['calories', 'protein', 'carbs', 'fat'].forEach(key => {
+   if (!row.manualMacroFields.includes(key)) row[key] = totals[key];
+  });
+  row.sodiumMg = totals.sodiumMg;
  });
  return Object.keys(byDate).sort().reverse().map(date => byDate[date]);
 }

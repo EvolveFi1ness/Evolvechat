@@ -417,3 +417,68 @@ test('photo schedule reconciles real uploads without hiding missed cycles', () =
   execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: timezone } });
  }
 });
+
+test('daily check-in accepts manual calories and macros and omits blank fields', () => {
+ const ctx = context();
+ const manual = ctx.buildDailyCheckin({
+  date: '2026-11-17', calories: '2100', protein: '150', carbs: '240', fat: '70'
+ });
+ assert.equal(manual.ok, true);
+ assert.deepEqual(JSON.parse(JSON.stringify(manual.data)), {
+  date: '2026-11-17', dayType: '', calories: 2100, protein: 150, carbs: 240, fat: 70
+ });
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', calories: '-1' }).ok, false);
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', protein: 'abc' }).ok, false);
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', steps: '8000', calories: '', protein: '' }).ok, true);
+ const logOnly = ctx.buildDailyCheckin({ date: '2026-11-17', steps: '8000', calories: '', protein: '' });
+ assert.deepEqual(JSON.parse(JSON.stringify(logOnly.data)), { date: '2026-11-17', dayType: '', steps: 8000 });
+});
+
+test('daily tracker lets manual macros override food logs field by field', () => {
+ const ctx = context();
+ const rows = ctx.dailyTrackerRows([
+  { date: '2026-11-17', calories: 2100, protein: 150, carbs: 240, fat: 70, sleepHours: 7 },
+  { date: '2026-11-16', calories: 1900 },
+  { date: '2026-11-15', steps: 5000 }
+ ], [
+  { date: '2026-11-17', calories: 500, protein: 20, carbs: 60, fats: 10, sodium: 800 },
+  { date: '2026-11-16', calories: 800, protein: 40, carbs: 80, fats: 20, sodium: 600 },
+  { date: '2026-11-15', calories: 1000, protein: 50, carbs: 100, fats: 30, sodium: 500 }
+ ], '2026-11-17');
+ const full = rows.find(r => r.date === '2026-11-17');
+ assert.equal(full.hasManualMacros, true);
+ assert.equal(full.hasFoodLog, true);
+ assert.deepEqual([full.calories, full.protein, full.carbs, full.fat], [2100, 150, 240, 70]);
+ const partial = rows.find(r => r.date === '2026-11-16');
+ assert.equal(partial.hasManualMacros, true);
+ assert.deepEqual([partial.calories, partial.protein, partial.carbs, partial.fat], [1900, 40, 80, 20]);
+ const logOnly = rows.find(r => r.date === '2026-11-15');
+ assert.equal(logOnly.hasManualMacros, false);
+ assert.deepEqual([logOnly.calories, logOnly.protein, logOnly.carbs, logOnly.fat], [1000, 50, 100, 30]);
+});
+
+test('weekly macro averages include manual check-in days without food logs', () => {
+ const ctx = context();
+ const rows = ctx.dailyTrackerRows([
+  { date: '2026-11-17', calories: 2100, protein: 150, carbs: 240, fat: 70 },
+  { date: '2026-11-16', steps: 9000 }
+ ], [
+  { date: '2026-11-15', calories: 1800, protein: 120, carbs: 200, fats: 60 }
+ ], '2026-11-17');
+ const avg = ctx.dailyWeeklyAverages(rows, '2026-11-17');
+ assert.equal(avg.days, 3);
+ assert.equal(avg.calories, 1950);
+ assert.equal(avg.protein, 135);
+ assert.equal(avg.carbs, 220);
+ assert.equal(avg.fat, 65);
+ const partialRows = ctx.dailyTrackerRows([{ date: '2026-11-17', calories: 1500 }], [], '2026-11-17');
+ assert.equal(partialRows[0].calories, 1500);
+ assert.equal(partialRows[0].protein, null, 'missing manual macros stay blank, not zero');
+ assert.equal(partialRows[0].carbs, null);
+ assert.equal(partialRows[0].fat, null);
+ const partialAvg = ctx.dailyWeeklyAverages(partialRows, '2026-11-17');
+ assert.equal(partialAvg.calories, 1500);
+ assert.equal(partialAvg.protein, null, 'missing manual macros do not pull averages toward zero');
+ assert.equal(partialAvg.carbs, null);
+ assert.equal(partialAvg.fat, null);
+});
