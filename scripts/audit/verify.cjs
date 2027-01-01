@@ -28,6 +28,9 @@ function context(values = {}) {
   return ctx;
 }
 function load(ctx, file, ...names) { names.forEach(name => vm.runInContext(functionSource(file, name), ctx)); }
+function runScript(script, env = {}) {
+  return execFileSync(process.execPath, [], { input: script, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+}
 
 test('all inline scripts and project JavaScript pass node --check', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'evolve-check-'));
@@ -203,7 +206,7 @@ test('client text cannot break out of an HTML attribute', () => {
 
 test('photo due dates keep their local calendar day in UTC+8', () => {
   const script = shared + '\nif (localDateKey(new Date(2026, 9, 26)) !== "2026-10-26") process.exit(1);';
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Singapore' } });
+  runScript(script, { TZ: 'Asia/Singapore' });
   const ctx = context({ phIsoDate: () => '2026-10-26' });
   load(ctx, 'index.html', '_computeNextDue');
   const next = ctx._computeNextDue(1);
@@ -215,7 +218,7 @@ test('coach week keys start on the local Monday in UTC+8', () => {
   const script = shared + '\n' + functionSource('coach.html', 'isoKeyForPeriod')
     + '\nif (isoKeyForPeriod({ isoDate: "2026-11-25" }, "week") !== "2026-11-23") process.exit(1);'
     + '\nif (localDateKey(new Date("2026-11-23T23:30:00Z")) !== "2026-11-24") process.exit(2);';
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Manila' } });
+  runScript(script, { TZ: 'Asia/Manila' });
 });
 
 test('nutrition reads deduplicate by account and date without dropping a new day', async () => {
@@ -414,7 +417,7 @@ test('photo schedule reconciles real uploads without hiding missed cycles', () =
  assert.equal(ctx.firstPhotoScheduleDue(3, '2026-11-17'), '2026-12-02');
  for (const timezone of ['UTC', 'America/Los_Angeles', 'Asia/Manila']) {
   const script = shared + `\nconst s = photoScheduleStatus(${JSON.stringify(member)}, '2026-11-16', photoScheduleDate(new Date('2026-11-16T16:05:00Z'))); if (s.nextDue !== '2026-11-25' || s.daysLate !== 0) process.exit(1);`;
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: timezone } });
+  runScript(script, { TZ: timezone });
  }
 });
 
@@ -481,4 +484,35 @@ test('weekly macro averages include manual check-in days without food logs', () 
  assert.equal(partialAvg.protein, null, 'missing manual macros do not pull averages toward zero');
  assert.equal(partialAvg.carbs, null);
  assert.equal(partialAvg.fat, null);
+});
+
+test('portal update content is role-specific, plain, and remembered per version', () => {
+ const ctx = context();
+ const client = ctx.portalUpdateContent('client');
+ const coach = ctx.portalUpdateContent('coach');
+ assert.ok(client && coach, 'both roles have update content');
+ assert.match(client.title, /what's new/i);
+ assert.match(coach.title, /what's new/i);
+ assert.ok(client.items.some(item => /calories and macros/i.test(item.title) && /Daily Check-in/.test(item.body) && /food log/i.test(item.body)), 'clients are told they can type their own calories and macros');
+ assert.ok(coach.items.some(item => /Daily Tracker/i.test(item.title) && /7-day averages/i.test(item.body)), 'coaches are told about the Daily Tracker');
+ assert.ok(coach.items.some(item => /manually/i.test(item.body)), 'coaches are told manual entries are marked');
+ assert.doesNotMatch(JSON.stringify({ client, coach }), /[\u2013\u2014]/, 'update copy uses plain punctuation');
+ assert.equal(ctx.portalUpdateContent('unknown'), null, 'unknown roles get no popup');
+ const store = {
+  value: {},
+  getItem(key) { return Object.prototype.hasOwnProperty.call(this.value, key) ? this.value[key] : null; },
+  setItem(key, value) { this.value[key] = value; }
+ };
+ assert.equal(ctx.portalUpdateSeen('client', store), false, 'fresh browsers see the update');
+ ctx.markPortalUpdateSeen('client', store);
+ assert.equal(ctx.portalUpdateSeen('client', store), true, 'dismissing remembers the current update');
+ assert.equal(ctx.portalUpdateSeen('coach', store), false, 'dismissing the client update does not hide the coach update');
+ ctx.markPortalUpdateSeen('coach', store);
+ assert.equal(ctx.portalUpdateSeen('coach', store), true);
+ store.value = {};
+ store.value['evolve_portal_update_seen:client'] = '2026-12-01';
+ assert.equal(ctx.portalUpdateSeen('client', store), false, 'a new update shows again after the version changes');
+ const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+ assert.equal(ctx.portalUpdateSeen('client', blocked), false, 'blocked storage does not hide the update or crash');
+ ctx.markPortalUpdateSeen('client', blocked);
 });

@@ -167,6 +167,118 @@ function showConfirmDialog(opts) {
  });
 }
 
+const PORTAL_UPDATE_ID = '2027-01-01';
+const PORTAL_UPDATE_STORAGE_PREFIX = 'evolve_portal_update_seen';
+const PORTAL_UPDATES = Object.freeze({
+ client: {
+  title: "What's new for you",
+  intro: 'Here is what changed in your portal.',
+  items: [
+   { title: 'Type your own calories and macros', body: 'In Daily Check-in, enter your own totals. Leave a field blank and your food log still fills it in.' },
+   { title: 'Workout focus mode', body: 'Fold each exercise, use the plus and minus buttons for sets, and see what you lifted last time.' },
+   { title: 'Check-in history', body: 'Open Progress to see your daily check-in and past entries.' }
+  ]
+ },
+ coach: {
+  title: "What's new for coaches",
+  intro: 'Here is what changed in your portal.',
+  items: [
+   { title: 'Daily Tracker', body: "Open a client's Daily Tracker to see check-ins, targets, and 7-day averages." },
+   { title: 'Manual entries are marked', body: 'When a client types calories or macros, the tracker shows the values were entered manually.' },
+   { title: 'Faster food editing', body: 'Tap an assigned food to change the amount or remove it.' }
+  ]
+ }
+});
+let _portalUpdateOpen = false;
+
+function portalUpdateContent(role) {
+ const update = PORTAL_UPDATES[role];
+ if (!update) return null;
+ return {
+  title: update.title,
+  intro: update.intro,
+  items: update.items.map(item => ({ title: item.title, body: item.body }))
+ };
+}
+
+function _portalUpdateStorageKey(role) {
+ return PORTAL_UPDATE_STORAGE_PREFIX + ':' + role;
+}
+
+function portalUpdateSeen(role, storage) {
+ if (!PORTAL_UPDATES[role]) return true;
+ try {
+  const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  return !!store && store.getItem(_portalUpdateStorageKey(role)) === PORTAL_UPDATE_ID;
+ } catch(e) { return false; }
+}
+
+function markPortalUpdateSeen(role, storage) {
+ if (!PORTAL_UPDATES[role]) return;
+ try {
+  const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  if (store) store.setItem(_portalUpdateStorageKey(role), PORTAL_UPDATE_ID);
+ } catch(e) {}
+}
+
+function maybeShowPortalUpdate(role) {
+ const content = portalUpdateContent(role);
+ if (!content || _portalUpdateOpen || portalUpdateSeen(role)) return false;
+ if (typeof document === 'undefined' || !document.body) return false;
+ const appVisible = document.body.classList.contains('app-ready') || !!document.querySelector('#screen-home.active');
+ if (!appVisible) return false;
+ let dialog = document.getElementById('portal-update-dialog');
+ if (!dialog) {
+  dialog = document.createElement('dialog');
+  dialog.id = 'portal-update-dialog';
+  dialog.className = 'ev-update';
+  dialog.setAttribute('aria-labelledby', 'portal-update-title');
+  dialog.setAttribute('aria-describedby', 'portal-update-intro');
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', event => {
+   if (event.key !== 'Tab') return;
+   const focusables = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+   if (!focusables.length) { event.preventDefault(); return; }
+   const first = focusables[0];
+   const last = focusables[focusables.length - 1];
+   const active = document.activeElement;
+   if (event.shiftKey && (active === first || !dialog.contains(active))) {
+    event.preventDefault();
+    last.focus();
+   } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+    event.preventDefault();
+    first.focus();
+   }
+  });
+  dialog.addEventListener('close', () => {
+   _portalUpdateOpen = false;
+   if (dialog.dataset.role) markPortalUpdateSeen(dialog.dataset.role);
+  });
+  document.body.appendChild(dialog);
+ }
+ dialog.dataset.role = role;
+ const items = content.items.map(item =>
+  '<li class="ev-update-item"><strong class="ev-update-item-title">' + escapeHtml(item.title) +
+  '</strong><span class="ev-update-item-body">' + escapeHtml(item.body) + '</span></li>'
+ ).join('');
+ dialog.innerHTML =
+  '<h2 id="portal-update-title" class="ev-update-title">' + escapeHtml(content.title) + '</h2>' +
+  '<p id="portal-update-intro" class="ev-update-intro">' + escapeHtml(content.intro) + '</p>' +
+  '<ul class="ev-update-list">' + items + '</ul>' +
+  '<div class="ev-update-actions"><button type="button" class="ev-update-dismiss">Got it</button></div>';
+ const dismiss = dialog.querySelector('.ev-update-dismiss');
+ dismiss.addEventListener('click', () => dialog.close());
+ const previousFocus = document.activeElement;
+ dialog.addEventListener('close', () => {
+  if (previousFocus && previousFocus.isConnected && previousFocus.getClientRects().length && typeof previousFocus.focus === 'function') previousFocus.focus();
+ }, { once: true });
+ _portalUpdateOpen = true;
+ if (typeof dialog.showModal === 'function') dialog.showModal();
+ else dialog.setAttribute('open', '');
+ dismiss.focus();
+ return true;
+}
+
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }

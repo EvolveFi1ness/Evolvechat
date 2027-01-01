@@ -1671,6 +1671,101 @@ const cases = [
     assert.match(await avg.innerText(), /1,950/, 'weekly calories average combines manual and food-log days');
     assert.match(await avg.innerText(), /135/, 'weekly protein average combines manual and food-log days');
     assert.match(await page.locator('#m-tracker-body').innerText(), /1,800/, 'food-log-only day still appears');
+  } },
+  { id: 'client-portal-update-popup', file: 'index.html', run: async page => {
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'popup waits for sign-in');
+    const login = async () => {
+      await page.locator('#login-email').fill('qa@example.test');
+      await page.locator('#login-password').fill('test-only-password');
+      await page.locator('#login-btn').click();
+    };
+    await page.evaluate(() => {
+      firebase.auth().signInWithEmailAndPassword = async () => {
+        const user = { uid: 'qa-client', email: 'qa@example.test' };
+        firebase.auth().currentUser = user;
+        return { user };
+      };
+      window.__get = async path => path === '/members/qa-client'
+        ? { exists: true, data: () => ({ firstName: 'QA', profileComplete: true, approvalStatus: 'approved', assignedWorkoutPlan: {} }) }
+        : { empty: true, docs: [], exists: false, forEach() {} };
+    });
+    await login();
+    const dialog = page.getByRole('dialog', { name: "What's new for you", exact: true });
+    await dialog.waitFor();
+    const copy = await dialog.innerText();
+    assert.match(copy, /calories and macros/i, 'clients see the new manual macro entry');
+    assert.match(copy, /Daily Check-in/, 'clients see where to use it');
+    assert.match(copy, /food log/i, 'clients know blank fields use the food log');
+    assert.match(copy, /focus mode/i, 'clients see the workout logging update');
+    assert.doesNotMatch(copy, /7-day averages/i, 'clients do not get coach-only notes');
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#portal-update-dialog .ev-update-dismiss')), true, 'Got it receives focus');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => !!document.activeElement.closest('#portal-update-dialog')), true, 'keyboard focus stays inside the popup');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.toggle('dark-mode', t === 'dark');
+        if (typeof applyDarkModeUI === 'function') applyDarkModeUI(t === 'dark');
+      }, theme);
+      assert.ok(await page.evaluate(() => {
+        const d = document.getElementById('portal-update-dialog');
+        const r = d.getBoundingClientRect();
+        return !d.open || (r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1);
+      }), 'popup fits inside the viewport in ' + theme + ' mode');
+      await page.screenshot({ path: path.join(output, `${phase}-client-portal-update-${page.viewportSize().width}-${theme}.png`), animations: 'disabled' });
+    }
+    await page.getByRole('button', { name: 'Got it', exact: true }).click();
+    await page.waitForFunction(() => !document.getElementById('portal-update-dialog')?.open);
+    assert.equal(await page.evaluate(() => portalUpdateSeen('client') && !portalUpdateSeen('coach')), true, 'dismissing stores the current update version for this role only');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      firebase.auth().signInWithEmailAndPassword = async () => {
+        const user = { uid: 'qa-client', email: 'qa@example.test' };
+        firebase.auth().currentUser = user;
+        return { user };
+      };
+      window.__get = async path => path === '/members/qa-client'
+        ? { exists: true, data: () => ({ firstName: 'QA', profileComplete: true, approvalStatus: 'approved', assignedWorkoutPlan: {} }) }
+        : { empty: true, docs: [], exists: false, forEach() {} };
+    });
+    await login();
+    await page.locator('#screen-home.active').waitFor();
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'a dismissed update stays hidden after reload and sign-in');
+  } },
+  { id: 'coach-portal-update-popup', file: 'coach.html', run: async page => {
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'popup waits for coach sign-in');
+    await page.evaluate(() => {
+      localStorage.removeItem('evolve_portal_update_seen:client');
+      localStorage.removeItem('evolve_portal_update_seen:coach');
+      firebase.auth().currentUser = { uid: 'qa-coach', email: 'coach@evolvechat-21d6f.app' };
+      bootApp();
+    });
+    const dialog = page.getByRole('dialog', { name: "What's new for coaches", exact: true });
+    await dialog.waitFor();
+    const copy = await dialog.innerText();
+    assert.match(copy, /Daily Tracker/i, 'coaches see the Daily Tracker update');
+    assert.match(copy, /7-day averages/i, 'coaches see what the tracker shows');
+    assert.match(copy, /manually/i, 'coaches see that client manual entries are marked');
+    assert.doesNotMatch(copy, /Enter your own calories/i, 'coaches do not get client-only instructions');
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#portal-update-dialog .ev-update-dismiss')), true, 'Got it receives focus');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.toggle('dark-mode', t === 'dark');
+        if (typeof applyDarkModeUI === 'function') applyDarkModeUI(t === 'dark');
+      }, theme);
+      assert.ok(await page.evaluate(() => {
+        const d = document.getElementById('portal-update-dialog');
+        const r = d.getBoundingClientRect();
+        return !d.open || (r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1);
+      }), 'popup fits inside the coach viewport in ' + theme + ' mode');
+      await page.screenshot({ path: path.join(output, `${phase}-coach-portal-update-${page.viewportSize().width}-${theme}.png`), animations: 'disabled' });
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('portal-update-dialog')?.open);
+    assert.equal(await page.evaluate(() => portalUpdateSeen('coach') && !portalUpdateSeen('client')), true, 'Escape dismisses and stores the current update version for coaches only');
+    assert.equal(await page.evaluate(() => maybeShowPortalUpdate('coach')), false, 'a dismissed update does not reopen in the same session');
   } }
 ];
 

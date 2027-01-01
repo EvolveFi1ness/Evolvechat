@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=21"></script>
+  <script src="shared.js?v=22"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -45,7 +45,7 @@
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://browser.sentry-cdn.com">
-  <link rel="stylesheet" href="design-tokens.css?v=17">
+  <link rel="stylesheet" href="design-tokens.css?v=18">
 
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -7909,6 +7909,7 @@ function bootApp() {
     checkFirestoreAccess();
     startCoachPresenceHeartbeat();
   }, 500);
+  maybeShowPortalUpdate('coach');
 }
 
 async function checkFirestoreAccess() {

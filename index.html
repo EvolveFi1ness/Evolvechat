@@ -7,7 +7,7 @@
  <link rel="preload" href="fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
  <link rel="preload" href="fonts/barlow-condensed-semibold.ttf" as="font" type="font/ttf" crossorigin>
  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
- <link rel="stylesheet" href="design-tokens.css?v=17">
+ <link rel="stylesheet" href="design-tokens.css?v=18">
 <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=21"></script>
+ <script src="shared.js?v=22"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -8101,7 +8101,11 @@ async function handleLogin() {
    if (!data.profileComplete) {
     db.collection('members').doc(currentUid).update({ profileComplete: true }).catch(() => {});
    }
-   loadHomeScreen(data);
+   loadHomeScreen(data).then(() => {
+    if (currentUid === cred.user.uid && auth.currentUser?.uid === cred.user.uid && document.querySelector('#screen-home.active')) {
+     maybeShowPortalUpdate('client');
+    }
+   });
   } else {
    // No member record (signup never finished) = no approval state; refresh signs these out too.
    await auth.signOut();
@@ -12253,6 +12257,9 @@ if (auth) auth.onAuthStateChanged(async user => {
      await loadHomeScreen(_cData);
      // Paint profile panel after loadHomeScreen finishes
      if (typeof refreshProfileDisplay === 'function') refreshProfileDisplay(_cData);
+     if (currentUid === user.uid && auth.currentUser?.uid === user.uid && document.querySelector('#screen-home.active')) {
+      maybeShowPortalUpdate('client');
+     }
      _usedCache = true;
     }
    }
@@ -12328,6 +12335,9 @@ if (auth) auth.onAuthStateChanged(async user => {
    await loadHomeScreen(data);
    // Paint profile panel after loadHomeScreen finishes (setTab inside it hides profile panel)
    if (typeof refreshProfileDisplay === 'function') refreshProfileDisplay(data);
+   if (currentUid === user.uid && auth.currentUser?.uid === user.uid && document.querySelector('#screen-home.active')) {
+    maybeShowPortalUpdate('client');
+   }
   } else {
    if (!_usedCache) {
     // Doc missing on refresh (not mid-signup) — redirect to auth to avoid blank state
