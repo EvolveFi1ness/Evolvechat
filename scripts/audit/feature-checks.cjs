@@ -1556,6 +1556,20 @@ const cases = [
     assert.equal(await page.evaluate(() => todayWorkout.name), 'QA new session');
     assert.equal(await page.locator('.weight-input').first().inputValue(), '30');
     assert.equal(await page.locator('.reps-input').first().inputValue(), '12');
+  } },
+  { id: 'client-nutrition-add-buttons-have-unique-names', file: 'index.html', run: async page => {
+    await client(page);
+    await page.evaluate(() => {
+      nutrAllMacroPlans = [{ dayType: '', planName: 'QA plan', calories: 2200, protein: 150, carbs: 265, fats: 60 }];
+      nutrFoodLogs[nutrDateKey(nutrCurrentDate)] = {};
+      renderNutritionTab();
+    });
+    const labels = await page.locator('#tab-nutrition-panel button[aria-label*="food to Meal"]').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')));
+    assert.equal(labels.length, 10, 'all five meal quick-add and meal-list buttons remain present');
+    assert.equal(new Set(labels).size, labels.length, 'each meal add button has a unique accessible name: ' + JSON.stringify(labels));
+    for (let meal = 1; meal <= 5; meal++) {
+      assert.equal(await page.getByRole('button', { name: `Add food to Meal ${meal}`, exact: true }).count(), 1, `one unambiguous Add food button for Meal ${meal}`);
+    }
   } }
 ];
 
