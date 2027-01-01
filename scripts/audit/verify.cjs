@@ -28,6 +28,9 @@ function context(values = {}) {
   return ctx;
 }
 function load(ctx, file, ...names) { names.forEach(name => vm.runInContext(functionSource(file, name), ctx)); }
+function runScript(script, env = {}) {
+  return execFileSync(process.execPath, [], { input: script, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+}
 
 test('all inline scripts and project JavaScript pass node --check', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'evolve-check-'));
@@ -203,7 +206,7 @@ test('client text cannot break out of an HTML attribute', () => {
 
 test('photo due dates keep their local calendar day in UTC+8', () => {
   const script = shared + '\nif (localDateKey(new Date(2026, 9, 26)) !== "2026-10-26") process.exit(1);';
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Singapore' } });
+  runScript(script, { TZ: 'Asia/Singapore' });
   const ctx = context({ phIsoDate: () => '2026-10-26' });
   load(ctx, 'index.html', '_computeNextDue');
   const next = ctx._computeNextDue(1);
@@ -215,7 +218,7 @@ test('coach week keys start on the local Monday in UTC+8', () => {
   const script = shared + '\n' + functionSource('coach.html', 'isoKeyForPeriod')
     + '\nif (isoKeyForPeriod({ isoDate: "2026-11-25" }, "week") !== "2026-11-23") process.exit(1);'
     + '\nif (localDateKey(new Date("2026-11-23T23:30:00Z")) !== "2026-11-24") process.exit(2);';
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: 'Asia/Manila' } });
+  runScript(script, { TZ: 'Asia/Manila' });
 });
 
 test('nutrition reads deduplicate by account and date without dropping a new day', async () => {
@@ -414,6 +417,102 @@ test('photo schedule reconciles real uploads without hiding missed cycles', () =
  assert.equal(ctx.firstPhotoScheduleDue(3, '2026-11-17'), '2026-12-02');
  for (const timezone of ['UTC', 'America/Los_Angeles', 'Asia/Manila']) {
   const script = shared + `\nconst s = photoScheduleStatus(${JSON.stringify(member)}, '2026-11-16', photoScheduleDate(new Date('2026-11-16T16:05:00Z'))); if (s.nextDue !== '2026-11-25' || s.daysLate !== 0) process.exit(1);`;
-  execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: timezone } });
+  runScript(script, { TZ: timezone });
  }
+});
+
+test('daily check-in accepts manual calories and macros and omits blank fields', () => {
+ const ctx = context();
+ const manual = ctx.buildDailyCheckin({
+  date: '2026-11-17', calories: '2100', protein: '150', carbs: '240', fat: '70'
+ });
+ assert.equal(manual.ok, true);
+ assert.deepEqual(JSON.parse(JSON.stringify(manual.data)), {
+  date: '2026-11-17', dayType: '', calories: 2100, protein: 150, carbs: 240, fat: 70
+ });
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', calories: '-1' }).ok, false);
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', protein: 'abc' }).ok, false);
+ assert.equal(ctx.buildDailyCheckin({ date: '2026-11-17', steps: '8000', calories: '', protein: '' }).ok, true);
+ const logOnly = ctx.buildDailyCheckin({ date: '2026-11-17', steps: '8000', calories: '', protein: '' });
+ assert.deepEqual(JSON.parse(JSON.stringify(logOnly.data)), { date: '2026-11-17', dayType: '', steps: 8000 });
+});
+
+test('daily tracker lets manual macros override food logs field by field', () => {
+ const ctx = context();
+ const rows = ctx.dailyTrackerRows([
+  { date: '2026-11-17', calories: 2100, protein: 150, carbs: 240, fat: 70, sleepHours: 7 },
+  { date: '2026-11-16', calories: 1900 },
+  { date: '2026-11-15', steps: 5000 }
+ ], [
+  { date: '2026-11-17', calories: 500, protein: 20, carbs: 60, fats: 10, sodium: 800 },
+  { date: '2026-11-16', calories: 800, protein: 40, carbs: 80, fats: 20, sodium: 600 },
+  { date: '2026-11-15', calories: 1000, protein: 50, carbs: 100, fats: 30, sodium: 500 }
+ ], '2026-11-17');
+ const full = rows.find(r => r.date === '2026-11-17');
+ assert.equal(full.hasManualMacros, true);
+ assert.equal(full.hasFoodLog, true);
+ assert.deepEqual([full.calories, full.protein, full.carbs, full.fat], [2100, 150, 240, 70]);
+ const partial = rows.find(r => r.date === '2026-11-16');
+ assert.equal(partial.hasManualMacros, true);
+ assert.deepEqual([partial.calories, partial.protein, partial.carbs, partial.fat], [1900, 40, 80, 20]);
+ const logOnly = rows.find(r => r.date === '2026-11-15');
+ assert.equal(logOnly.hasManualMacros, false);
+ assert.deepEqual([logOnly.calories, logOnly.protein, logOnly.carbs, logOnly.fat], [1000, 50, 100, 30]);
+});
+
+test('weekly macro averages include manual check-in days without food logs', () => {
+ const ctx = context();
+ const rows = ctx.dailyTrackerRows([
+  { date: '2026-11-17', calories: 2100, protein: 150, carbs: 240, fat: 70 },
+  { date: '2026-11-16', steps: 9000 }
+ ], [
+  { date: '2026-11-15', calories: 1800, protein: 120, carbs: 200, fats: 60 }
+ ], '2026-11-17');
+ const avg = ctx.dailyWeeklyAverages(rows, '2026-11-17');
+ assert.equal(avg.days, 3);
+ assert.equal(avg.calories, 1950);
+ assert.equal(avg.protein, 135);
+ assert.equal(avg.carbs, 220);
+ assert.equal(avg.fat, 65);
+ const partialRows = ctx.dailyTrackerRows([{ date: '2026-11-17', calories: 1500 }], [], '2026-11-17');
+ assert.equal(partialRows[0].calories, 1500);
+ assert.equal(partialRows[0].protein, null, 'missing manual macros stay blank, not zero');
+ assert.equal(partialRows[0].carbs, null);
+ assert.equal(partialRows[0].fat, null);
+ const partialAvg = ctx.dailyWeeklyAverages(partialRows, '2026-11-17');
+ assert.equal(partialAvg.calories, 1500);
+ assert.equal(partialAvg.protein, null, 'missing manual macros do not pull averages toward zero');
+ assert.equal(partialAvg.carbs, null);
+ assert.equal(partialAvg.fat, null);
+});
+
+test('portal update content is role-specific, plain, and remembered per version', () => {
+ const ctx = context();
+ const client = ctx.portalUpdateContent('client');
+ const coach = ctx.portalUpdateContent('coach');
+ assert.ok(client && coach, 'both roles have update content');
+ assert.match(client.title, /what's new/i);
+ assert.match(coach.title, /what's new/i);
+ assert.ok(client.items.some(item => /calories and macros/i.test(item.title) && /Daily Check-in/.test(item.body) && /food log/i.test(item.body)), 'clients are told they can type their own calories and macros');
+ assert.ok(coach.items.some(item => /Daily Tracker/i.test(item.title) && /7-day averages/i.test(item.body)), 'coaches are told about the Daily Tracker');
+ assert.ok(coach.items.some(item => /manually/i.test(item.body)), 'coaches are told manual entries are marked');
+ assert.doesNotMatch(JSON.stringify({ client, coach }), /[\u2013\u2014]/, 'update copy uses plain punctuation');
+ assert.equal(ctx.portalUpdateContent('unknown'), null, 'unknown roles get no popup');
+ const store = {
+  value: {},
+  getItem(key) { return Object.prototype.hasOwnProperty.call(this.value, key) ? this.value[key] : null; },
+  setItem(key, value) { this.value[key] = value; }
+ };
+ assert.equal(ctx.portalUpdateSeen('client', store), false, 'fresh browsers see the update');
+ ctx.markPortalUpdateSeen('client', store);
+ assert.equal(ctx.portalUpdateSeen('client', store), true, 'dismissing remembers the current update');
+ assert.equal(ctx.portalUpdateSeen('coach', store), false, 'dismissing the client update does not hide the coach update');
+ ctx.markPortalUpdateSeen('coach', store);
+ assert.equal(ctx.portalUpdateSeen('coach', store), true);
+ store.value = {};
+ store.value['evolve_portal_update_seen:client'] = '2026-12-01';
+ assert.equal(ctx.portalUpdateSeen('client', store), false, 'a new update shows again after the version changes');
+ const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+ assert.equal(ctx.portalUpdateSeen('client', blocked), false, 'blocked storage does not hide the update or crash');
+ ctx.markPortalUpdateSeen('client', blocked);
 });

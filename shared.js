@@ -167,6 +167,118 @@ function showConfirmDialog(opts) {
  });
 }
 
+const PORTAL_UPDATE_ID = '2027-01-01';
+const PORTAL_UPDATE_STORAGE_PREFIX = 'evolve_portal_update_seen';
+const PORTAL_UPDATES = Object.freeze({
+ client: {
+  title: "What's new for you",
+  intro: 'Here is what changed in your portal.',
+  items: [
+   { title: 'Type your own calories and macros', body: 'In Daily Check-in, enter your own totals. Leave a field blank and your food log still fills it in.' },
+   { title: 'Workout focus mode', body: 'Fold each exercise, use the plus and minus buttons for sets, and see what you lifted last time.' },
+   { title: 'Check-in history', body: 'Open Progress to see your daily check-in and past entries.' }
+  ]
+ },
+ coach: {
+  title: "What's new for coaches",
+  intro: 'Here is what changed in your portal.',
+  items: [
+   { title: 'Daily Tracker', body: "Open a client's Daily Tracker to see check-ins, targets, and 7-day averages." },
+   { title: 'Manual entries are marked', body: 'When a client types calories or macros, the tracker shows the values were entered manually.' },
+   { title: 'Faster food editing', body: 'Tap an assigned food to change the amount or remove it.' }
+  ]
+ }
+});
+let _portalUpdateOpen = false;
+
+function portalUpdateContent(role) {
+ const update = PORTAL_UPDATES[role];
+ if (!update) return null;
+ return {
+  title: update.title,
+  intro: update.intro,
+  items: update.items.map(item => ({ title: item.title, body: item.body }))
+ };
+}
+
+function _portalUpdateStorageKey(role) {
+ return PORTAL_UPDATE_STORAGE_PREFIX + ':' + role;
+}
+
+function portalUpdateSeen(role, storage) {
+ if (!PORTAL_UPDATES[role]) return true;
+ try {
+  const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  return !!store && store.getItem(_portalUpdateStorageKey(role)) === PORTAL_UPDATE_ID;
+ } catch(e) { return false; }
+}
+
+function markPortalUpdateSeen(role, storage) {
+ if (!PORTAL_UPDATES[role]) return;
+ try {
+  const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  if (store) store.setItem(_portalUpdateStorageKey(role), PORTAL_UPDATE_ID);
+ } catch(e) {}
+}
+
+function maybeShowPortalUpdate(role) {
+ const content = portalUpdateContent(role);
+ if (!content || _portalUpdateOpen || portalUpdateSeen(role)) return false;
+ if (typeof document === 'undefined' || !document.body) return false;
+ const appVisible = document.body.classList.contains('app-ready') || !!document.querySelector('#screen-home.active');
+ if (!appVisible) return false;
+ let dialog = document.getElementById('portal-update-dialog');
+ if (!dialog) {
+  dialog = document.createElement('dialog');
+  dialog.id = 'portal-update-dialog';
+  dialog.className = 'ev-update';
+  dialog.setAttribute('aria-labelledby', 'portal-update-title');
+  dialog.setAttribute('aria-describedby', 'portal-update-intro');
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', event => {
+   if (event.key !== 'Tab') return;
+   const focusables = dialog.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+   if (!focusables.length) { event.preventDefault(); return; }
+   const first = focusables[0];
+   const last = focusables[focusables.length - 1];
+   const active = document.activeElement;
+   if (event.shiftKey && (active === first || !dialog.contains(active))) {
+    event.preventDefault();
+    last.focus();
+   } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+    event.preventDefault();
+    first.focus();
+   }
+  });
+  dialog.addEventListener('close', () => {
+   _portalUpdateOpen = false;
+   if (dialog.dataset.role) markPortalUpdateSeen(dialog.dataset.role);
+  });
+  document.body.appendChild(dialog);
+ }
+ dialog.dataset.role = role;
+ const items = content.items.map(item =>
+  '<li class="ev-update-item"><strong class="ev-update-item-title">' + escapeHtml(item.title) +
+  '</strong><span class="ev-update-item-body">' + escapeHtml(item.body) + '</span></li>'
+ ).join('');
+ dialog.innerHTML =
+  '<h2 id="portal-update-title" class="ev-update-title">' + escapeHtml(content.title) + '</h2>' +
+  '<p id="portal-update-intro" class="ev-update-intro">' + escapeHtml(content.intro) + '</p>' +
+  '<ul class="ev-update-list">' + items + '</ul>' +
+  '<div class="ev-update-actions"><button type="button" class="ev-update-dismiss">Got it</button></div>';
+ const dismiss = dialog.querySelector('.ev-update-dismiss');
+ dismiss.addEventListener('click', () => dialog.close());
+ const previousFocus = document.activeElement;
+ dialog.addEventListener('close', () => {
+  if (previousFocus && previousFocus.isConnected && previousFocus.getClientRects().length && typeof previousFocus.focus === 'function') previousFocus.focus();
+ }, { once: true });
+ _portalUpdateOpen = true;
+ if (typeof dialog.showModal === 'function') dialog.showModal();
+ else dialog.setAttribute('open', '');
+ dismiss.focus();
+ return true;
+}
+
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
@@ -389,7 +501,11 @@ const DAILY_CHECKIN_FIELDS = [
  { key: 'cardioMinutes', label: 'Cardio minutes', min: 0, max: 1440, decimals: 0 },
  { key: 'sleepHours', label: 'Sleep hours', min: 0, max: 24, decimals: 1 },
  { key: 'waterLiters', label: 'Water liters', min: 0, max: 20, decimals: 1 },
- { key: 'addedSaltG', label: 'Added salt grams', min: 0, max: 100, decimals: 1 }
+ { key: 'addedSaltG', label: 'Added salt grams', min: 0, max: 100, decimals: 1 },
+ { key: 'calories', label: 'Calories', min: 0, max: 20000, decimals: 0 },
+ { key: 'protein', label: 'Protein', min: 0, max: 2000, decimals: 0 },
+ { key: 'carbs', label: 'Carbs', min: 0, max: 2000, decimals: 0 },
+ { key: 'fat', label: 'Fat', min: 0, max: 1000, decimals: 0 }
 ];
 
 function _dailyNum(value) {
@@ -529,19 +645,19 @@ function _dailyShiftDate(dateKey, days) {
 }
 
 // Rolling seven-day averages (today plus the six days before it). Metrics a
-// client did not fill in stay null and are left out of that average. Food
-// totals are averaged only over days that actually have food-log entries, so
-// a check-in-only day never pulls the calorie or macro average toward zero.
+// client did not fill in stay null and are left out of that average. Macro
+// totals are averaged only over days that have food-log entries or manually
+// entered macros, so a check-in-only day never pulls the average toward zero.
 function dailyWeeklyAverages(entries, todayKey) {
  const end = dailyCheckinDate(todayKey);
  if (!end) return null;
  const start = _dailyShiftDate(end, -6);
  const rows = (Array.isArray(entries) ? entries : []).filter(r => r && dailyCheckinDate(r.date) && r.date >= start && r.date <= end);
  const result = { days: rows.length, startDate: start, endDate: end, morningWeight: null, weightUnit: 'kg' };
- for (const [key, decimals, foodOnly] of DAILY_AVERAGE_METRICS) {
+ for (const [key, decimals, macroOnly] of DAILY_AVERAGE_METRICS) {
   let sum = 0, n = 0;
   rows.forEach(r => {
-   if (foodOnly && r.hasFoodLog !== true) return;
+   if (macroOnly && r.hasFoodLog !== true && r.hasManualMacros !== true) return;
    if (typeof r[key] === 'number' && Number.isFinite(r[key])) { sum += r[key]; n++; }
   });
   const factor = Math.pow(10, decimals);
@@ -560,7 +676,8 @@ function dailyWeeklyAverages(entries, todayKey) {
 }
 
 // Merge check-ins and food-log entries into one row per calendar day,
-// newest first. Food totals always come from the food log.
+// newest first. Manual macros on a check-in override the food log field by
+// field; any macro left blank on the check-in still comes from the food log.
 function dailyTrackerRows(checkins, mealEntries, todayKey) {
  const byDate = {};
  const ensure = date => {
@@ -568,7 +685,8 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
    date, dayType: '', weightUnit: 'kg', morningWeight: null, steps: null, cardioMinutes: null,
    sleepHours: null, waterLiters: null, addedSaltG: null, notes: '', checkedIn: false,
    editedAtMs: null, editCount: 0, editedFields: [],
-   hasFoodLog: false, calories: 0, protein: 0, carbs: 0, fat: 0, sodiumMg: 0
+   hasFoodLog: false, hasManualMacros: false, manualMacroFields: [],
+   calories: null, protein: null, carbs: null, fat: null, sodiumMg: 0
   };
   return byDate[date];
  };
@@ -583,6 +701,14 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   ['morningWeight', 'steps', 'cardioMinutes', 'sleepHours', 'waterLiters', 'addedSaltG'].forEach(key => {
    const n = _dailyNum(entry[key]);
    if (n !== null && Number.isFinite(n)) row[key] = n;
+  });
+  ['calories', 'protein', 'carbs', 'fat'].forEach(key => {
+   const n = _dailyNum(entry[key]);
+   if (n !== null && Number.isFinite(n)) {
+    row[key] = n;
+    row.hasManualMacros = true;
+    if (!row.manualMacroFields.includes(key)) row.manualMacroFields.push(key);
+   }
   });
   if (typeof entry.notes === 'string') row.notes = entry.notes;
   const createdMs = dailyTimestampMs(entry.createdAt);
@@ -605,7 +731,10 @@ function dailyTrackerRows(checkins, mealEntries, todayKey) {
   const totals = dailyFoodTotals(mealsByDate[date]);
   const row = ensure(date);
   row.hasFoodLog = true;
-  row.calories = totals.calories; row.protein = totals.protein; row.carbs = totals.carbs; row.fat = totals.fat; row.sodiumMg = totals.sodiumMg;
+  ['calories', 'protein', 'carbs', 'fat'].forEach(key => {
+   if (!row.manualMacroFields.includes(key)) row[key] = totals[key];
+  });
+  row.sodiumMg = totals.sodiumMg;
  });
  return Object.keys(byDate).sort().reverse().map(date => byDate[date]);
 }

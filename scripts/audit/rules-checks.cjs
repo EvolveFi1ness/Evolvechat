@@ -108,6 +108,7 @@ const profileSave = (uid, overrides = {}, serverTime = SERVER_TIME) => {
   // Member subcollections
   ['client can save workout templates', await sub('ok', 'workoutTemplates'), 200],
   ['client can save weight logs', await sub('ok', 'weightLogs'), 200],
+  ['client can save daily check-ins with manual macros', await req(tok('ok'), 'PATCH', '/members/ok/dailyCheckins/2026-11-17', { fields: { date: S('2026-11-17'), calories: { integerValue: '2100' }, protein: { integerValue: '150' }, carbs: { integerValue: '240' }, fat: { integerValue: '70' } } }), 200],
   ['client cannot write own nutrition plan', await sub('ok', 'nutritionPlans'), 403],
   ['client cannot write another member\'s logs', await req(tok('other'), 'PATCH', '/members/ok/workoutLogs/x', { fields: { note: S('x') } }), 403],
   // Coach-only data

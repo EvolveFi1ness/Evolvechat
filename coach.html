@@ -11,7 +11,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
-  <script src="shared.js?v=20"></script>
+  <script src="shared.js?v=22"></script>
   <script>
     // Apply theme before first paint to avoid a flash. Light is the default:
     // only an explicit stored dark choice opts in. Accepts BOTH the coach
@@ -45,7 +45,7 @@
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://browser.sentry-cdn.com">
-  <link rel="stylesheet" href="design-tokens.css?v=17">
+  <link rel="stylesheet" href="design-tokens.css?v=18">
 
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -7909,6 +7909,7 @@ function bootApp() {
     checkFirestoreAccess();
     startCoachPresenceHeartbeat();
   }, 500);
+  maybeShowPortalUpdate('coach');
 }
 
 async function checkFirestoreAccess() {
@@ -9141,6 +9142,7 @@ const _trkOne = v => (v === null || v === undefined || !Number.isFinite(Number(v
 const _trkGoal = v => (Number(v) > 0 ? _trkDec(v) : null);
 const _trkVal = (value, unit) => value === null ? _trkDash : `${value}${unit ? ` <small>${unit}</small>` : ''}`;
 const _trkUnit = (value, unit) => value === null ? _trkDash : (unit ? `${value} ${unit}` : value);
+const _trkHasMacros = r => !!r && (r.hasFoodLog === true || r.hasManualMacros === true);
 const _trkWeight = r => { const w = _trkDec(r.morningWeight); return w === null ? _trkDash : w + (r.weightUnit === 'lb' ? ' lb' : ' kg'); };
 const _trkBadge = r => r.dayType === 'Training Day' ? '<span class="trk-badge train">Training</span>'
   : r.dayType === 'Rest Day' ? '<span class="trk-badge rest">Rest</span>'
@@ -9221,7 +9223,7 @@ function _trackerDayBodyHtml(r, t) {
   const tPro = _trkGoal(t.protein);
   const tSteps = t.stepGoal ? Math.round(t.stepGoal).toLocaleString('en-US') : null;
   const tSleep = _trkGoal(t.sleepGoal);
-  const hasFood = r.hasFoodLog === true;
+  const hasMacros = _trkHasMacros(r);
   const goal = (label, value, unit, target) => `<div class="trk-goal">
       <div class="trk-goal-label">${label}</div>
       <div class="trk-goal-val">${_trkVal(value, unit)}</div>
@@ -9233,9 +9235,10 @@ function _trackerDayBodyHtml(r, t) {
   const editedMeta = (r.editedAtMs || r.editCount > 0)
     ? `<div class="trk-edited-meta">Edited${r.editCount > 1 ? ` ${r.editCount}\u00d7` : ''}${editedWhen ? ' \u00b7 ' + escapeHtml(editedWhen) : ''}${editedFields ? ' \u2014 Updated: ' + escapeHtml(editedFields) : ''}</div>`
     : '';
+  const manualMeta = r.hasManualMacros === true ? '<div class="trk-edited-meta">Some calories or macros entered manually by the client</div>' : '';
   return `<div class="trk-goals">
-      ${goal('Calories', hasFood ? _trkInt(r.calories) : null, 'kcal', tCal ? tCal + ' kcal' : '')}
-      ${goal('Protein', hasFood ? _trkInt(r.protein) : null, 'g', tPro ? tPro + ' g' : '')}
+      ${goal('Calories', hasMacros ? _trkInt(r.calories) : null, 'kcal', tCal ? tCal + ' kcal' : '')}
+      ${goal('Protein', hasMacros ? _trkInt(r.protein) : null, 'g', tPro ? tPro + ' g' : '')}
       ${goal('Steps', _trkInt(r.steps), '', tSteps || '')}
       ${goal('Sleep', _trkOne(r.sleepHours), 'h', tSleep ? tSleep + ' h' : '')}
     </div>
@@ -9244,22 +9247,22 @@ function _trackerDayBodyHtml(r, t) {
       <div class="trk-mini"><span class="trk-mini-label">Cardio</span><span class="trk-mini-val">${_trkUnit(_trkInt(r.cardioMinutes), 'min')}</span></div>
       <div class="trk-mini"><span class="trk-mini-label">Water</span><span class="trk-mini-val">${_trkUnit(_trkOne(r.waterLiters), 'L')}</span></div>
       <div class="trk-mini"><span class="trk-mini-label">Added salt</span><span class="trk-mini-val">${_trkUnit(_trkDec(r.addedSaltG), 'g')}</span></div>
-    </div>${editedMeta}${note}`;
+    </div>${manualMeta}${editedMeta}${note}`;
 }
 
 function _trackerRowStatsHtml(r) {
   // Same rhythm as the mockup: calories first, then steps and sleep when logged.
   // A day with fewer than three stats (or a food-log-only day) adds protein.
-  const hasFood = r.hasFoodLog === true;
+  const hasMacros = _trkHasMacros(r);
   const bold = (value, unit) => `<strong>${value === null ? _trkDash : value}${unit ? ' ' + unit : ''}</strong>`;
-  const parts = [`<span>${bold(hasFood ? _trkInt(r.calories) : null, '')} kcal</span>`];
+  const parts = [`<span>${bold(hasMacros ? _trkInt(r.calories) : null, '')} kcal</span>`];
   if (r.checkedIn) {
     const steps = _trkInt(r.steps), sleep = _trkOne(r.sleepHours);
     if (steps !== null) parts.push(`<span>${bold(steps, '')} steps</span>`);
     if (sleep !== null) parts.push(`<span>${bold(sleep, 'h')} sleep</span>`);
-    if (parts.length < 3) parts.push(`<span>${bold(hasFood ? _trkInt(r.protein) : null, 'g')} protein</span>`);
+    if (parts.length < 3) parts.push(`<span>${bold(hasMacros ? _trkInt(r.protein) : null, 'g')} protein</span>`);
   } else {
-    parts.push(`<span>${bold(hasFood ? _trkInt(r.protein) : null, 'g')} protein</span>`);
+    parts.push(`<span>${bold(hasMacros ? _trkInt(r.protein) : null, 'g')} protein</span>`);
   }
   return parts.join('<span class="trk-sep" aria-hidden="true"></span>');
 }
@@ -9329,7 +9332,7 @@ function renderClientTracker() {
       <div class="trk-top">${targetSection}</div>
       <div class="coach-empty">
         <div class="coach-empty-title">No daily entries yet</div>
-        <div class="coach-empty-text">When this client saves a daily check-in or logs food, each day appears here with calories and macros from their food log.</div>
+        <div class="coach-empty-text">When this client saves a daily check-in or logs food, each day appears here with calories and macros from their food log or manual entries.</div>
       </div>
     </div>`;
     return;

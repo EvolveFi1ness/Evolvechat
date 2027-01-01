@@ -1556,6 +1556,216 @@ const cases = [
     assert.equal(await page.evaluate(() => todayWorkout.name), 'QA new session');
     assert.equal(await page.locator('.weight-input').first().inputValue(), '30');
     assert.equal(await page.locator('.reps-input').first().inputValue(), '12');
+  } },
+  { id: 'client-daily-checkin-manual-macros', file: 'index.html', run: async page => {
+    await page.evaluate(() => {
+      window.__checkinData = null;
+      window.__get = async path => {
+        if (path === '/members/qa-client/dailyCheckins/2027-01-01') {
+          return window.__checkinData
+            ? { exists: true, data: () => window.__checkinData, docs: [] }
+            : { exists: false, data: () => ({}), empty: true, docs: [], forEach() {} };
+        }
+        if (path === '/members/qa-client/dailyCheckins') {
+          return window.__checkinData
+            ? { empty: false, docs: [{ id: '2027-01-01', data: () => window.__checkinData }], forEach() {} }
+            : { empty: true, docs: [], forEach() {} };
+        }
+        if (path === '/members/qa-client/mealLogs') {
+          return { empty: false, docs: [{ id: 'qa-food', data: () => ({
+            date: '2027-01-01', mealSlot: 'Meal 1', food_name: 'QA food-log meal',
+            calories: 1000, protein: 80, carbs: 100, fats: 30, sodium_mg: 1200
+          }) }] };
+        }
+        return { empty: true, docs: [], exists: false, forEach() {} };
+      };
+      firebase.auth().currentUser = { uid: 'qa-client' };
+      currentUid = 'qa-client';
+      nutrCurrentDate = new Date('2027-01-01T12:00:00+08:00');
+      showScreen('screen-home');
+      setTab('progress');
+    });
+    await page.waitForFunction(() => (document.getElementById('ci-calories')?.placeholder || '').includes('1,000'));
+    await page.evaluate(() => { if (document.getElementById('pose-guide-overlay')?.classList.contains('open')) closePoseGuide(); });
+    assert.equal(await page.getByText('FROM YOUR FOOD LOG', { exact: true }).count(), 0);
+    const cal = page.locator('#ci-calories');
+    assert.equal(await cal.isEditable(), true, 'calories can be typed');
+    assert.equal(await cal.getAttribute('readonly'), null);
+    assert.equal(await cal.inputValue(), '', 'blank manual field leaves the food log in use');
+    assert.match(await cal.getAttribute('placeholder'), /Log: 1,000/);
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(output, `${phase}-client-daily-checkin-manual-form-${page.viewportSize().width}.png`) });
+    await cal.fill('2100');
+    await page.locator('#ci-protein').fill('150');
+    await page.locator('#ci-carbs').fill('240');
+    await page.locator('#ci-fat').fill('70');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => window.__writes.some(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01'));
+    const saved = await page.evaluate(() => window.__writes.find(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').data);
+    assert.deepEqual([saved.calories, saved.protein, saved.carbs, saved.fat], [2100, 150, 240, 70]);
+    assert.equal(saved.steps, undefined, 'blank non-macro fields stay blank');
+    await page.evaluate(async saved => {
+      window.__checkinData = saved;
+      nutrCheckins = {};
+      _nutrCheckinRenderedKey = null;
+      _nutrCheckinEditing = false;
+      await Promise.all([
+        nutrLoadCheckin('qa-client', '2027-01-01'),
+        nutrLoadCheckinHistory('qa-client', true),
+        nutrLoadDayLogs('qa-client', '2027-01-01')
+      ]);
+      renderDailyCheckin();
+    }, saved);
+    assert.equal(await cal.inputValue(), '2100', 'saved manual calories reload');
+    await page.locator('#ci-edit-btn').click();
+    assert.equal(await page.locator('#ci-protein').inputValue(), '150');
+    assert.equal(await page.locator('#ci-carbs').inputValue(), '240');
+    assert.equal(await page.locator('#ci-fat').inputValue(), '70');
+    for (const id of ['ci-calories', 'ci-protein', 'ci-carbs', 'ci-fat']) await page.locator('#' + id).fill('');
+    await page.locator('#ci-steps').fill('8000');
+    await page.locator('#ci-save-btn').click();
+    await page.waitForFunction(() => window.__writes.filter(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').length === 2);
+    const fallback = await page.evaluate(() => window.__writes.filter(w => w.path === '/members/qa-client/dailyCheckins/2027-01-01').pop().data);
+    assert.equal(fallback.steps, 8000);
+    assert.deepEqual([fallback.calories, fallback.protein, fallback.carbs, fallback.fat], [undefined, undefined, undefined, undefined], 'clearing manual values falls back to the food log');
+    await page.evaluate(async saved => {
+      window.__checkinData = saved;
+      nutrCheckins = {};
+      _nutrCheckinRenderedKey = null;
+      _nutrCheckinEditing = false;
+      await Promise.all([
+        nutrLoadCheckin('qa-client', '2027-01-01'),
+        nutrLoadDayLogs('qa-client', '2027-01-01')
+      ]);
+      renderDailyCheckin();
+    }, fallback);
+    assert.equal(await cal.inputValue(), '', 'blank manual calories use food log fallback after reload');
+    assert.match(await page.locator('#ci-protein').getAttribute('placeholder'), /Log: 80/);
+    assert.match(await page.locator('#ci-carbs').getAttribute('placeholder'), /Log: 100/);
+    assert.match(await page.locator('#ci-fat').getAttribute('placeholder'), /Log: 30/);
+  } },
+  { id: 'coach-daily-tracker-shows-manual-macros', file: 'coach.html', run: async page => {
+    await coach(page);
+    await page.evaluate(async () => {
+      window.__get = async path => {
+        if (path.endsWith('/dailyCheckins')) return { empty: false, docs: [
+          { id: '2027-01-01', data: () => ({ date: '2027-01-01', dayType: 'Training Day', steps: 9000, calories: 2100, protein: 150, carbs: 240, fat: 70 }) },
+          { id: '2026-12-31', data: () => ({ date: '2026-12-31', dayType: 'Training Day', steps: 7000 }) }
+        ] };
+        if (path.endsWith('/nutritionPlans')) return { empty: true, docs: [] };
+        if (path.endsWith('/mealLogs')) return { empty: false, docs: [
+          { id: 'qa-food', data: () => ({ date: '2026-12-31', calories: 1800, protein: 120, carbs: 200, fats: 60 }) }
+        ] };
+        return { empty: true, docs: [], exists: false, forEach() {} };
+      };
+      allClients = [{ uid: 'qa-client', firstName: 'QA', lastName: 'Client' }];
+      await openClientModal('qa-client');
+      switchModalTab('tracker');
+    });
+    await page.waitForFunction(() => document.querySelector('.trk-day-today'));
+    const today = page.locator('.trk-day-today');
+    assert.match(await today.innerText(), /2,100/, 'manual calories appear for today');
+    assert.match(await today.innerText(), /150/, 'manual protein appears for today');
+    assert.match(await today.innerText(), /entered manually/i, 'coach can tell macros were entered manually');
+    const avg = page.locator('.trk-week-avg').first();
+    assert.match(await avg.innerText(), /1,950/, 'weekly calories average combines manual and food-log days');
+    assert.match(await avg.innerText(), /135/, 'weekly protein average combines manual and food-log days');
+    assert.match(await page.locator('#m-tracker-body').innerText(), /1,800/, 'food-log-only day still appears');
+  } },
+  { id: 'client-portal-update-popup', file: 'index.html', run: async page => {
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'popup waits for sign-in');
+    const login = async () => {
+      await page.locator('#login-email').fill('qa@example.test');
+      await page.locator('#login-password').fill('test-only-password');
+      await page.locator('#login-btn').click();
+    };
+    await page.evaluate(() => {
+      firebase.auth().signInWithEmailAndPassword = async () => {
+        const user = { uid: 'qa-client', email: 'qa@example.test' };
+        firebase.auth().currentUser = user;
+        return { user };
+      };
+      window.__get = async path => path === '/members/qa-client'
+        ? { exists: true, data: () => ({ firstName: 'QA', profileComplete: true, approvalStatus: 'approved', assignedWorkoutPlan: {} }) }
+        : { empty: true, docs: [], exists: false, forEach() {} };
+    });
+    await login();
+    const dialog = page.getByRole('dialog', { name: "What's new for you", exact: true });
+    await dialog.waitFor();
+    const copy = await dialog.innerText();
+    assert.match(copy, /calories and macros/i, 'clients see the new manual macro entry');
+    assert.match(copy, /Daily Check-in/, 'clients see where to use it');
+    assert.match(copy, /food log/i, 'clients know blank fields use the food log');
+    assert.match(copy, /focus mode/i, 'clients see the workout logging update');
+    assert.doesNotMatch(copy, /7-day averages/i, 'clients do not get coach-only notes');
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#portal-update-dialog .ev-update-dismiss')), true, 'Got it receives focus');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => !!document.activeElement.closest('#portal-update-dialog')), true, 'keyboard focus stays inside the popup');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.toggle('dark-mode', t === 'dark');
+        if (typeof applyDarkModeUI === 'function') applyDarkModeUI(t === 'dark');
+      }, theme);
+      assert.ok(await page.evaluate(() => {
+        const d = document.getElementById('portal-update-dialog');
+        const r = d.getBoundingClientRect();
+        return !d.open || (r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1);
+      }), 'popup fits inside the viewport in ' + theme + ' mode');
+      await page.screenshot({ path: path.join(output, `${phase}-client-portal-update-${page.viewportSize().width}-${theme}.png`), animations: 'disabled' });
+    }
+    await page.getByRole('button', { name: 'Got it', exact: true }).click();
+    await page.waitForFunction(() => !document.getElementById('portal-update-dialog')?.open);
+    assert.equal(await page.evaluate(() => portalUpdateSeen('client') && !portalUpdateSeen('coach')), true, 'dismissing stores the current update version for this role only');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      firebase.auth().signInWithEmailAndPassword = async () => {
+        const user = { uid: 'qa-client', email: 'qa@example.test' };
+        firebase.auth().currentUser = user;
+        return { user };
+      };
+      window.__get = async path => path === '/members/qa-client'
+        ? { exists: true, data: () => ({ firstName: 'QA', profileComplete: true, approvalStatus: 'approved', assignedWorkoutPlan: {} }) }
+        : { empty: true, docs: [], exists: false, forEach() {} };
+    });
+    await login();
+    await page.locator('#screen-home.active').waitFor();
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'a dismissed update stays hidden after reload and sign-in');
+  } },
+  { id: 'coach-portal-update-popup', file: 'coach.html', run: async page => {
+    assert.equal(await page.locator('#portal-update-dialog[open]').count(), 0, 'popup waits for coach sign-in');
+    await page.evaluate(() => {
+      localStorage.removeItem('evolve_portal_update_seen:client');
+      localStorage.removeItem('evolve_portal_update_seen:coach');
+      firebase.auth().currentUser = { uid: 'qa-coach', email: 'coach@evolvechat-21d6f.app' };
+      bootApp();
+    });
+    const dialog = page.getByRole('dialog', { name: "What's new for coaches", exact: true });
+    await dialog.waitFor();
+    const copy = await dialog.innerText();
+    assert.match(copy, /Daily Tracker/i, 'coaches see the Daily Tracker update');
+    assert.match(copy, /7-day averages/i, 'coaches see what the tracker shows');
+    assert.match(copy, /manually/i, 'coaches see that client manual entries are marked');
+    assert.doesNotMatch(copy, /Enter your own calories/i, 'coaches do not get client-only instructions');
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#portal-update-dialog .ev-update-dismiss')), true, 'Got it receives focus');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        document.documentElement.classList.toggle('dark-mode', t === 'dark');
+        if (typeof applyDarkModeUI === 'function') applyDarkModeUI(t === 'dark');
+      }, theme);
+      assert.ok(await page.evaluate(() => {
+        const d = document.getElementById('portal-update-dialog');
+        const r = d.getBoundingClientRect();
+        return !d.open || (r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1);
+      }), 'popup fits inside the coach viewport in ' + theme + ' mode');
+      await page.screenshot({ path: path.join(output, `${phase}-coach-portal-update-${page.viewportSize().width}-${theme}.png`), animations: 'disabled' });
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('portal-update-dialog')?.open);
+    assert.equal(await page.evaluate(() => portalUpdateSeen('coach') && !portalUpdateSeen('client')), true, 'Escape dismisses and stores the current update version for coaches only');
+    assert.equal(await page.evaluate(() => maybeShowPortalUpdate('coach')), false, 'a dismissed update does not reopen in the same session');
   } }
 ];
 

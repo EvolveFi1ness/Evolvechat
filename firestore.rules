@@ -103,7 +103,7 @@ service cloud.firestore {
     allow write: if isCoach()
      || (isSelf(userId) && isActiveMember() && sub in ['workoutLogs','mealLogs','checkIns',
                                     'progressPhotos','goals','customFoods',
-                                    'workoutTemplates','weightLogs']
+                                    'workoutTemplates','weightLogs','dailyCheckins']
          // The coach page puts these IDs inside onclick handlers: plain IDs only
          // (Firestore auto-IDs always match).
          && doc.matches('^[A-Za-z0-9_-]{1,64}$'));
