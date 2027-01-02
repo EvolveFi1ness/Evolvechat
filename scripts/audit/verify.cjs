@@ -494,7 +494,9 @@ test('daily check-in and history open first on Home, not Progress', () => {
  assert.ok(homeStart > 0 && progressStart > homeStart && nutritionStart > progressStart, 'main client panels exist in order');
  const homeMarkup = html.slice(homeStart, progressStart);
  const progressMarkup = html.slice(progressStart, nutritionStart);
- assert.match(homeMarkup, /^<div id="tab-home-panel"[^>]*>\s*<div id="home-daily-checkin">/, 'check-in wrapper is the first section on Home');
+ assert.match(homeMarkup, /^<div id="tab-home-panel"[^>]*>\s*<div class="greeting-section">/, 'Home opens with the greeting');
+ const homeOrder = ['class="quick-actions"', 'class="stat-strip"', '<div id="home-daily-checkin">', '<div class="home-training">'].map(marker => homeMarkup.indexOf(marker));
+ assert.ok(homeOrder.every((idx, i) => idx > 0 && (i === 0 || idx > homeOrder[i - 1])), 'check-in wrapper sits below the greeting, quick actions and stats');
  assert.ok(homeMarkup.includes('id="nutr-daily-checkin"'), 'check-in card lives on Home');
  assert.ok(homeMarkup.includes('id="nutr-checkin-history"'), 'check-in history lives on Home');
  assert.ok(!progressMarkup.includes('id="nutr-daily-checkin"'), 'Progress no longer owns the check-in card');

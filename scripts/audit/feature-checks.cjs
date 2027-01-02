@@ -1590,23 +1590,30 @@ const cases = [
     assert.equal(await page.locator('#tab-progress-panel').isVisible(), false, 'Progress stays closed when the client opens Home');
     const placement = await page.evaluate(() => {
       const home = document.getElementById('tab-home-panel');
+      const wrap = document.getElementById('home-daily-checkin');
       const card = document.getElementById('nutr-daily-checkin');
       const history = document.getElementById('nutr-checkin-history');
+      const box = sel => home.querySelector(sel).getBoundingClientRect();
       return {
-        first: home.firstElementChild?.id,
+        first: home.firstElementChild?.className,
         cardInHome: home.contains(card),
         historyInHome: home.contains(history),
         cardInProgress: document.getElementById('tab-progress-panel').contains(card),
-        cardTop: Math.round(card.getBoundingClientRect().top),
-        greetingTop: Math.round(document.querySelector('#tab-home-panel .greeting-section').getBoundingClientRect().top)
+        greetingTop: Math.round(box('.greeting-section').top),
+        quickTop: Math.round(box('.quick-actions').top),
+        statBottom: Math.round(box('.stat-strip').bottom),
+        wrapTop: Math.round(wrap.getBoundingClientRect().top),
+        wrapBottom: Math.round(wrap.getBoundingClientRect().bottom),
+        trainTop: Math.round(box('.home-training').top)
       };
     });
-    assert.equal(placement.first, 'home-daily-checkin', 'check-in is the first section on Home');
+    assert.equal(placement.first, 'greeting-section', 'Home opens with the greeting');
     assert.equal(placement.cardInHome, true, 'check-in card lives on Home');
     assert.equal(placement.historyInHome, true, 'check-in history lives on Home');
     assert.equal(placement.cardInProgress, false, 'Progress no longer owns the check-in');
-    assert.ok(placement.cardTop >= 0 && placement.cardTop < 200, 'check-in starts at the top of Home');
-    assert.ok(placement.cardTop < placement.greetingTop, 'check-in appears before the greeting');
+    assert.ok(placement.greetingTop < placement.quickTop && placement.quickTop < placement.statBottom, 'greeting, quick actions and stats come before the check-in');
+    assert.ok(placement.wrapTop >= placement.statBottom, 'check-in sits below the greeting, quick actions and stats');
+    assert.ok(placement.trainTop >= placement.wrapBottom, 'check-in sits above the training section');
     await page.evaluate(() => { if (document.getElementById('pose-guide-overlay')?.classList.contains('open')) closePoseGuide(); });
     assert.equal(await page.getByText('FROM YOUR FOOD LOG', { exact: true }).count(), 0);
     const cal = page.locator('#ci-calories');
