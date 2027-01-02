@@ -5900,7 +5900,7 @@ img, video, iframe { max-width: 100%; }
  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
  <link rel="icon" type="image/png" href="icons/icon-192.png">
  <link rel="manifest" href="manifest-client.json">
- <link rel="stylesheet" href="app-ui.css?v=30">
+ <link rel="stylesheet" href="app-ui.css?v=31">
  <style>
   #nutr-daily-checkin .ci-macro-input::placeholder { color: var(--text2) !important; opacity: 1 !important; }
  </style>
@@ -6458,79 +6458,120 @@ img, video, iframe { max-width: 100%; }
   <div id="tab-home-panel" class="tab-visible" role="region" aria-label="Home dashboard">
    <div id="home-daily-checkin">
     <!-- Daily check-in (also shown in the coach's Daily Tracker) -->
-    <div id="nutr-daily-checkin" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;margin:0;padding:20px;box-shadow:var(--shadow-sm);">
-     <div class="ev-flex-between" style="align-items:flex-start;gap:10px;margin-bottom:12px;">
-      <div>
-       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);">Daily check-in</div>
-       <div id="nutr-checkin-sub" class="ev-text-xs" style="color:var(--text3);margin-top:2px;"></div>
+    <div id="nutr-daily-checkin" class="ci-card">
+     <div class="ci-head">
+      <div class="ci-head-main">
+       <span class="ci-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+       </span>
+       <div class="ci-head-copy">
+        <h2 class="ci-title">Daily check-in</h2>
+        <p id="nutr-checkin-sub" class="ci-sub"></p>
+       </div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
-       <button type="button" onclick="moveDailyCheckinDate(-1)" aria-label="Previous check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">‹</button>
-       <button type="button" onclick="moveDailyCheckinDate(1)" aria-label="Next check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">›</button>
-       <div id="nutr-checkin-saved" class="ev-text-xs" style="color:var(--text3);white-space:nowrap;"></div>
-       <button type="button" id="ci-edit-btn" onclick="editDailyCheckin()" style="display:none;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:100px;padding:8px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:36px;">Edit</button>
-      </div>
-     </div>
-     <div id="ci-details">
-     <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:4px;">CALORIES &amp; MACROS</div>
-     <div id="ci-macros-help" style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">Type your own totals, or leave a field blank to use your food log.</div>
-     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px;">
-      <div>
-       <label for="ci-calories" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Calories (kcal)</label>
-       <input id="ci-calories" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="20000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-      </div>
-      <div>
-       <label for="ci-protein" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Protein (g)</label>
-       <input id="ci-protein" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-      </div>
-      <div>
-       <label for="ci-carbs" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Carbs (g)</label>
-       <input id="ci-carbs" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-      </div>
-      <div>
-       <label for="ci-fat" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Fat (g)</label>
-       <input id="ci-fat" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="1000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      <div class="ci-head-side">
+       <div class="ci-datenav" role="group" aria-label="Check-in day">
+        <button type="button" class="ci-navbtn" onclick="moveDailyCheckinDate(-1)" aria-label="Previous check-in day">
+         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span id="ci-datenav-label" class="ci-datenav-label" aria-live="polite">Today</span>
+        <button type="button" id="ci-next-btn" class="ci-navbtn" onclick="moveDailyCheckinDate(1)" aria-label="Next check-in day">
+         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+       </div>
+       <div class="ci-statusrow">
+        <span id="nutr-checkin-saved" class="ci-status"></span>
+        <button type="button" id="ci-edit-btn" class="ci-btn ci-btn-soft" onclick="editDailyCheckin()">
+         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+         Edit
+        </button>
+       </div>
       </div>
      </div>
-     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
-      <div>
-       <label for="ci-weight" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Morning weight (<span id="ci-weight-unit">kg</span>)</label>
-       <input id="ci-weight" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+
+     <div id="ci-details" class="ci-body" oninput="updateDailyCheckinProgress()">
+      <div id="ci-progress" class="ci-progress" role="progressbar" aria-label="Check-in fields filled" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+       <span id="ci-progress-fill" class="ci-progress-fill"></span>
       </div>
-      <div>
-       <label for="ci-steps" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Steps</label>
-       <input id="ci-steps" type="number" inputmode="numeric" min="0" step="100" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+
+      <section class="ci-group" aria-labelledby="ci-group-food">
+       <div class="ci-group-head">
+        <h3 id="ci-group-food" class="ci-group-title">Calories and macros</h3>
+        <p id="ci-macros-help" class="ci-hint">Type your own totals, or leave a field blank to use your food log.</p>
+       </div>
+       <div class="ci-grid ci-grid-food">
+        <div class="ci-field">
+         <label for="ci-calories" class="ci-label"><span>Calories</span><span class="ci-unit">kcal</span></label>
+         <input id="ci-calories" class="ci-input ci-macro-input" type="number" inputmode="numeric" min="0" max="20000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" />
+        </div>
+        <div class="ci-field">
+         <label for="ci-protein" class="ci-label"><span>Protein</span><span class="ci-unit">g</span></label>
+         <input id="ci-protein" class="ci-input ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" />
+        </div>
+        <div class="ci-field">
+         <label for="ci-carbs" class="ci-label"><span>Carbs</span><span class="ci-unit">g</span></label>
+         <input id="ci-carbs" class="ci-input ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" />
+        </div>
+        <div class="ci-field">
+         <label for="ci-fat" class="ci-label"><span>Fat</span><span class="ci-unit">g</span></label>
+         <input id="ci-fat" class="ci-input ci-macro-input" type="number" inputmode="numeric" min="0" max="1000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" />
+        </div>
+       </div>
+      </section>
+
+      <div class="ci-split">
+       <section class="ci-group" aria-labelledby="ci-group-body">
+        <h3 id="ci-group-body" class="ci-group-title">Body and movement</h3>
+        <div class="ci-grid ci-grid-three">
+         <div class="ci-field">
+          <label for="ci-weight" class="ci-label"><span>Morning weight</span><span class="ci-unit">(<span id="ci-weight-unit">kg</span>)</span></label>
+          <input id="ci-weight" class="ci-input" type="number" inputmode="decimal" min="0" step="0.1" autocomplete="off" />
+         </div>
+         <div class="ci-field">
+          <label for="ci-steps" class="ci-label"><span>Steps</span><span class="ci-unit">steps</span></label>
+          <input id="ci-steps" class="ci-input" type="number" inputmode="numeric" min="0" step="100" autocomplete="off" />
+         </div>
+         <div class="ci-field ci-field-wide">
+          <label for="ci-cardio" class="ci-label"><span>Cardio</span><span class="ci-unit">minutes</span></label>
+          <input id="ci-cardio" class="ci-input" type="number" inputmode="numeric" min="0" step="1" autocomplete="off" />
+         </div>
+        </div>
+       </section>
+       <section class="ci-group" aria-labelledby="ci-group-recovery">
+        <h3 id="ci-group-recovery" class="ci-group-title">Recovery and habits</h3>
+        <div class="ci-grid ci-grid-three">
+         <div class="ci-field">
+          <label for="ci-sleep" class="ci-label"><span>Sleep</span><span class="ci-unit">hours</span></label>
+          <input id="ci-sleep" class="ci-input" type="number" inputmode="decimal" min="0" step="0.1" autocomplete="off" />
+         </div>
+         <div class="ci-field">
+          <label for="ci-water" class="ci-label"><span>Water</span><span class="ci-unit">liters</span></label>
+          <input id="ci-water" class="ci-input" type="number" inputmode="decimal" min="0" step="0.1" autocomplete="off" />
+         </div>
+         <div class="ci-field ci-field-wide">
+          <label for="ci-salt" class="ci-label"><span>Added salt</span><span class="ci-unit">grams</span></label>
+          <input id="ci-salt" class="ci-input" type="number" inputmode="decimal" min="0" step="0.1" autocomplete="off" />
+         </div>
+        </div>
+        <p class="ci-hint">Added salt is separate from food sodium.</p>
+       </section>
       </div>
-      <div>
-       <label for="ci-cardio" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Cardio (minutes)</label>
-       <input id="ci-cardio" type="number" inputmode="numeric" min="0" step="1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+
+      <div class="ci-group ci-group-notes">
+       <label for="ci-notes" class="ci-label ci-label-notes"><span>Notes</span><span class="ci-unit">optional</span></label>
+       <textarea id="ci-notes" class="ci-input ci-textarea" maxlength="500" rows="2" placeholder="Energy, hunger, cravings, how training felt"></textarea>
       </div>
-      <div>
-       <label for="ci-sleep" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Sleep (hours)</label>
-       <input id="ci-sleep" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-      </div>
-      <div>
-       <label for="ci-water" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Water (liters)</label>
-       <input id="ci-water" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-      </div>
-      <div>
-       <label for="ci-salt" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Added salt (grams)</label>
-       <input id="ci-salt" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+
+      <div class="ci-actions">
+       <button type="button" id="ci-save-btn" class="ci-btn ci-btn-primary" onclick="saveDailyCheckin()">Save check-in</button>
+       <button type="button" id="ci-cancel-btn" class="ci-btn ci-btn-quiet" onclick="cancelDailyCheckinEdit()">Cancel</button>
       </div>
      </div>
-     <div style="margin-top:12px;">
-      <label for="ci-notes" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Notes (optional)</label>
-      <textarea id="ci-notes" maxlength="500" rows="2" placeholder="Energy, hunger, cravings, how training felt" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;resize:vertical;"></textarea>
-     </div>
-     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
-      <button type="button" id="ci-save-btn" onclick="saveDailyCheckin()" style="background:var(--gold);color:#fff;border:none;border-radius:100px;padding:12px 22px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Save check-in</button>
-      <button type="button" id="ci-cancel-btn" onclick="cancelDailyCheckinEdit()" style="display:none;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:100px;padding:12px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Cancel</button>
-      <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros: type your own totals, or leave blank to use your food log. Added salt is separate from food sodium.</span>
-     </div>
-     </div>
+
+     <div id="ci-summary" class="ci-summary" style="display:none;"></div>
     </div>
 
-    <section id="nutr-checkin-history" aria-label="Your daily check-in history" style="background:var(--bg4);border:1px solid var(--border);border-radius:18px;margin:0;padding:16px;box-shadow:var(--shadow-sm);"></section>
+    <section id="nutr-checkin-history" aria-label="Your daily check-in history"></section>
    </div>
 
    <div class="greeting-section">
@@ -13777,34 +13818,62 @@ async function nutrLoadCheckinHistory(uid, force) {
  }
 }
 
+function _ciNum(v) {
+ return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+}
+
 function renderDailyCheckinHistory() {
  const section = document.getElementById('nutr-checkin-history');
  if (!section) return;
+ const mark = '<span class="ci-hist-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+ const chev = '<span class="ci-hist-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>';
+ const go = '<span class="ci-hist-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>';
+ const headCopy = count => `<span class="ci-hist-sum-copy"><span class="ci-hist-title">Check-in history</span><span class="ci-hist-count">${count}</span></span>`;
+ const staticShell = (inner, count) => `<div class="ci-hist"><div class="ci-hist-sum ci-hist-static"><span class="ci-hist-sum-main">${mark}${headCopy(count)}</span></div>${inner}</div>`;
+ const detailsShell = (inner, count) => `<details class="ci-hist"><summary class="ci-hist-sum"><span class="ci-hist-sum-main">${mark}${headCopy(count)}</span>${chev}</summary>${inner}</details>`;
  if (_nutrCheckinHistoryLoading) {
-  section.innerHTML = '<div style="font-size:14px;font-weight:800;color:var(--text);">Your daily check-ins</div><div class="ev-text-xs" style="color:var(--text3);margin-top:8px;">Loading history…</div>';
+  section.setAttribute('aria-busy', 'true');
+  const skelRow = '<div class="ci-hist-skel" aria-hidden="true"><span class="ci-skel ci-skel-date"></span><span class="ci-hist-skel-lines"><span class="ci-skel" style="width:42%"></span><span class="ci-skel" style="width:72%"></span></span></div>';
+  section.innerHTML = staticShell(`<div class="ci-hist-body">${skelRow}${skelRow}</div>`, 'Loading history');
   return;
  }
+ section.removeAttribute('aria-busy');
  if (!_nutrCheckinHistoryLoadedFor) {
-  section.innerHTML = '<div style="font-size:14px;font-weight:800;color:var(--text);">Your daily check-ins</div><div class="ev-text-xs" style="color:var(--text3);margin-top:8px;">History could not be loaded. <button type="button" onclick="nutrLoadCheckinHistory(auth?.currentUser?.uid, true)" style="border:0;background:none;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;padding:0;">Try again</button></div>';
+  section.innerHTML = staticShell('<div class="ci-hist-empty"><p class="ci-hist-empty-title">History could not be loaded.</p><p class="ci-hist-hint">Check your connection, then try again.</p><button type="button" class="ci-retry" onclick="nutrLoadCheckinHistory(auth?.currentUser?.uid, true)">Try again</button></div>', 'Unavailable');
   return;
  }
- const title = `<details><summary style="display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;"><span style="font-size:13px;font-weight:800;color:var(--text);">Check-in history</span><span class="ev-text-xs" style="color:var(--text3);">${nutrCheckinHistory.length} ${nutrCheckinHistory.length === 1 ? 'day' : 'days'} · tap to view</span></summary><div style="margin-top:10px;">`;
- if (!nutrCheckinHistory.length) {
-  section.innerHTML = title + '<div class="ev-text-xs" style="color:var(--text3);">Saved check-ins will appear here.</div></div></details>';
+ const count = nutrCheckinHistory.length;
+ const countLabel = count + (count === 1 ? ' day' : ' days') + ' saved';
+ if (!count) {
+  section.innerHTML = detailsShell('<div class="ci-hist-empty"><p class="ci-hist-empty-title">No check-ins yet.</p><p class="ci-hist-hint">Save today\'s check-in and it will show up here.</p></div>', countLabel);
   return;
  }
+ const thisYear = new Date().getFullYear();
  const rows = nutrCheckinHistory.map(entry => {
   const dateKey = dailyCheckinDate(entry.date) || dailyCheckinDate(entry.id);
   if (!dateKey) return '';
-  const date = new Date(dateKey + 'T12:00:00').toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
-  const values = [];
-  if (entry.morningWeight != null) values.push(`${escapeHtml(entry.morningWeight)} ${entry.weightUnit === 'lb' ? 'lb' : 'kg'}`);
-  if (entry.steps != null) values.push(`${escapeHtml(entry.steps)} steps`);
-  if (entry.sleepHours != null) values.push(`${escapeHtml(entry.sleepHours)} h sleep`);
-  const edited = (dailyTimestampMs(entry.editedAt) || dailyTimestampMs(entry.editedAtMs)) ? '<span style="font-size:10px;font-weight:800;color:var(--gold);">Edited</span>' : '';
-  return `<button type="button" onclick="openDailyCheckinHistoryDate('${dateKey}')" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;cursor:pointer;"><span style="min-width:0;"><span style="display:block;font-size:12px;font-weight:750;">${escapeHtml(date)} ${edited}</span><span class="ev-text-xs" style="display:block;color:var(--text3);margin-top:3px;">${escapeHtml(entry.dayType || 'Check-in')}${values.length ? ' · ' + values.join(' · ') : ''}</span></span><span style="flex:0 0 auto;color:var(--gold);font-size:11px;font-weight:800;">Open</span></button>`;
+  const parts = dateKey.split('-').map(Number);
+  const d = new Date(parts[0], parts[1] - 1, parts[2], 12);
+  const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+  const dayNum = d.toLocaleDateString('en-US', { day: 'numeric' });
+  const monthYear = d.toLocaleDateString('en-US', { month: 'short' }) + (d.getFullYear() !== thisYear ? ' ' + d.getFullYear() : '');
+  const chips = [];
+  if (_ciNum(entry.morningWeight)) chips.push(entry.morningWeight + ' ' + (entry.weightUnit === 'lb' ? 'lb' : 'kg'));
+  if (_ciNum(entry.calories)) chips.push(Math.round(Number(entry.calories)).toLocaleString('en-US') + ' kcal');
+  if (_ciNum(entry.steps)) chips.push(Math.round(Number(entry.steps)).toLocaleString('en-US') + ' steps');
+  if (_ciNum(entry.sleepHours)) chips.push(entry.sleepHours + ' h sleep');
+  if (_ciNum(entry.waterLiters)) chips.push(entry.waterLiters + ' L water');
+  if (_ciNum(entry.cardioMinutes)) chips.push(entry.cardioMinutes + ' min cardio');
+  const shown = chips.slice(0, 4);
+  const edited = (dailyTimestampMs(entry.editedAt) || dailyTimestampMs(entry.editedAtMs)) ? '<span class="ci-hist-chip ci-hist-chip-edit">Edited</span>' : '';
+  const chipHtml = shown.length ? `<span class="ci-hist-chips">${shown.map(c => `<span class="ci-hist-chip">${escapeHtml(c)}</span>`).join('')}</span>` : '';
+  return `<button type="button" class="ci-hist-row" onclick="openDailyCheckinHistoryDate('${dateKey}')">`
+   + `<span class="ci-hist-date"><span class="ci-hist-wd">${escapeHtml(weekday)}</span><span class="ci-hist-day">${escapeHtml(dayNum)}</span></span>`
+   + `<span class="ci-hist-info"><span class="ci-hist-top"><span class="ci-hist-month">${escapeHtml(monthYear)}</span><span class="ci-hist-sep" aria-hidden="true">·</span><span class="ci-hist-type">${escapeHtml(entry.dayType || 'Check-in')}</span>${edited}</span>${chipHtml}</span>`
+   + go
+   + `</button>`;
  }).join('');
- section.innerHTML = title + `<div style="max-height:280px;overflow-y:auto;">${rows}</div></div></details>`;
+ section.innerHTML = detailsShell(`<div class="ci-hist-body">${rows}</div>`, countLabel);
 }
 
 async function openDailyCheckinHistoryDate(dateKey) {
@@ -13858,6 +13927,7 @@ function _nutrFormatEditedAt(ms) {
 
 function editDailyCheckin() {
  _nutrCheckinEditing = true;
+ _nutrCheckinFill = true;
  renderDailyCheckin();
  const first = document.getElementById('ci-weight');
  if (first && typeof first.focus === 'function') first.focus();
@@ -13867,6 +13937,56 @@ function cancelDailyCheckinEdit() {
  _nutrCheckinEditing = false;
  _nutrCheckinFill = true;
  renderDailyCheckin();
+}
+
+const _ciFieldPairs = [
+ ['ci-calories', 'calories'], ['ci-protein', 'protein'], ['ci-carbs', 'carbs'], ['ci-fat', 'fat'],
+ ['ci-weight', 'morningWeight'], ['ci-steps', 'steps'], ['ci-cardio', 'cardioMinutes'],
+ ['ci-sleep', 'sleepHours'], ['ci-water', 'waterLiters'], ['ci-salt', 'addedSaltG']
+];
+
+function updateDailyCheckinProgress() {
+ let filled = 0;
+ _ciFieldPairs.forEach(([id]) => {
+  const el = document.getElementById(id);
+  if (el && String(el.value == null ? '' : el.value).trim() !== '') filled++;
+ });
+ const total = _ciFieldPairs.length;
+ const dateKey = nutrDateKey(nutrCurrentDate);
+ const entry = nutrCheckins[dateKey] || null;
+ if (entry && !_nutrCheckinEditing) filled = _ciFieldPairs.filter(([, key]) => _ciNum(entry[key])).length;
+ const bar = document.getElementById('ci-progress');
+ if (bar) {
+  bar.setAttribute('aria-valuenow', String(filled));
+  bar.setAttribute('aria-valuetext', filled + ' of ' + total + ' filled');
+ }
+ const fillEl = document.getElementById('ci-progress-fill');
+ if (fillEl) fillEl.style.transform = 'scaleX(' + (filled / total).toFixed(3) + ')';
+ const sub = document.getElementById('nutr-checkin-sub');
+ if (sub) {
+  const shortDate = nutrCurrentDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  sub.textContent = nutrActiveDayType() + ' · ' + shortDate + ' (' + filled + ' of ' + total + ' filled)';
+ }
+}
+
+function _renderDailyCheckinSummary(entry) {
+ if (!entry) return '';
+ const fmt = (v, maxDecimals) => Number(v).toLocaleString('en-US', { maximumFractionDigits: maxDecimals });
+ const items = [];
+ if (_ciNum(entry.calories)) items.push(['Calories', fmt(entry.calories, 0), 'kcal']);
+ if (_ciNum(entry.protein)) items.push(['Protein', fmt(entry.protein, 0), 'g']);
+ if (_ciNum(entry.carbs)) items.push(['Carbs', fmt(entry.carbs, 0), 'g']);
+ if (_ciNum(entry.fat)) items.push(['Fat', fmt(entry.fat, 0), 'g']);
+ if (_ciNum(entry.morningWeight)) items.push(['Morning weight', fmt(entry.morningWeight, 2), entry.weightUnit === 'lb' ? 'lb' : 'kg']);
+ if (_ciNum(entry.steps)) items.push(['Steps', fmt(entry.steps, 0), 'steps']);
+ if (_ciNum(entry.cardioMinutes)) items.push(['Cardio', fmt(entry.cardioMinutes, 0), 'min']);
+ if (_ciNum(entry.sleepHours)) items.push(['Sleep', fmt(entry.sleepHours, 2), 'h']);
+ if (_ciNum(entry.waterLiters)) items.push(['Water', fmt(entry.waterLiters, 2), 'L']);
+ if (_ciNum(entry.addedSaltG)) items.push(['Added salt', fmt(entry.addedSaltG, 2), 'g']);
+ const stats = items.map(([label, value, unit]) => `<div class="ci-stat"><dt class="ci-stat-label">${escapeHtml(label)}</dt><dd class="ci-stat-value">${escapeHtml(value)}<small>${escapeHtml(unit)}</small></dd></div>`).join('');
+ const notes = entry.notes ? `<div class="ci-summary-notes"><span class="ci-stat-label">Notes</span><p>${escapeHtml(entry.notes)}</p></div>` : '';
+ if (!stats && !notes) return '<p class="ci-hint">Nothing was saved for this day.</p>';
+ return (stats ? `<dl class="ci-summary-grid">${stats}</dl>` : '') + notes;
 }
 
 function renderDailyCheckin() {
@@ -13881,7 +14001,9 @@ function renderDailyCheckin() {
  const totals = nutrGetDayTotals(dateKey);
  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
 
- setTxt('nutr-checkin-sub', activeType + ' · ' + nutrFormatDate(nutrCurrentDate));
+ setTxt('ci-datenav-label', nutrFormatDate(nutrCurrentDate));
+ const nextBtn = document.getElementById('ci-next-btn');
+ if (nextBtn) nextBtn.disabled = dateKey >= nutrDateKey(new Date());
 
  let savedLabel = 'Not saved yet';
  if (hasSaved) {
@@ -13894,18 +14016,22 @@ function renderDailyCheckin() {
    savedLabel = (editedMs || editCount > 0) ? ('Saved · Edited' + (when ? ' ' + when : '')) : 'Saved';
   }
  }
- setTxt('nutr-checkin-saved', savedLabel);
+ const savedEl = document.getElementById('nutr-checkin-saved');
+ if (savedEl) {
+  savedEl.textContent = savedLabel;
+  savedEl.dataset.state = hasSaved ? (_nutrCheckinEditing ? 'editing' : 'saved') : 'new';
+ }
  setTxt('ci-weight-unit', _nutrCheckinWeightUnit());
 
  const plans = nutrAllMacroPlans.length ? nutrAllMacroPlans : (nutrPlan ? [nutrPlan] : []);
  const targets = dailyTargetsFor(plans, activeType);
  const setPh = (id, text) => { const e = document.getElementById(id); if (e) e.placeholder = text; };
  setPh('ci-weight', 'e.g. ' + (_nutrCheckinWeightUnit() === 'lb' ? '160' : '72.5'));
- setPh('ci-steps', targets.stepGoal ? 'Goal ' + targets.stepGoal.toLocaleString() : 'Steps');
- setPh('ci-cardio', 'Minutes');
- setPh('ci-sleep', targets.sleepGoal ? 'Goal ' + targets.sleepGoal + ' h' : 'Hours');
- setPh('ci-water', targets.waterGoal ? 'Goal ' + targets.waterGoal + ' L' : 'Liters');
- setPh('ci-salt', targets.saltGoal ? 'Goal ' + targets.saltGoal + ' g' : 'Grams');
+ setPh('ci-steps', targets.stepGoal ? 'Goal ' + targets.stepGoal.toLocaleString() : 'e.g. 8000');
+ setPh('ci-cardio', 'e.g. 30');
+ setPh('ci-sleep', targets.sleepGoal ? 'Goal ' + targets.sleepGoal + ' h' : 'e.g. 7.5');
+ setPh('ci-water', targets.waterGoal ? 'Goal ' + targets.waterGoal + ' L' : 'e.g. 2.5');
+ setPh('ci-salt', targets.saltGoal ? 'Goal ' + targets.saltGoal + ' g' : 'e.g. 2');
  const logPh = v => 'Log: ' + Math.round(Number(v) || 0).toLocaleString('en-US');
  setPh('ci-calories', logPh(totals.cal));
  setPh('ci-protein', logPh(totals.p));
@@ -13922,12 +14048,18 @@ function renderDailyCheckin() {
  const editBtn = document.getElementById('ci-edit-btn');
  const cancelBtn = document.getElementById('ci-cancel-btn');
  const details = document.getElementById('ci-details');
- if (details) details.style.display = (hasSaved && !_nutrCheckinEditing) ? 'none' : '';
+ const summary = document.getElementById('ci-summary');
+ const showSummary = hasSaved && !_nutrCheckinEditing;
+ if (summary) {
+  if (showSummary) summary.innerHTML = _renderDailyCheckinSummary(entry);
+  summary.style.display = showSummary ? '' : 'none';
+ }
+ if (details) details.style.display = showSummary ? 'none' : '';
  if (saveBtn) {
   saveBtn.style.display = isEditing ? '' : 'none';
   if (!_nutrCheckinSaving) saveBtn.textContent = hasSaved ? 'Save changes' : 'Save check-in';
  }
- if (editBtn) editBtn.style.display = (hasSaved && !_nutrCheckinEditing) ? '' : 'none';
+ if (editBtn) editBtn.style.display = showSummary ? '' : 'none';
  if (cancelBtn) cancelBtn.style.display = (hasSaved && _nutrCheckinEditing) ? '' : 'none';
 
  // Only refill the inputs when the day changes or fresh data landed, so
@@ -13935,20 +14067,22 @@ function renderDailyCheckin() {
  const fill = _nutrCheckinFill || _nutrCheckinRenderedKey !== dateKey;
  _nutrCheckinFill = false;
  _nutrCheckinRenderedKey = dateKey;
- if (!fill) return;
- const src = entry || {};
- const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === undefined || v === null) ? '' : v; };
- setVal('ci-calories', src.calories);
- setVal('ci-protein', src.protein);
- setVal('ci-carbs', src.carbs);
- setVal('ci-fat', src.fat);
- setVal('ci-weight', src.morningWeight);
- setVal('ci-steps', src.steps);
- setVal('ci-cardio', src.cardioMinutes);
- setVal('ci-sleep', src.sleepHours);
- setVal('ci-water', src.waterLiters);
- setVal('ci-salt', src.addedSaltG);
- setVal('ci-notes', src.notes || '');
+ if (fill) {
+  const src = entry || {};
+  const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === undefined || v === null) ? '' : v; };
+  setVal('ci-calories', src.calories);
+  setVal('ci-protein', src.protein);
+  setVal('ci-carbs', src.carbs);
+  setVal('ci-fat', src.fat);
+  setVal('ci-weight', src.morningWeight);
+  setVal('ci-steps', src.steps);
+  setVal('ci-cardio', src.cardioMinutes);
+  setVal('ci-sleep', src.sleepHours);
+  setVal('ci-water', src.waterLiters);
+  setVal('ci-salt', src.addedSaltG);
+  setVal('ci-notes', src.notes || '');
+ }
+ updateDailyCheckinProgress();
 }
 
 async function saveDailyCheckin() {
