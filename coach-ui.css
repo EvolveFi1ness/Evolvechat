@@ -4030,8 +4030,31 @@ html.evolve-ui body #m-log-table td.log-detail-cell{padding:16px!important;text-
 .coach-exercise-title h4{font-family:var(--font-body);font-size:16px;line-height:1.35;margin:0 0 5px;overflow-wrap:anywhere;text-transform:none;letter-spacing:0}
 .coach-exercise-title p{font-size:12px;color:var(--muted);margin:0 0 4px}
 .coach-exercise-count{font-size:12px;color:var(--muted)}
+.coach-exercise-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.coach-compare-btn{font-family:var(--font-body);font-size:11px;font-weight:600;background:var(--evolve-bg-sunken);color:var(--evolve-text-primary);border:1px solid var(--evolve-border-strong);border-radius:20px;padding:5px 11px;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.coach-compare-btn:hover{border-color:var(--evolve-orange);color:var(--evolve-orange)}
+.coach-compare-btn:focus-visible{outline:2px solid var(--evolve-orange);outline-offset:2px}
+.coach-compare-btn.is-active,html.evolve-ui body :is(#mp-logs,#m-checkin-summary) .coach-compare-btn.is-active{background:var(--evolve-orange)!important;border-color:var(--evolve-orange)!important;color:var(--evolve-text-inverse)!important}
+html.evolve-ui[data-theme="dark"] body :is(#mp-logs,#m-checkin-summary) .coach-compare-btn.is-active{color:var(--evolve-bg)!important}
 .coach-exercise-status{font-size:10px;border:1px solid var(--border);border-radius:20px;padding:5px 9px;white-space:nowrap;color:var(--muted)}
 .coach-exercise-status.is-complete{background:rgba(30,160,95,.1);color:var(--green)}
+.coach-compare-panel{margin:0 0 12px;padding:12px 14px;background:var(--evolve-bg-sunken);border:1px solid var(--evolve-border);border-radius:12px}
+.coach-compare-panel[hidden]{display:none!important}
+.coach-compare-head{font-size:11px;font-weight:700;color:var(--evolve-text-secondary);margin-bottom:8px}
+.coach-compare-deltas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.coach-compare-delta{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--evolve-bg-raised);border:1px solid var(--evolve-border);color:var(--evolve-text-secondary)}
+.coach-compare-delta.is-up{background:var(--evolve-success-dim);color:var(--evolve-success)}
+.coach-compare-delta.is-down{color:var(--evolve-error)}
+.coach-compare-empty{font-size:12px;color:var(--evolve-text-secondary);padding:2px 0}
+.coach-compare-row{padding:8px 0;border-bottom:1px solid var(--evolve-border)}
+.coach-compare-row:last-child{border-bottom:0;padding-bottom:0}
+.coach-compare-row.is-current{background:var(--evolve-bg-raised);margin:0 -8px;padding:8px;border-radius:8px;border-bottom-color:transparent}
+.coach-compare-main{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--evolve-text-primary)}
+.coach-compare-date{font-weight:700}
+.coach-compare-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:700;background:var(--evolve-orange-dim);color:var(--evolve-orange)}
+.coach-compare-metrics{color:var(--evolve-text-secondary);font-variant-numeric:tabular-nums}
+.coach-compare-metrics strong{color:var(--evolve-text-primary)}
+.coach-compare-sets{margin-top:4px;font-size:11px;color:var(--evolve-text-secondary);line-height:1.45}
 html.evolve-ui body .coach-set-table th,html.evolve-ui body .coach-set-table td{text-align:left!important;padding:10px!important;font-size:12px!important;color:var(--text)!important}
 html.evolve-ui body .coach-set-table th{font-size:10px!important;color:var(--muted)!important}
 html.evolve-ui body .coach-set-table tr:last-child td{border-bottom:0!important}
@@ -4046,7 +4069,7 @@ html.evolve-ui body .coach-set-table tr:last-child td{border-bottom:0!important}
  .coach-exercise-head{gap:10px;flex-wrap:wrap}
  .coach-exercise-picture{flex-basis:80px;width:80px;height:72px}
  .coach-exercise-title h4{font-size:14px}
- .coach-exercise-status{margin-left:auto}
+ .coach-exercise-actions{flex-basis:100%;margin-left:0;justify-content:flex-start}
  html.evolve-ui body .coach-set-table th,html.evolve-ui body .coach-set-table td{padding:8px 5px!important;font-size:11px!important}
  html.evolve-ui body #m-log-table{display:block;border:0!important;overflow:visible!important}
  #m-log-table>thead{display:none}

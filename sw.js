@@ -4,14 +4,14 @@
    static assets. Catalogs are downloaded only when used. */
 'use strict';
 
-const CACHE = 'evolve-v75';
+const CACHE = 'evolve-v76';
 const APP_SHELL = ['./index.html', './coach.html'];
 const STATIC = [
   './manifest-client.json',
   './manifest-coach.json',
   './design-tokens.css?v=18',
   './app-ui.css?v=31',
-  './coach-ui.css?v=22',
+  './coach-ui.css?v=23',
   './fonts/manrope.ttf',
   './fonts/barlow-condensed-semibold.ttf',
   './shared.js?v=23',

@@ -10201,6 +10201,8 @@ async function loadClientCheckins(uid) {
 
     await window._evolveWorkoutsLoad;
     if (currentModalUid !== uid || request !== _clientSummaryRequest) return;
+    window._checkinWlCache = window._checkinWlCache || {};
+    window._checkinWlCache[uid] = wlDocs;
     const ciDocs = ciSnap.docs.map(d => d.data());
     // wlDocs and mlDocs are already mapped above
 
@@ -11041,7 +11043,22 @@ window.wlSumToggleDetail = function(detailId, arrowId) {
   }
 };
 
-function coachLogExerciseHeading(ex, index, done, total) {
+function _coachLogTimeMs(doc) {
+  const ts = doc?.completedAt;
+  if (!ts) return Date.parse(doc?.date || '') || 0;
+  if (typeof ts.toDate === 'function') return ts.toDate().getTime();
+  if (ts.seconds != null) return ts.seconds * 1000;
+  return Date.parse(ts) || 0;
+}
+
+function _coachExerciseMatches(a, b) {
+  if (!a || !b) return false;
+  if (a.exerciseId && b.exerciseId) return a.exerciseId === b.exerciseId;
+  return getExerciseId(a) === getExerciseId(b) ||
+    (exerciseHistoryKey(a.name) && exerciseHistoryKey(a.name) === exerciseHistoryKey(b.name));
+}
+
+function coachLogExerciseHeading(ex, index, done, total, compareId, logTimeMs) {
   const name = ex.name || 'Exercise';
   const media = _getWorkoutsRaw()[_normalizeExName(name.replace(/[()]/g, ' '))];
   const thumbnail = media?.t && /^https:\/\//i.test(media.t) ? media.t : '';
@@ -11051,15 +11068,21 @@ function coachLogExerciseHeading(ex, index, done, total) {
       ${thumbnail ? `<img src="${escapeAttr(thumbnail)}" alt="${escapeAttr(name)} demonstration" width="112" height="84" loading="lazy" decoding="async" onerror="this.hidden=true">` : ''}
     </div>
     <div class="coach-exercise-title"><span class="coach-exercise-number">Exercise ${index + 1}</span><h4>${escapeHtml(name)}</h4>${ex.detail ? `<p>${escapeHtml(ex.detail)}</p>` : ''}<span class="coach-exercise-count">${done} of ${total} sets completed</span></div>
-    <span class="coach-exercise-status ${done === total && total ? 'is-complete' : ''}">${done === total && total ? 'Complete' : 'Partial'}</span>
+    <div class="coach-exercise-actions">
+      ${compareId ? `<button type="button" class="coach-compare-btn" aria-expanded="false" aria-controls="${escapeAttr(compareId)}" data-compare-id="${escapeAttr(compareId)}" data-ex-name="${escapeAttr(name)}" data-ex-id="${escapeAttr(ex.exerciseId || '')}" data-log-ms="${escapeAttr(String(logTimeMs || 0))}" onclick="toggleExerciseCompare(this)">Compare</button>` : ''}
+      <span class="coach-exercise-status ${done === total && total ? 'is-complete' : ''}">${done === total && total ? 'Complete' : 'Partial'}</span>
+    </div>
   </div>`;
 }
 
 function buildSumExDetail(doc) {
   var exercises = doc.exercises || [];
   if (!exercises.length) return '<div style="padding:16px 4px;font-size:12px;color:var(--evolve-text-secondary);text-align:center">No exercise breakdown recorded for this session</div>';
+  var logTimeMs = _coachLogTimeMs(doc);
+  window._coachCompareSeq = (window._coachCompareSeq || 0);
 
   var exCards = exercises.map(function(ex, exIdx) {
+    var compareId = 'ex-cmp-' + (++window._coachCompareSeq);
     var sets     = ex.sets || [];
     var doneSets = sets.filter(function(s){ return s.done; });
     var doneCount = doneSets.length;
@@ -11107,7 +11130,8 @@ function buildSumExDetail(doc) {
 
     return '<div class="coach-exercise-card" style="background:rgba(var(--line-r),var(--line-g),var(--line-b),0.03);border:1px solid rgba(var(--line-r),var(--line-g),var(--line-b),0.07);border-radius:12px;padding:14px 16px;margin-bottom:10px">' +
 
-      coachLogExerciseHeading(ex, exIdx, doneCount, totalCount) +
+      coachLogExerciseHeading(ex, exIdx, doneCount, totalCount, compareId, logTimeMs) +
+      '<div id="' + escapeAttr(compareId) + '" class="coach-compare-panel" hidden></div>' +
 
       // Completion bar
       '<div style="height:3px;background:rgba(var(--line-r),var(--line-g),var(--line-b),0.06);border-radius:100px;margin-bottom:12px;overflow:hidden">' +
@@ -11151,6 +11175,108 @@ function buildSumExDetail(doc) {
 
   return exCards;
 }
+
+window.toggleExerciseCompare = function(btn) {
+  var panelId = btn.getAttribute('data-compare-id');
+  var exName  = btn.getAttribute('data-ex-name') || '';
+  var exId    = btn.getAttribute('data-ex-id') || '';
+  var curMs   = Number(btn.getAttribute('data-log-ms') || 0);
+  var panel   = document.getElementById(panelId);
+  if (!panel) return;
+
+  if (!panel.hidden) {
+    panel.hidden = true;
+    btn.classList.remove('is-active');
+    btn.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  var logs = (window._checkinWlCache && window._checkinWlCache[currentModalUid]) || [];
+  var target = { name: exName, exerciseId: exId || undefined };
+  var matches = [];
+
+  logs.forEach(function(log) {
+    var ex = (log.exercises || []).find(function(item) {
+      return _coachExerciseMatches(target, item);
+    });
+    if (!ex) return;
+    var sets = ex.sets || [];
+    var doneSets = sets.filter(function(s) { return s.done; });
+    var best = doneSets.reduce(function(top, s) {
+      return Number(s.weight || 0) > Number(top ? top.weight : 0) ? s : top;
+    }, null);
+    var vol = doneSets.reduce(function(sum, s) {
+      var w = Number(s.weight || 0), r = Number(s.reps || 0);
+      return sum + (w > 0 && r > 0 ? w * r : 0);
+    }, 0);
+    var setsText = doneSets.map(function(s) {
+      var w = Number(s.weight || 0);
+      var wd = s.weightDisplay !== undefined ? s.weightDisplay : s.weight;
+      var u = s.weightUnit || 'kg';
+      var r = Number(s.reps || 0);
+      if (w > 0 && r > 0) return wd + ' ' + u + ' × ' + r;
+      if (r > 0) return r + ' reps';
+      return 'Done';
+    }).join(', ');
+    var ms = _coachLogTimeMs(log);
+    matches.push({
+      ms: ms,
+      isCurrent: curMs > 0 && ms === curMs,
+      date: fmtDate(log.completedAt || log.date),
+      sets: doneSets.length + '/' + sets.length,
+      bestKg: best ? Number(best.weight || 0) : 0,
+      best: best ? (best.weightDisplay !== undefined ? best.weightDisplay : best.weight) + ' ' + (best.weightUnit || 'kg') : '—',
+      volKg: Math.round(vol),
+      vol: vol > 0 ? Math.round(vol).toLocaleString() + ' kg' : '—',
+      setsText: setsText
+    });
+  });
+
+  matches.sort(function(a, b) { return b.ms - a.ms; });
+
+  if (matches.length < 2) {
+    panel.innerHTML = '<div class="coach-compare-empty">Need at least 2 sessions with this exercise to compare.</div>';
+  } else {
+    var curIdx = matches.findIndex(function(m) { return m.isCurrent; });
+    if (curIdx < 0) curIdx = 0;
+    var cur = matches[curIdx];
+    var prev = matches[curIdx + 1] || null;
+    var deltaHtml = '';
+    if (prev) {
+      var parts = [];
+      if (cur.bestKg > 0 && prev.bestKg > 0) {
+        var bDiff = Math.round((cur.bestKg - prev.bestKg) * 10) / 10;
+        var bSign = bDiff > 0 ? '+' : '';
+        var bCls = bDiff > 0 ? 'is-up' : (bDiff < 0 ? 'is-down' : '');
+        parts.push('<span class="coach-compare-delta ' + bCls + '">Best: ' + escapeHtml(bSign + bDiff + ' kg') + ' vs prev</span>');
+      }
+      if (cur.volKg > 0 && prev.volKg > 0) {
+        var vDiff = cur.volKg - prev.volKg;
+        var vSign = vDiff > 0 ? '+' : '';
+        var vCls = vDiff > 0 ? 'is-up' : (vDiff < 0 ? 'is-down' : '');
+        parts.push('<span class="coach-compare-delta ' + vCls + '">Volume: ' + escapeHtml(vSign + vDiff.toLocaleString() + ' kg') + ' vs prev</span>');
+      }
+      if (parts.length) deltaHtml = '<div class="coach-compare-deltas">' + parts.join('') + '</div>';
+    }
+
+    panel.innerHTML =
+      '<div class="coach-compare-head"><span>Previous sessions (' + matches.length + ')</span></div>' +
+      deltaHtml +
+      matches.slice(0, 6).map(function(m) {
+        return '<div class="coach-compare-row' + (m.isCurrent ? ' is-current' : '') + '">' +
+          '<div class="coach-compare-main">' +
+            '<span class="coach-compare-date">' + escapeHtml(m.date) + (m.isCurrent ? ' <span class="coach-compare-tag">Current</span>' : '') + '</span>' +
+            '<span class="coach-compare-metrics">' + escapeHtml(m.sets) + ' sets · Best <strong>' + escapeHtml(m.best) + '</strong> · Vol ' + escapeHtml(m.vol) + '</span>' +
+          '</div>' +
+          (m.setsText ? '<div class="coach-compare-sets">' + escapeHtml(m.setsText) + '</div>' : '') +
+        '</div>';
+      }).join('');
+  }
+
+  panel.hidden = false;
+  btn.classList.add('is-active');
+  btn.setAttribute('aria-expanded', 'true');
+};
 
 window.wlSumOpenChartDetail = function(chartUid, dotIdx, directDoc, directDate) {
   var stored = window['__chartData_' + chartUid];
@@ -20519,6 +20645,6 @@ textarea:focus-visible, select:focus-visible,
    <button onclick="location.reload()">Reload</button>
   </div>
   </div>
-  <link rel="stylesheet" href="coach-ui.css?v=22">
+  <link rel="stylesheet" href="coach-ui.css?v=23">
   </body>
   </html>
