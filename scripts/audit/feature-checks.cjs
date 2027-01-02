@@ -591,6 +591,20 @@ const cases = [
     await page.locator('#log-view-table-btn').click();
     const card = await page.locator('#log-detail-0 .coach-exercise-card').first().boundingBox();
     assert.ok(card.x >= 0 && card.x + card.width <= page.viewportSize().width, 'exercise card fits viewport');
+    const firstCard = page.locator('#log-detail-0 .coach-exercise-card').first();
+    const compareBtn = firstCard.locator('.coach-compare-btn');
+    const comparePanel = firstCard.locator('.coach-compare-panel');
+    assert.equal(await compareBtn.getAttribute('aria-expanded'), 'false');
+    await compareBtn.click();
+    assert.equal(await compareBtn.getAttribute('aria-expanded'), 'true');
+    await comparePanel.waitFor({ state: 'visible' });
+    assert.match(await comparePanel.textContent(), /Previous sessions \(3\)/);
+    assert.match(await comparePanel.textContent(), /Current/);
+    const panelBox = await comparePanel.boundingBox();
+    assert.ok(panelBox.x >= 0 && panelBox.x + panelBox.width <= page.viewportSize().width, 'compare panel fits viewport');
+    await compareBtn.click();
+    assert.equal(await compareBtn.getAttribute('aria-expanded'), 'false');
+    assert.equal(await comparePanel.isVisible(), false);
     await page.locator('#log-detail-0 .coach-exercise-card').first().scrollIntoViewIfNeeded();
     assert.equal(await page.evaluate(() => __writes.length), 0, 'review never changes saved logs');
   } },

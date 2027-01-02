@@ -543,3 +543,48 @@ test('portal update content is role-specific, plain, and remembered per version'
  assert.equal(ctx.portalUpdateSeen('client', blocked), false, 'blocked storage does not hide the update or crash');
  ctx.markPortalUpdateSeen('client', blocked);
 });
+
+test('coach exercise compare matches safely, computes deltas, and escapes client text', () => {
+ const classes = new Set();
+ const attrs = { 'data-compare-id': 'ex-cmp-1', 'data-ex-name': '<img src=x onerror=alert(1)>', 'data-ex-id': 'ex-flat', 'data-log-ms': '2000' };
+ const panel = { hidden: true, innerHTML: '' };
+ const btn = {
+  getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+  setAttribute(k, v) { attrs[k] = String(v); },
+  classList: { add(c) { classes.add(c); }, remove(c) { classes.delete(c); }, contains(c) { return classes.has(c); } }
+ };
+ const ctx = context({
+  currentModalUid: 'client-1',
+  _getWorkoutsRaw: () => ({}),
+  _normalizeExName: s => String(s || '').toLowerCase().trim(),
+  document: { getElementById(id) { return id === 'ex-cmp-1' ? panel : null; } },
+  _checkinWlCache: {
+   'client-1': [
+    { completedAt: { seconds: 2 }, exercises: [{ exerciseId: 'ex-flat', name: '<img src=x onerror=alert(1)>', sets: [{ done: true, weight: 80, reps: 8, weightUnit: 'kg' }] }] },
+    { completedAt: { seconds: 1 }, exercises: [{ exerciseId: 'ex-flat', name: 'Renamed Flat Press', sets: [{ done: true, weight: 70, reps: 8, weightUnit: 'kg' }] }] },
+    { completedAt: { seconds: 1 }, exercises: [{ exerciseId: 'ex-incline', name: '<img src=x onerror=alert(1)>', sets: [{ done: true, weight: 50, reps: 10, weightUnit: 'kg' }] }] }
+   ]
+  }
+ });
+ ctx.window = ctx;
+ load(ctx, 'coach.html', 'fmtDate', '_coachLogTimeMs', '_coachExerciseMatches', 'coachLogExerciseHeading', 'buildSumExDetail');
+ const toggleMatch = read('coach.html').match(/window\.toggleExerciseCompare\s*=\s*function\([\s\S]*?\n\};/);
+ assert.ok(toggleMatch, 'toggleExerciseCompare exists');
+ vm.runInContext(toggleMatch[0], ctx);
+ assert.equal(ctx._coachExerciseMatches({ exerciseId: 'ex-flat', name: 'A' }, { exerciseId: 'ex-flat', name: 'B' }), true);
+ assert.equal(ctx._coachExerciseMatches({ exerciseId: 'ex-flat', name: 'Flat' }, { exerciseId: 'ex-incline', name: 'Flat' }), false);
+ assert.equal(ctx._coachExerciseMatches({ name: '  Flat  Press ' }, { name: 'flat press' }), true);
+ ctx.toggleExerciseCompare(btn);
+ assert.equal(panel.hidden, false);
+ assert.equal(attrs['aria-expanded'], 'true');
+ assert.equal(classes.has('is-active'), true);
+ assert.match(panel.innerHTML, /Previous sessions \(2\)/, 'only the 2 matching ex-flat sessions are compared');
+ assert.match(panel.innerHTML, /Best: \+10 kg vs prev<\/span>/);
+ assert.match(panel.innerHTML, /Volume: \+80 kg vs prev<\/span>/);
+ assert.doesNotMatch(panel.innerHTML, /50 kg/, 'different exerciseId with same name is excluded');
+ assert.doesNotMatch(panel.innerHTML, /<img/i, 'client text is escaped');
+ ctx.toggleExerciseCompare(btn);
+ assert.equal(panel.hidden, true);
+ assert.equal(attrs['aria-expanded'], 'false');
+ assert.equal(classes.has('is-active'), false);
+});
