@@ -240,6 +240,7 @@ html.evolve-ui body .workout-card-header { border-bottom-color: var(--border) !i
 html.evolve-ui body .workout-card-header > :first-child { flex: 1; min-width: 0; }
 html.evolve-ui body #workout-name { white-space: normal !important; overflow-wrap: anywhere; text-overflow: clip !important; }
 html.evolve-ui body #tab-home-panel { padding: 20px !important; }
+html.evolve-ui body #tab-home-panel > #home-daily-checkin { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; min-width: 0; }
 html.evolve-ui body #tab-home-panel :is(.home-training,.home-insights,.home-history) { min-width: 0; }
 html.evolve-ui body #tab-home-panel :is(.home-training,.home-insights,.home-history) > :is(.workout-card,.bmi-card,.activity-feed,.home-photo-strip-wrap) { margin: 0 !important; }
 html.evolve-ui body #tab-home-panel .section-label { padding: 0 0 12px !important; margin-top: 20px; font-size: 13px !important; }
@@ -264,6 +265,7 @@ html.evolve-ui body .auth-story h1 { font-weight: 600 !important; font-size: cla
 @media (min-width: 1000px) {
  html.evolve-ui body #tab-home-panel.tab-visible { display: grid !important; grid-template-columns: minmax(0,1.5fr) minmax(280px,1fr); gap: 24px; align-items: start; }
  html.evolve-ui body #tab-home-panel > :is(.greeting-section,.quick-actions,.stat-strip) { grid-column: 1 / -1; }
+ html.evolve-ui body #tab-home-panel > #home-daily-checkin { margin-bottom: 0; }
  html.evolve-ui body #tab-home-panel .greeting-section { padding-bottom: 0 !important; }
  html.evolve-ui body #tab-home-panel .home-training { grid-column: 1; }
  html.evolve-ui body #tab-home-panel .home-insights { grid-column: 2; grid-row: span 2; }

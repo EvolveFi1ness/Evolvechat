@@ -15,7 +15,7 @@
         y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
     })(window, document, "clarity", "script", "y6e7yruh2a");
 </script>
- <script src="shared.js?v=22"></script>
+ <script src="shared.js?v=23"></script>
 
 <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -5900,7 +5900,7 @@ img, video, iframe { max-width: 100%; }
  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
  <link rel="icon" type="image/png" href="icons/icon-192.png">
  <link rel="manifest" href="manifest-client.json">
- <link rel="stylesheet" href="app-ui.css?v=29">
+ <link rel="stylesheet" href="app-ui.css?v=30">
  <style>
   #nutr-daily-checkin .ci-macro-input::placeholder { color: var(--text2) !important; opacity: 1 !important; }
  </style>
@@ -6456,6 +6456,83 @@ img, video, iframe { max-width: 100%; }
 
   <!-- ═══ TAB: HOME ═══ -->
   <div id="tab-home-panel" class="tab-visible" role="region" aria-label="Home dashboard">
+   <div id="home-daily-checkin">
+    <!-- Daily check-in (also shown in the coach's Daily Tracker) -->
+    <div id="nutr-daily-checkin" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;margin:0;padding:20px;box-shadow:var(--shadow-sm);">
+     <div class="ev-flex-between" style="align-items:flex-start;gap:10px;margin-bottom:12px;">
+      <div>
+       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);">Daily check-in</div>
+       <div id="nutr-checkin-sub" class="ev-text-xs" style="color:var(--text3);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
+       <button type="button" onclick="moveDailyCheckinDate(-1)" aria-label="Previous check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">‹</button>
+       <button type="button" onclick="moveDailyCheckinDate(1)" aria-label="Next check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">›</button>
+       <div id="nutr-checkin-saved" class="ev-text-xs" style="color:var(--text3);white-space:nowrap;"></div>
+       <button type="button" id="ci-edit-btn" onclick="editDailyCheckin()" style="display:none;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:100px;padding:8px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:36px;">Edit</button>
+      </div>
+     </div>
+     <div id="ci-details">
+     <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:4px;">CALORIES &amp; MACROS</div>
+     <div id="ci-macros-help" style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">Type your own totals, or leave a field blank to use your food log.</div>
+     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px;">
+      <div>
+       <label for="ci-calories" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Calories (kcal)</label>
+       <input id="ci-calories" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="20000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-protein" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Protein (g)</label>
+       <input id="ci-protein" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-carbs" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Carbs (g)</label>
+       <input id="ci-carbs" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-fat" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Fat (g)</label>
+       <input id="ci-fat" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="1000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+     </div>
+     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
+      <div>
+       <label for="ci-weight" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Morning weight (<span id="ci-weight-unit">kg</span>)</label>
+       <input id="ci-weight" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-steps" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Steps</label>
+       <input id="ci-steps" type="number" inputmode="numeric" min="0" step="100" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-cardio" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Cardio (minutes)</label>
+       <input id="ci-cardio" type="number" inputmode="numeric" min="0" step="1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-sleep" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Sleep (hours)</label>
+       <input id="ci-sleep" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-water" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Water (liters)</label>
+       <input id="ci-water" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+      <div>
+       <label for="ci-salt" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Added salt (grams)</label>
+       <input id="ci-salt" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
+      </div>
+     </div>
+     <div style="margin-top:12px;">
+      <label for="ci-notes" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Notes (optional)</label>
+      <textarea id="ci-notes" maxlength="500" rows="2" placeholder="Energy, hunger, cravings, how training felt" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;resize:vertical;"></textarea>
+     </div>
+     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <button type="button" id="ci-save-btn" onclick="saveDailyCheckin()" style="background:var(--gold);color:#fff;border:none;border-radius:100px;padding:12px 22px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Save check-in</button>
+      <button type="button" id="ci-cancel-btn" onclick="cancelDailyCheckinEdit()" style="display:none;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:100px;padding:12px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Cancel</button>
+      <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros: type your own totals, or leave blank to use your food log. Added salt is separate from food sodium.</span>
+     </div>
+     </div>
+    </div>
+
+    <section id="nutr-checkin-history" aria-label="Your daily check-in history" style="background:var(--bg4);border:1px solid var(--border);border-radius:18px;margin:0;padding:16px;box-shadow:var(--shadow-sm);"></section>
+   </div>
+
    <div class="greeting-section">
     <div class="greeting-time" id="greeting-time">Today</div>
     <div class="greeting-name" id="greeting-name">Welcome back</div>
@@ -6477,7 +6554,7 @@ img, video, iframe { max-width: 100%; }
      </div>
      <div class="quick-action-label">Nutrition</div>
     </button>
-    <button class="quick-action-btn" onclick="setTab('progress')" aria-label="Check in">
+    <button class="quick-action-btn" onclick="setTab('home')" aria-label="Check in">
      <div class="quick-action-icon">
       <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
      </div>
@@ -6538,7 +6615,7 @@ img, video, iframe { max-width: 100%; }
    </div>
 
    <div class="section-label">Progress photos</div>
-   <div class="home-photo-strip-wrap" role="region" aria-label="Progress and daily check-ins">
+   <div class="home-photo-strip-wrap" role="region" aria-label="Progress photos">
     <div class="home-photo-strip-header">
      <div class="home-photo-strip-actions">
       <button class="home-photo-upload-btn" onclick="setTab('progress')" aria-label="Upload progress photo"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Upload</button>
@@ -6659,84 +6736,9 @@ img, video, iframe { max-width: 100%; }
    <div style="height:2rem"></div>
   </div>
 
-   <!-- ═══ TAB: PROGRESS (Photos + Check-in) ═══ -->
+   <!-- ═══ TAB: PROGRESS (Photos) ═══ -->
    <div id="tab-progress-panel" class="tab-hidden" style="display:none" role="region" aria-label="Progress photos">
     <!-- ── PHOTOS panel ── -->
-   <!-- Daily check-in (also shown in the coach's Daily Tracker) -->
-   <div id="nutr-daily-checkin" style="background:var(--bg4);border:1px solid var(--border);border-radius:20px;margin:0 1.25rem 1rem;padding:20px;box-shadow:var(--shadow-sm);">
-    <div class="ev-flex-between" style="align-items:flex-start;gap:10px;margin-bottom:12px;">
-     <div>
-      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text);">Daily check-in</div>
-      <div id="nutr-checkin-sub" class="ev-text-xs" style="color:var(--text3);margin-top:2px;"></div>
-     </div>
-     <div style="display:flex;align-items:center;gap:10px;flex:0 0 auto;">
-      <button type="button" onclick="moveDailyCheckinDate(-1)" aria-label="Previous check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">‹</button>
-      <button type="button" onclick="moveDailyCheckinDate(1)" aria-label="Next check-in day" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:18px;cursor:pointer;">›</button>
-      <div id="nutr-checkin-saved" class="ev-text-xs" style="color:var(--text3);white-space:nowrap;"></div>
-      <button type="button" id="ci-edit-btn" onclick="editDailyCheckin()" style="display:none;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:100px;padding:8px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;min-height:36px;">Edit</button>
-     </div>
-    </div>
-    <div id="ci-details">
-    <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.2px;margin-bottom:4px;">CALORIES &amp; MACROS</div>
-    <div id="ci-macros-help" style="font-size:12px;color:var(--text3);line-height:1.45;margin-bottom:10px;">Type your own totals, or leave a field blank to use your food log.</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px;">
-     <div>
-      <label for="ci-calories" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Calories (kcal)</label>
-      <input id="ci-calories" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="20000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-protein" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Protein (g)</label>
-      <input id="ci-protein" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-carbs" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Carbs (g)</label>
-      <input id="ci-carbs" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="2000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-fat" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Fat (g)</label>
-      <input id="ci-fat" class="ci-macro-input" type="number" inputmode="numeric" min="0" max="1000" step="1" autocomplete="off" aria-describedby="ci-macros-help" placeholder="Log: 0" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
-     <div>
-      <label for="ci-weight" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Morning weight (<span id="ci-weight-unit">kg</span>)</label>
-      <input id="ci-weight" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-steps" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Steps</label>
-      <input id="ci-steps" type="number" inputmode="numeric" min="0" step="100" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-cardio" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Cardio (minutes)</label>
-      <input id="ci-cardio" type="number" inputmode="numeric" min="0" step="1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-sleep" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Sleep (hours)</label>
-      <input id="ci-sleep" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-water" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Water (liters)</label>
-      <input id="ci-water" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-     <div>
-      <label for="ci-salt" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Added salt (grams)</label>
-      <input id="ci-salt" type="number" inputmode="decimal" min="0" step="0.1" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;min-height:44px;" />
-     </div>
-    </div>
-    <div style="margin-top:12px;">
-     <label for="ci-notes" style="display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;">Notes (optional)</label>
-     <textarea id="ci-notes" maxlength="500" rows="2" placeholder="Energy, hunger, cravings, how training felt" style="width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:15px;resize:vertical;"></textarea>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
-     <button type="button" id="ci-save-btn" onclick="saveDailyCheckin()" style="background:var(--gold);color:#fff;border:none;border-radius:100px;padding:12px 22px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Save check-in</button>
-     <button type="button" id="ci-cancel-btn" onclick="cancelDailyCheckinEdit()" style="display:none;background:transparent;color:var(--text2);border:1px solid var(--border);border-radius:100px;padding:12px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;">Cancel</button>
-     <span class="ev-text-xs" style="color:var(--text3);flex:1;min-width:160px;">Calories and macros: type your own totals, or leave blank to use your food log. Added salt is separate from food sodium.</span>
-    </div>
-    </div>
-   </div>
-
-   <section id="nutr-checkin-history" aria-label="Your daily check-in history" style="background:var(--bg4);border:1px solid var(--border);border-radius:18px;margin:0 1.25rem 1rem;padding:16px;box-shadow:var(--shadow-sm);"></section>
-
     <div class="progress-photos-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
       <div>
        <div class="pp-breadcrumb">Progress <span class="pp-breadcrumb-dot">&bull;</span> Photos</div>
@@ -7064,7 +7066,7 @@ img, video, iframe { max-width: 100%; }
      <div>
       <div id="nutr-date-label-top" class="ev-text-xs" style="font-weight:700;color:var(--text3);">Today</div>
       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.5px;color:var(--text);margin-top:2px;">Nutrition</div>
-      <button type="button" onclick="setTab('progress')" style="margin-top:5px;padding:0;border:0;background:none;color:var(--gold);font:inherit;font-size:12px;font-weight:700;cursor:pointer;">Daily check-in in Progress →</button>
+      <button type="button" onclick="setTab('home')" style="margin-top:5px;padding:0;border:0;background:none;color:var(--gold);font:inherit;font-size:12px;font-weight:700;cursor:pointer;">Daily check-in on Home →</button>
      </div>
      <div class="ev-flex ev-gap-sm" style="flex-shrink:0;margin-top:2px;">
       <button onclick="nutrPrevDay()" class="ev-flex-center" style="background:var(--bg4);border:1px solid var(--border);border-radius:50%;color:var(--text2);width:36px;height:36px;cursor:pointer;font-size:16px;box-shadow:var(--shadow-sm);" aria-label="Previous day">‹</button>
@@ -11820,8 +11822,8 @@ function setTab(tab, _fromPopState) {
  }
 
  if (tab==='chat')     initClientChat();
- if (tab==='home')     { loadHomePhotoStrip(); }
- if (tab==='progress') { loadProgressPhotos(); maybeAutoShowPoseGuide(); loadDailyCheckinProgress(); }
+ if (tab==='home')     { loadHomePhotoStrip(); loadDailyCheckinProgress(); }
+ if (tab==='progress') { loadProgressPhotos(); maybeAutoShowPoseGuide(); }
  if (tab==='nutrition') initClientNutrition();
  if (tab==='profile')  { _refreshProfileTab(); }
  window.scrollTo({ top:0, behavior:'smooth' });
@@ -13815,7 +13817,7 @@ async function openDailyCheckinHistoryDate(dateKey) {
  _nutrCheckinEditing = false;
  _nutrCheckinFill = true;
  renderDailyCheckin();
- setTab('progress');
+ setTab('home');
  document.getElementById('nutr-daily-checkin')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -13837,7 +13839,7 @@ function loadDailyCheckinProgress() {
  if (!uid) return;
  const dateKey = nutrDateKey(nutrCurrentDate);
  Promise.all([nutrLoadCheckin(uid, dateKey), nutrLoadDayLogs(uid, dateKey), nutrLoadCheckinHistory(uid)]).then(() => {
-  if (window._currentClientTab === 'progress' && nutrDateKey(nutrCurrentDate) === dateKey) renderDailyCheckin();
+  if (window._currentClientTab === 'home' && nutrDateKey(nutrCurrentDate) === dateKey) renderDailyCheckin();
  });
 }
 
