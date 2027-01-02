@@ -6456,14 +6456,51 @@ img, video, iframe { max-width: 100%; }
 
   <!-- ═══ TAB: HOME ═══ -->
   <div id="tab-home-panel" class="tab-visible" role="region" aria-label="Home dashboard">
+   <div class="greeting-section">
+    <div class="greeting-time" id="greeting-time">Today</div>
+    <div class="greeting-name" id="greeting-name">Welcome back</div>
+    <div class="greeting-sub" id="greeting-sub"></div>
+    <div class="hidden" id="home-avatar" ></div>
+   </div>
+
+   <!-- Quick Actions -->
+   <div class="quick-actions">
+    <button class="quick-action-btn" onclick="setTab('log')" aria-label="Start workout">
+     <div class="quick-action-icon">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18"/></svg>
+     </div>
+     <div class="quick-action-label">Workout</div>
+    </button>
+    <button class="quick-action-btn" onclick="setTab('nutrition')" aria-label="View nutrition">
+     <div class="quick-action-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+     </div>
+     <div class="quick-action-label">Nutrition</div>
+    </button>
+    <button class="quick-action-btn" onclick="setTab('home')" aria-label="Check in">
+     <div class="quick-action-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+     </div>
+     <div class="quick-action-label">Check-in</div>
+    </button>
+   </div>
+
+   <div class="stat-strip" role="group" aria-label="Quick stats">
+    <div class="stat-box" role="status">
+     <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+     <div class="s-val" id="stat-streak" aria-label="Day streak">0</div><div class="s-lbl">Day streak</div>
+    </div>
+    <div class="stat-box" role="status">
+     <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+     <div class="s-val" id="stat-sessions" aria-label="Total sessions">0</div><div class="s-lbl">Sessions</div>
+    </div>
+   </div>
+
    <div id="home-daily-checkin">
     <!-- Daily check-in (also shown in the coach's Daily Tracker) -->
     <div id="nutr-daily-checkin" class="ci-card">
      <div class="ci-head">
       <div class="ci-head-main">
-       <span class="ci-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
-       </span>
        <div class="ci-head-copy">
         <h2 class="ci-title">Daily check-in</h2>
         <p id="nutr-checkin-sub" class="ci-sub"></p>
@@ -6572,46 +6609,6 @@ img, video, iframe { max-width: 100%; }
     </div>
 
     <section id="nutr-checkin-history" aria-label="Your daily check-in history"></section>
-   </div>
-
-   <div class="greeting-section">
-    <div class="greeting-time" id="greeting-time">Today</div>
-    <div class="greeting-name" id="greeting-name">Welcome back</div>
-    <div class="greeting-sub" id="greeting-sub"></div>
-    <div class="hidden" id="home-avatar" ></div>
-   </div>
-
-   <!-- Quick Actions -->
-   <div class="quick-actions">
-    <button class="quick-action-btn" onclick="setTab('log')" aria-label="Start workout">
-     <div class="quick-action-icon">
-      <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18"/></svg>
-     </div>
-     <div class="quick-action-label">Workout</div>
-    </button>
-    <button class="quick-action-btn" onclick="setTab('nutrition')" aria-label="View nutrition">
-     <div class="quick-action-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-     </div>
-     <div class="quick-action-label">Nutrition</div>
-    </button>
-    <button class="quick-action-btn" onclick="setTab('home')" aria-label="Check in">
-     <div class="quick-action-icon">
-      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-     </div>
-     <div class="quick-action-label">Check-in</div>
-    </button>
-   </div>
-
-   <div class="stat-strip" role="group" aria-label="Quick stats">
-    <div class="stat-box" role="status">
-     <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-     <div class="s-val" id="stat-streak" aria-label="Day streak">0</div><div class="s-lbl">Day streak</div>
-    </div>
-    <div class="stat-box" role="status">
-     <div class="stat-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
-     <div class="s-val" id="stat-sessions" aria-label="Total sessions">0</div><div class="s-lbl">Sessions</div>
-    </div>
    </div>
 
    <div class="home-training">
