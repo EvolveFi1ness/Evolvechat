@@ -486,6 +486,30 @@ test('weekly macro averages include manual check-in days without food logs', () 
  assert.equal(partialAvg.fat, null);
 });
 
+test('daily check-in and history open first on Home, not Progress', () => {
+ const html = read('index.html');
+ const homeStart = html.indexOf('<div id="tab-home-panel"');
+ const progressStart = html.indexOf('<div id="tab-progress-panel"');
+ const nutritionStart = html.indexOf('<div id="tab-nutrition-panel"');
+ assert.ok(homeStart > 0 && progressStart > homeStart && nutritionStart > progressStart, 'main client panels exist in order');
+ const homeMarkup = html.slice(homeStart, progressStart);
+ const progressMarkup = html.slice(progressStart, nutritionStart);
+ assert.match(homeMarkup, /^<div id="tab-home-panel"[^>]*>\s*<div id="home-daily-checkin">/, 'check-in wrapper is the first section on Home');
+ assert.ok(homeMarkup.includes('id="nutr-daily-checkin"'), 'check-in card lives on Home');
+ assert.ok(homeMarkup.includes('id="nutr-checkin-history"'), 'check-in history lives on Home');
+ assert.ok(!progressMarkup.includes('id="nutr-daily-checkin"'), 'Progress no longer owns the check-in card');
+ assert.ok(!progressMarkup.includes('id="nutr-checkin-history"'), 'Progress no longer owns check-in history');
+ assert.match(homeMarkup, /class="quick-action-btn" onclick="setTab\('home'\)" aria-label="Check in"/, 'Home check-in shortcut stays on Home');
+ const setTab = functionSource('index.html', 'setTab');
+ assert.match(setTab, /if \(tab==='home'\)\s*\{[^}]*loadDailyCheckinProgress\(\)/, 'Home loads the daily check-in');
+ assert.doesNotMatch(setTab, /if \(tab==='progress'\)[^\n]*loadDailyCheckinProgress/, 'Progress does not load the daily check-in');
+ assert.match(functionSource('index.html', 'loadDailyCheckinProgress'), /_currentClientTab === 'home'/, 'the check-in renders on Home');
+ assert.match(functionSource('index.html', 'openDailyCheckinHistoryDate'), /setTab\('home'\)/, 'opening history keeps the client on Home');
+ assert.match(html, /onclick="setTab\('home'\)"[^>]*>Daily check-in on Home/, 'the Nutrition shortcut points to Home');
+ assert.doesNotMatch(html, /Daily check-in in Progress/, 'stale Progress wording is gone');
+ assert.match(read('app-ui.css'), /#tab-home-panel > #home-daily-checkin \{[^}]*grid-column: 1 \/ -1/, 'check-in spans the Home layout');
+});
+
 test('portal update content is role-specific, plain, and remembered per version', () => {
  const ctx = context();
  const client = ctx.portalUpdateContent('client');
@@ -494,6 +518,7 @@ test('portal update content is role-specific, plain, and remembered per version'
  assert.match(client.title, /what's new/i);
  assert.match(coach.title, /what's new/i);
  assert.ok(client.items.some(item => /calories and macros/i.test(item.title) && /Daily Check-in/.test(item.body) && /food log/i.test(item.body)), 'clients are told they can type their own calories and macros');
+ assert.ok(client.items.some(item => /Check-in history/i.test(item.title) && /Open Home/.test(item.body) && !/Progress/.test(item.body)), 'clients are told the check-in is on Home');
  assert.ok(coach.items.some(item => /Daily Tracker/i.test(item.title) && /7-day averages/i.test(item.body)), 'coaches are told about the Daily Tracker');
  assert.ok(coach.items.some(item => /manually/i.test(item.body)), 'coaches are told manual entries are marked');
  assert.doesNotMatch(JSON.stringify({ client, coach }), /[\u2013\u2014]/, 'update copy uses plain punctuation');

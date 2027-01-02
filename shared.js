@@ -176,7 +176,7 @@ const PORTAL_UPDATES = Object.freeze({
   items: [
    { title: 'Type your own calories and macros', body: 'In Daily Check-in, enter your own totals. Leave a field blank and your food log still fills it in.' },
    { title: 'Workout focus mode', body: 'Fold each exercise, use the plus and minus buttons for sets, and see what you lifted last time.' },
-   { title: 'Check-in history', body: 'Open Progress to see your daily check-in and past entries.' }
+   { title: 'Check-in history', body: 'Open Home to see your daily check-in and past entries.' }
   ]
  },
  coach: {

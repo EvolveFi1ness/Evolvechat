@@ -1583,9 +1583,30 @@ const cases = [
       currentUid = 'qa-client';
       nutrCurrentDate = new Date('2027-01-01T12:00:00+08:00');
       showScreen('screen-home');
-      setTab('progress');
+      setTab('home');
     });
     await page.waitForFunction(() => (document.getElementById('ci-calories')?.placeholder || '').includes('1,000'));
+    assert.equal(await page.evaluate(() => window._currentClientTab), 'home');
+    assert.equal(await page.locator('#tab-progress-panel').isVisible(), false, 'Progress stays closed when the client opens Home');
+    const placement = await page.evaluate(() => {
+      const home = document.getElementById('tab-home-panel');
+      const card = document.getElementById('nutr-daily-checkin');
+      const history = document.getElementById('nutr-checkin-history');
+      return {
+        first: home.firstElementChild?.id,
+        cardInHome: home.contains(card),
+        historyInHome: home.contains(history),
+        cardInProgress: document.getElementById('tab-progress-panel').contains(card),
+        cardTop: Math.round(card.getBoundingClientRect().top),
+        greetingTop: Math.round(document.querySelector('#tab-home-panel .greeting-section').getBoundingClientRect().top)
+      };
+    });
+    assert.equal(placement.first, 'home-daily-checkin', 'check-in is the first section on Home');
+    assert.equal(placement.cardInHome, true, 'check-in card lives on Home');
+    assert.equal(placement.historyInHome, true, 'check-in history lives on Home');
+    assert.equal(placement.cardInProgress, false, 'Progress no longer owns the check-in');
+    assert.ok(placement.cardTop >= 0 && placement.cardTop < 200, 'check-in starts at the top of Home');
+    assert.ok(placement.cardTop < placement.greetingTop, 'check-in appears before the greeting');
     await page.evaluate(() => { if (document.getElementById('pose-guide-overlay')?.classList.contains('open')) closePoseGuide(); });
     assert.equal(await page.getByText('FROM YOUR FOOD LOG', { exact: true }).count(), 0);
     const cal = page.locator('#ci-calories');
@@ -1695,6 +1716,8 @@ const cases = [
     const copy = await dialog.innerText();
     assert.match(copy, /calories and macros/i, 'clients see the new manual macro entry');
     assert.match(copy, /Daily Check-in/, 'clients see where to use it');
+    assert.match(copy, /Open Home to see your daily check-in/i, 'clients are told check-ins are on Home');
+    assert.doesNotMatch(copy, /Open Progress/i, 'clients are not sent to Progress for check-ins');
     assert.match(copy, /food log/i, 'clients know blank fields use the food log');
     assert.match(copy, /focus mode/i, 'clients see the workout logging update');
     assert.doesNotMatch(copy, /7-day averages/i, 'clients do not get coach-only notes');
